@@ -34,6 +34,7 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.8",
     "numpy",
+    "scipy",
     "pillow",
     # the in-process MCP server of `play` (RPent's environments already ship these);
     # it uses the lowlevel Server API of mcp 1.x, which mcp 2 removed

@@ -110,3 +110,21 @@ def test_images_none_registers_memory_without_delivering_pixels(robo, tmp_path):
     assert not crop.images and crop.result['data']['image'] in a.frames
     recall = kit.execute_tool('Recall_Images', {'image_ids': [crop.result['data']['image']]})
     assert not recall.images and not recall.result['pixels_delivered']
+
+
+def test_camera_display_keeps_capture_provenance_and_does_not_refresh_after_motion(robo, tmp_path):
+    kit, a = adapter(robo, tmp_path)
+    kit._globals['capture_original'] = lambda: a.register_camera_display(
+        len(kit._displayed), kit._globals['pixels'], 'cam_head')
+    kit._globals['pixels'] = np.zeros((48, 64, 3), dtype=np.uint8)
+    fresh = kit.execute_tool('python', {'code': 'capture_original(); display(pixels)'})
+    source = fresh.result['visual_images'][0]
+    assert source['camera'] == 'cam_head'
+    assert source['current_camera_pixels']
+    stale = kit.execute_tool('python', {'code': 'capture_original(); display(pixels); robo.move_to([0, 0, .6])'})
+    assert not stale.result['visual_images'][0]['current_camera_pixels']
+    arbitrary = kit.execute_tool('python', {'code': 'display(pixels)'})
+    assert arbitrary.result['visual_images'][0]['camera'] is None
+    assert not arbitrary.result['visual_images'][0]['current_camera_pixels']
+    altered = kit.execute_tool('python', {'code': 'capture_original(); display(pixels + 1)'})
+    assert not altered.result['visual_images'][0]['current_camera_pixels']

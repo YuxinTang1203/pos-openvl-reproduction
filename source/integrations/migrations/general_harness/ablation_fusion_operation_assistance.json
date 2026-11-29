@@ -1,0 +1,19 @@
+{
+  "kind": "v17_ablation",
+  "profile": "fusion",
+  "pos": {},
+  "static_rules": false,
+  "action_focus": false,
+  "reliability": false,
+  "openvl": {
+    "enabled": true,
+    "config": "../openvl/capabilities_visual.yml",
+    "ambiguity_score_margin": 0.1,
+    "duplicate_mask_iou": 0.9
+  },
+  "outcome_verification": true,
+  "interaction_recovery": true,
+  "scene_adaptation": true,
+  "operation_assistance": true,
+  "instance_geometry": true
+}

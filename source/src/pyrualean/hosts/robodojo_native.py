@@ -205,6 +205,13 @@ class NativeToolkit:
             "back_project": partial(tools.back_project, self._primitives),
             "segment": partial(segment, self._primitives),
         }
+        if colour_only:
+            from .robodojo_insert import InsertObservations
+
+            insert = InsertObservations(self._primitives, self.state)
+            self._tools.update(observe_insert_features=insert.observe,
+                               measure_insert_features=insert.measure,
+                               find_resting_insert_tubes=insert.resting)
         self.state.record(obs, self._status())
 
     def _status(self) -> dict[str, Any]:

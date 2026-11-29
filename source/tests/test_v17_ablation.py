@@ -24,6 +24,18 @@ CONFIGS = ROOT/'integrations/migrations/general_harness'
 PROFILES = ['pos', 'fusion', 'next_action']
 
 
+def test_shadow_reports_do_not_change_planner_prompt_or_context(configure):
+    from types import SimpleNamespace
+    _, _, _, _, kit = configure('fusion')
+    harness = kit.general_harness
+    prompt = harness.prompt()
+    context = copy.deepcopy(harness.decision_context())
+    for status in ('confirmed', 'unknown', 'stationary'):
+        harness.interaction_observer = SimpleNamespace(latest=[{'status': status}])
+        assert harness.prompt() == prompt
+        assert harness.decision_context() == context
+
+
 @pytest.fixture
 def configure(tmp_path, monkeypatch):
     import pyrualean.openvl_routed as routed

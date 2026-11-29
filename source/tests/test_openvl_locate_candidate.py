@@ -202,3 +202,25 @@ def test_actual_routed_choice_recommends_complete_geometry_on_supported_backend(
     continued = kit.execute_tool("python", {"code": f"selected = robo.locate_candidate({binding!r}, 2)\nprint(selected)"})
     assert not continued.result.get("exception")
     assert isinstance(kit._globals["selected"], ObjectSight)
+
+
+def test_sam3_grasp_entry_uses_selected_grounding_query_and_mask(configured, monkeypatch):
+    from pyrualean import sam3_grasp
+
+    scene, _, _, robo, kit, adapter, binding = configured
+    receipts = sam3_grasp.install(adapter)
+    captured = {}
+
+    def execute(primitives, target, arm, contact, angles, move, grip, tcp, *, wrist, verify):
+        captured.update(query=target.query, target=target, arm=arm, wrist=wrist, verify=verify)
+        return {"status": "wrist_unconfirmed", "closed": False}
+
+    monkeypatch.setattr(sam3_grasp, "execute", execute)
+    report = kit._globals["grasp_candidate"](binding, 2, arm="right")
+    assert report["binding_id"] == binding and list(receipts) == [report]
+    assert captured["query"] == "objects"
+    assert captured["target"].center[0] > 0
+    assert captured["arm"] == "right" and captured["wrist"] and captured["verify"]
+    assert scene.step_count == 0
+    report["status"] = "confirmed"
+    assert receipts[0]["status"] == "wrist_unconfirmed"

@@ -1,0 +1,24 @@
+{
+  "tasks": [
+    "hang_mugs",
+    "press_by_number",
+    "put_bottles_into_dustbin"
+  ],
+  "eval_seed": 0,
+  "layouts": [
+    0,
+    1
+  ],
+  "model": "qwen3.8-flash",
+  "control": "PyRUA_Reproduction",
+  "treatment": "PyRUA_PartGrounding",
+  "metric": "official full-task success",
+  "layout_sha256": {
+    "hang_mugs_0.json": "d257f31ef0597bcc47470ce8df823a120283257669426175f0ee8099a83cb601",
+    "hang_mugs_1.json": "0666ea4dd79a9b1d1239764152eae078c09906ba7e892049d48d598291601829",
+    "press_by_number_0.json": "a7dc98bf795083bbc14269ccdd9ffa982d91a725f62467c0c1f79bb778cb13c3",
+    "press_by_number_1.json": "2821ab3cd9b9c5e78f40d807dc6ca48098eb3a2f69db9d48672a7a3229a2e5b1",
+    "put_bottles_into_dustbin_0.json": "3c2168f460d48dde2d72d55429f1af7e850725b642dfcb8c8d5e31ed2ec25537",
+    "put_bottles_into_dustbin_1.json": "baf037612b844efdcf660d2f6f6ea064fb288e064a9d2d944c4c75ef0396968b"
+  }
+}

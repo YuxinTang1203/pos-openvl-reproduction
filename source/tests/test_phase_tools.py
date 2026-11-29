@@ -246,3 +246,15 @@ def test_non_rgb_backend_cannot_enable_tools(robo, tmp_path):
     kit = ArmToolkit(robo, arm="cells", workspace=tmp_path / "workspace")
     with pytest.raises(ValueError, match="RGB-only"):
         ObservationPhases(kit)
+
+
+def test_observe_scene_registers_each_original_camera_at_capture(phase):
+    helper, robo, kit = phase
+    captures = []
+    kit.evidence_adapter = SimpleNamespace(register_camera_display=
+        lambda slot, data, camera: captures.append((slot, data.copy(), camera, helper.stamp())))
+    helper.observe_scene(cameras=list(robo.CAMERAS))
+    assert [(x[0], x[2], x[3]) for x in captures] == [
+        (0, 'cam_head', (0, 0)), (1, 'cam_right_wrist', (0, 0))]
+    for _, data, _, _ in captures:
+        np.testing.assert_array_equal(data, robo.data)

@@ -43,7 +43,12 @@ PUBLIC_API_SEMANTICS = {
         "or task success."),
     "geometry": (
         "Locate width_m, length_m and height_m are distinct fields in metres; center_xyz and "
-        "top_z are estimates. Preserve note/views caveats."),
+        "top_z are estimates. Preserve note/views caveats. Native locate assumes table support; "
+        "a single-view result or 'height as measured before' reuses a height assumption, not a "
+        "new height measurement. Its projected XY also depends on that height. Such coordinates "
+        "cannot establish that a moved object is on the table or disprove an observed relation. "
+        "Judge the current relation from identifiable features in current RGB; use calibrated "
+        "feature measurements when depth is unresolved."),
     "recorded_state": (
         "State.step is a recorded motion snapshot index, not the remaining native-action budget."),
     "images": (
@@ -150,6 +155,10 @@ evidence_delivery: a metadata-only ID, old inspected flag, or truncated/missing
 text does not let this request verify the omitted content. Keep unsupported
 details uncertain; absence from this input is not evidence of a contradiction.
 public_api_semantics defines return fields, never the current physical state.
+When the requested relation is visible after release and withdrawal, evaluate that
+relation rather than repeating initial object localization. Uncertain geometry
+does not imply a failed action. Keep only the genuinely unresolved property as an
+epistemic gap; request no world change without evidence that the goal is unmet.
 """
 
 SENTINEL_PROMPT = """Independently audit the proposed belief against the previous
@@ -172,6 +181,12 @@ previous belief alone. If evidence is unavailable, report that review limitation
 keep the affected physical details uncertain, and use progress=null when progress
 cannot be assessed. Missing text is not a factual contradiction. API conventions
 are supplied separately in public_api_semantics, not as physical observations.
+Distinguish a visibly contradicted relation from insufficient resolution/depth.
+Conditional geometry and small overlapping silhouettes cannot establish physical
+separation. If the evidence cannot distinguish alternatives, state the missing
+observation instead of asserting failure. Conversely, accept supported completion
+when every requested relation and release/withdrawal obligation is evidenced;
+do not demand unrelated motions or numerical reconstruction of already visible facts.
 """
 
 

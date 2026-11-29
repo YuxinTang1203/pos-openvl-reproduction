@@ -54,7 +54,7 @@ else
     pip_install "pyrualean @ ${PYRUALEAN_SOURCE}"
 fi
 # What PyRUA-Lean's episode driver imports (it declares no dependencies of its own).
-pip_install "numpy" "pillow" "pyyaml>=6" "httpx>=0.27" "mcp>=1.8,<2" "uvicorn"
+pip_install "numpy" "scipy" "pillow" "pyyaml>=6" "httpx>=0.27" "mcp>=1.8,<2" "uvicorn"
 # SAM3, and what its image model imports without declaring it.
 pip_install "sam3 @ ${SAM3_SOURCE}" "einops" "pycocotools" "psutil"
 

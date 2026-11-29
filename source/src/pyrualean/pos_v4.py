@@ -211,6 +211,12 @@ class ScheduledPoSHarness(PoSHarness):
             return model_call(**kw)
         context=super().before_request(audited_call)
         if self.checks:self.checks.after_review()
+        pending = getattr(self, '_pending_finish', None)
+        self._pending_finish = None
+        if pending and self.checks.completion_ready():
+            args, finish = pending
+            result = finish(args)
+            self._log('audited_finish_resolved', sequence=self.sequence, result=result.result)
         return context
 
     def after_tool(self,name,result,records):
@@ -227,6 +233,7 @@ class ScheduledPoSHarness(PoSHarness):
     def execute_finish(self,args,finish):
         if not self.checks or args.get('status')!='success':return finish(args)
         if self.checks.completion_ready():return finish(args)
+        self._pending_finish = (dict(args), finish)
         self.checks.finish_requested=True;self.important_event=True
         self._log('execution_finish_deferred',sequence=self.sequence,reason='whole-task fresh-evidence Sentinel audit required')
         return self._finish_denial()

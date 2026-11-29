@@ -121,6 +121,10 @@ class ObservationPhases:
             (self.root / name).write_bytes(_to_png(data["image"]))
             slot = len(self.kit._displayed)
             self.kit._display(data["image"].copy())
+            adapter = getattr(self.kit, "evidence_adapter", None)
+            register = getattr(adapter, "register_camera_display", None)
+            if callable(register):
+                register(slot, data["image"], camera)
             frames[camera] = {"file": name, "display_label": f"display_{slot}",
                               "shape": list(data["image"].shape),
                               "rgb_sha256": data["rgb_sha256"], "calibration": plain(data["calibration"])}
@@ -175,11 +179,7 @@ class ObservationPhases:
             if not set(pixels) <= set(captured):
                 raise ValueError("Every camera must belong to the same snapshot")
             used.update(pixels)
-        for camera in used:
-            current = np.asarray(self.robo.image(camera))
-            if (rgb_hash(current) != captured[camera]["rgb_sha256"]
-                    or plain(self.camera_meta(camera)) != captured[camera]["calibration"]):
-                raise ValueError("Pixels or calibration changed; capture fresh observations")
+        self.check_snapshot(snapshot_id, used)
         points = {}
         for name, pixels in matches.items():
             cameras = list(pixels)
@@ -193,6 +193,19 @@ class ObservationPhases:
                   "position_source": "Matched RGB rays; no depth, assumed height or hidden object pose."}
         self.event("measurement", **result)
         return result
+
+    def check_snapshot(self, snapshot_id, cameras):
+        snapshot = self.snapshots.get(snapshot_id)
+        if snapshot is None or self.stamp() != snapshot["stamp"]:
+            raise ValueError("Stale or expired snapshot; capture fresh observations")
+        for camera in cameras:
+            captured = snapshot["captured"][camera]
+            current = np.asarray(self.robo.image(camera))
+            if (rgb_hash(current) != captured["rgb_sha256"]
+                    or plain(self.camera_meta(camera)) != captured["calibration"]):
+                raise ValueError("Pixels or calibration changed; capture fresh observations")
+        if self.stamp() != snapshot["stamp"]:
+            raise ValueError("Scene changed while checking the snapshot")
 
 
 def install(kit):

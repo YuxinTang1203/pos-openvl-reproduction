@@ -171,6 +171,7 @@ class Move:
     blocked: bool
     steps_used: int
     truncated: bool
+    contact_result: dict | None = None
 
 
 @dataclass(frozen=True)

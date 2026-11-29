@@ -257,7 +257,7 @@ class OpenVLRoutedAdapter(OpenVLVisualAdapter):
             # archived for all routes, but the model only needs a new decision
             # when candidate selection or a grounding failure interrupted it.
             visible = [row for row in pending
-                       if row.result.get("route_status") in {"choice_required", "grounding_error"}]
+                       if row.result.get("route_status") in {"choice_required", "grounding_error", "active_observation"}]
             if visible:
                 result.result["routed_perception"] = [row.result for row in visible]
             for row in visible:

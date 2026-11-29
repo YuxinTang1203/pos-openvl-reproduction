@@ -53,7 +53,52 @@ class ProgressHarness(ScheduledPoSHarness):
      'why_change':{'type':'string','minLength':1,'maxLength':240}},
      'required':['goal_id','mode','next_step','decision_critical_missing','why_change']}
    schema['required'].append('directive')
+   if self.finish_requested:
+    schema['properties']['completion']={'type':'object','additionalProperties':False,
+     'properties':{'status':{'type':'string','enum':['satisfied','violated','unknown']},
+      'evidence':{'type':'array','items':{'type':'string'},'maxItems':8},
+      'reason':{'type':'string','minLength':1,'maxLength':600}},
+     'required':['status','evidence','reason']}
+    schema['required'].append('completion')
   return schema
+
+ def _completion_verdict(self, report, payload):
+  """Check delivery of current visual evidence, never infer physical success."""
+  verdict=report.get('completion') or {}
+  shown=set(payload.get('evidence_delivery',{}).get('attached_image_ids',[]))
+  refs=verdict.get('evidence',[])
+  current=[r for r in refs if r in shown and r in self.evidence
+   and self.evidence[r].get('current_eligible')
+   and self.evidence[r].get('motion_epoch')==self.motion_epoch]
+  if verdict.get('status') in ('satisfied','violated') and current:
+   return verdict
+  return {'status':'unknown','evidence':[],
+   'reason':'No decisive verdict supported by delivered current outcome images.'}
+
+ def _completion_payload(self, payload):
+  """Keep localization for execution, but not as physical outcome evidence.
+
+  Native localization assumes support geometry. Its public text can repeat
+  the same estimates as its structured ledger summary, so exclude both copies
+  from this review only. Camera pixels and native action feedback are retained.
+  """
+  payload=copy.deepcopy(payload)
+  for key in ('new_evidence','referenced_evidence'):
+   for entry in payload.get(key,[]):
+    if not isinstance(entry.get('text'),str):continue
+    try:body=json.loads(entry['text'])
+    except (ValueError,TypeError):continue
+    if not isinstance(body,dict):continue
+    localized=False
+    for action in body.get('actions',[]):
+     if action.get('tool') in ('locate','locate_mask','back_project'):
+      localized=True
+      action['summary']={'scope':'Localization estimate excluded from physical completion evidence; inspect current outcome images.'}
+    if localized:
+     body['result']={'scope':'Mixed localization output omitted from completion review; original executor output unchanged.'}
+     entry['text']=json.dumps(body,ensure_ascii=False)
+     entry['completion_scope']='Current images and action feedback; localization is not outcome evidence.'
+  return payload
 
  def _eligible_goals(self):
   return {'task-root':self.task,**{g['id']:g['target'] for g in self.belief['achievement']}}
@@ -192,7 +237,10 @@ class ProgressHarness(ScheduledPoSHarness):
 
  def before_request(self,model_call):
   final=self.finish_requested;self.pending_directive=None
+  completion={'status':'unknown','evidence':[],'reason':'Completion review unavailable.'}
   def feedback_call(**kw):
+   nonlocal completion
+   if final:kw['payload']=self._completion_payload(kw['payload'])
    kw['payload']={**kw['payload'],'task_progress':{'active':self.active,'subgoals':self.goals,'last_failure':self.last_failure,'claims_are_ground_truth':False}}
    kw['prompt']+='\nKeep fields within the declared schema limits (gap target <=240 characters). Task-progress claims are executor reports; independently check original task obligations against public outcome evidence.'
    if final:kw['prompt']+='\nFINAL AUDIT: verify the ENTIRE ORIGINAL TASK, not just the active subgoal. Preserve incomplete or unobserved obligations. Partial placement or executor claims do not establish task completion.'
@@ -201,7 +249,18 @@ class ProgressHarness(ScheduledPoSHarness):
    if kw['role']=='pos_sentinel':
     kw['prompt']=kw['prompt'].replace('progress_reason: string.', 'progress_reason: string, directive: {goal_id, mode, next_step, decision_critical_missing, why_change}. Return all FIVE top-level fields, including directive, as required by the supplied schema.')
     kw['prompt']+='\nAlso return directive per schema, a bounded actionable recommendation for the NEXT code cell. Ground it in delivered evidence and the candidate task gaps. Choose act when enough information exists for a feasible task action; observe only for a specific decision-critical missing fact; recover after failure. Repeated global remapping is not physical task progress. Do not invent poses or force action with missing essential geometry. goal_id must name a candidate achievement gap, or null only for complete/stuck. Give a concrete next_step, not a generic reminder. This is public control guidance, not hidden reasoning. Continue independently auditing the candidate; producing a directive never justifies accepting an unsupported state.'
+    if final:
+     kw['prompt']+='\nCompletion must separately report {status: satisfied|violated|unknown, evidence: [delivered current image IDs], reason}. Judge the requested physical relation from outcome images and release/withdrawal history. Old or single-view height assumptions are not measurements of current support or separation. Unknown, an occluded interface, or rejected belief is not evidence of a failed physical action. Use unknown if images cannot decide; recommend observation only, preserving the scene. Use violated only for a visible unmet requirement; satisfied requires all original requirements supported. Do not infer support solely from overlapping silhouettes or a release command.'
    report=model_call(**kw)
+   if final and kw['role']=='pos_sentinel' and isinstance(report,dict):
+    completion=self._completion_verdict(report,kw['payload'])
+    report=copy.deepcopy(report)
+    report['completion']=completion
+    if completion['status']=='unknown':
+     report['directive']={'goal_id':self.active or 'task-root','mode':'observe',
+      'next_step':'Inspect the unresolved outcome relation while preserving the current scene; uncertainty does not justify regrasping.',
+      'decision_critical_missing':completion['reason'][:240],
+      'why_change':'Completion is unverified, not a demonstrated action failure.'}
    if kw['role']=='pos_sentinel' and isinstance(report,dict):self.pending_directive=report.get('directive')
    return report
   context=super().before_request(feedback_call)
@@ -214,16 +273,31 @@ class ProgressHarness(ScheduledPoSHarness):
    else:self._log('progress_directive_rejected',reason='unknown achievement gap')
   if final:
    fresh=any(e.get('type')=='image' and e.get('motion_epoch')==self.motion_epoch and e.get('current_eligible') and e.get('inspected') for e in self.evidence.values())
-   self.completion_approved=self.sequence if self.last_status=='committed' and not self.belief['achievement'] and not self.belief['epistemic'] and fresh else None
+   self.completion_approved=self.sequence if self.last_status=='committed' and not self.belief['achievement'] and not self.belief['epistemic'] and fresh and completion['status']=='satisfied' else None
    self.finish_requested=False
-   self._log('progress_completion_audit',approved=self.completion_approved==self.sequence)
+   self._log('progress_completion_audit',approved=self.completion_approved==self.sequence,completion=completion)
+   pending=getattr(self,'_progress_pending_finish',None)
+   self._progress_pending_finish=None
+   if pending and self.completion_approved==self.sequence:
+    args,finish=pending
+    result=finish(args)
+    self._log('audited_finish_resolved',result=result.result)
+   elif completion['status']=='unknown':
+    # Do not leave an older physical-recovery recommendation active after an
+    # inconclusive final review, including a rejected or unavailable audit.
+    self.directive={'goal_id':self.active or 'task-root','mode':'observe',
+     'next_step':'Preserve the scene and inspect the unresolved outcome; do not repeat manipulation on missing evidence alone.',
+     'decision_critical_missing':completion['reason'][:240],
+     'why_change':'The completion review is inconclusive.'}
+    context+='\nTASK_PROGRESS_DIRECTIVE\n'+json.dumps(self.directive,ensure_ascii=False)
   return context
 
  def execute_finish(self,args,finish):
   if args.get('status')!='success' or self.completion_approved==self.sequence:return finish(args)
   from .arms import ArmResult
   self.finish_requested=True
-  return ArmResult({'completion_review_pending':True,'error':'Show current outcome images and request whole-task completion; existing PoS belief/Sentinel must support every original requirement within the same1080s auxiliary budget. Continue unfinished work or report failure/stuck if support is unavailable.'})
+  self._progress_pending_finish=(dict(args),finish)
+  return ArmResult({'completion_review_pending':True,'instruction':'Await the existing whole-task review. Approval ends this request directly. Missing evidence calls for observation, not repeated manipulation.'})
 
  def prompt(self):
   return super().prompt()+'''\n# Task-progress feedback (Inner Monologue adaptation)

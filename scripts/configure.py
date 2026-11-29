@@ -1,7 +1,8 @@
-"""Generate matched PyRUA baseline / PoS+OpenVL configs and policy copies."""
+"""Generate PyRUA baseline, fusion, and fusion with multiview geometry configs."""
 import argparse
 import json
 import shutil
+import shlex
 from pathlib import Path
 
 import yaml
@@ -10,8 +11,17 @@ from pyrualean.migrations import validate_migration
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--benchmark', type=Path, help='RoboDojo root containing XPolicyLab')
-parser.add_argument('--variant', choices=['baseline', 'fusion'], default='fusion')
+parser.add_argument('--variant', choices=['baseline', 'fusion', 'multiview', 'part-grounding',
+                                         'outcome-verification', 'precision-execution',
+                                         'mug-active-view', 'mug-restage', 'interaction-recovery'], default='fusion')
+parser.add_argument('--mast3r-repo', type=Path, help='Local MASt3R checkout for the multiview variant')
+parser.add_argument('--mast3r-checkpoint', type=Path, help='Local MASt3R checkpoint file or directory')
 args = parser.parse_args()
+if args.variant == 'multiview':
+    if not args.mast3r_repo or not (args.mast3r_repo / 'mast3r/model.py').is_file():
+        parser.error('--variant multiview requires --mast3r-repo pointing to the MASt3R checkout')
+    if not args.mast3r_checkpoint or not args.mast3r_checkpoint.exists():
+        parser.error('--variant multiview requires an existing --mast3r-checkpoint')
 if args.variant == 'baseline':
     config = {'kind': 'baseline'}
     policy_name = 'PyRUA_Baseline'
@@ -21,6 +31,45 @@ else:
     config['openvl']['config'] = str(ROOT / 'source/integrations/migrations/openvl/capabilities_visual.yml')
     policy_name = 'PyRUA_Reproduction'
     output_name = 'runtime-resolved.json'
+    if args.variant == 'outcome-verification':
+        config['outcome_verification'] = True
+        policy_name = 'PyRUA_OutcomeVerification'
+        output_name = 'runtime-resolved-outcome-verification.json'
+    if args.variant == 'precision-execution':
+        config.update(outcome_verification=True, precision_execution=True, precision_active_view=True,
+                      contact_execution=True)
+        policy_name = 'PyRUA_PrecisionExecution'
+        output_name = 'runtime-resolved-precision-execution.json'
+    if args.variant in ('mug-active-view', 'mug-restage'):
+        config.update(outcome_verification=True, mug_active_view=True,
+                      mug_restage=args.variant == 'mug-restage')
+        policy_name = 'PyRUA_MugRestage' if config['mug_restage'] else 'PyRUA_MugActiveView'
+        output_name = f'runtime-resolved-{args.variant}.json'
+    if args.variant == 'interaction-recovery':
+        config.update(outcome_verification=True, interaction_recovery=True, scene_adaptation=True)
+        policy_name = 'PyRUA_InteractionRecovery'
+        output_name = 'runtime-resolved-interaction-recovery.json'
+    if args.variant == 'part-grounding':
+        weights = ROOT / 'assets/multiview/molmo2-er'
+        if not (weights / 'model.safetensors.index.json').is_file():
+            parser.error('Local Molmo2-ER weights required')
+        config['part_weights'] = str(weights)
+        policy_name = 'PyRUA_PartGrounding'
+        output_name = 'runtime-resolved-part-grounding.json'
+    if args.variant == 'multiview':
+        config = {
+            'kind': 'v36_mast3r_auto',
+            'condition': 'M',
+            'pos': config['pos'],
+            'openvl': config['openvl'],
+            'mast3r': {
+                'repo': str(args.mast3r_repo.resolve()),
+                'checkpoint': str(args.mast3r_checkpoint.resolve()),
+                'device': 'cuda:0',
+            },
+        }
+        policy_name = 'PyRUA_Multiview'
+        output_name = 'runtime-resolved-multiview.json'
 validate_migration(config)
 # Check the destination before writing or copying anything.
 destination = None
@@ -40,4 +89,8 @@ if destination:
     deployment.update(policy_name=policy_name, migration=config,
                       result_dir=str(ROOT / 'outputs' / args.variant))
     (destination / 'deploy.yml').write_text(yaml.safe_dump(deployment, sort_keys=False))
+    if args.variant == 'part-grounding':
+        script = destination / 'setup_eval_policy_server.sh'
+        deps = shlex.quote(str(ROOT / 'assets/multiview/molmo-deps'))
+        script.write_text(script.read_text().replace('exec env ', 'export PYTHONPATH=' + deps + '"${PYTHONPATH:+:$PYTHONPATH}"\nexec env ', 1))
     print('Installed policy', destination)

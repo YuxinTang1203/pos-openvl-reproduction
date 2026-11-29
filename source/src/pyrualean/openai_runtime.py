@@ -316,9 +316,15 @@ def _execute_with_deadline(
         timer.daemon = True
         timer.start()
     sys.settrace(trace)
+    previous_interaction_remaining = getattr(arm_toolkit, 'interaction_remaining_s', None)
+    arm_toolkit.interaction_remaining_s = lambda: max(0., deadline - time.perf_counter())
     try:
         return arm_toolkit.execute_tool(name, arguments)
     finally:
+        if previous_interaction_remaining is None:
+            del arm_toolkit.interaction_remaining_s
+        else:
+            arm_toolkit.interaction_remaining_s = previous_interaction_remaining
         sys.settrace(previous)
         if timer is not None:
             timer.cancel()
@@ -411,6 +417,33 @@ def run_openai_agent(
 
     out_dir = Path(out_dir)
     controller = arm_toolkit.general_harness
+    if getattr(controller, "ordered_transport", False):
+        from .ordered_transport import execute as execute_transport
+        from ._backend import EpisodeFinished
+        started = time.monotonic()
+        try:
+            outcome = execute_transport(controller.precision_execution, started + budget_s)
+        except EpisodeFinished as end:
+            outcome = str(end)
+        budget_s = max(0., budget_s - (time.monotonic()-started))
+        if not outcome.startswith("reobserve"):
+            return {"status":"timeout" if outcome=="budget" else "completed",
+                    "returncode":0,"ordered_transport":outcome}
+        prompt_text += ("\nExecution handoff: " + outcome +
+                        ". Inspect current images, arm poses and gripper states before continuing the original instruction.")
+    if getattr(controller, "ordered_contacts", False):
+        from .ordered_contacts import execute
+        started = time.monotonic()
+        from ._backend import EpisodeFinished
+        try:
+            outcome = execute(controller.precision_execution, started + budget_s, controller.reachable_contact_strokes,
+                              controller.guarded_contact_strokes, controller.contact_speed_schedule)
+        except EpisodeFinished as end:
+            outcome = str(end)
+        budget_s = max(0., budget_s - (time.monotonic()-started))
+        if outcome is not None:
+            return {"status": "timeout" if outcome == "budget" else "completed",
+                    "returncode": 0, "ordered_contacts": outcome}
     state_harness = controller if hasattr(controller, "before_request") else None
     if not getattr(controller, "controls_loop", False):
         controller = None
@@ -524,8 +557,10 @@ def run_openai_agent(
         if arm != "cells":
             raise ValueError("phase_tools requires the cells arm")
         from .phase_tools import PROMPT as phase_prompt, install as install_phases
-        install_phases(arm_toolkit)
-        text += "\n\n" + phase_prompt
+        if getattr(arm_toolkit, "observation_phases", None) is None:
+            install_phases(arm_toolkit)
+        if getattr(arm_toolkit.general_harness, "outcome_verification", None) is None:
+            text += "\n\n" + phase_prompt
     if any(s != 1.0 for s in scales):
         factor = min(scales)
         text += (
@@ -937,6 +972,9 @@ def run_openai_agent(
                               planner_reserve_s=planner_reserve_s,
                               requirements=requirements)
                         context = state_harness.before_request(harness_model_call)
+                        if arm_toolkit.finish is not None:
+                            event("completion_resolved_after_review", finish=arm_toolkit.finish)
+                            break
                         if getattr(state_harness, "fatal_error", None):
                             errors.append(state_harness.fatal_error)
                             event("harness_fatal_error", error=state_harness.fatal_error)

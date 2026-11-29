@@ -721,3 +721,18 @@ def test_register_adds_the_four_tools_and_only_locate_is_read_only(sim):
     env.joints["left"] = [0.5, 0.5, 0.0, 0.0, 0.0, 0.0]
     assert added["home"][1](arm="left")["reached"]
     assert env.joints["left"] == pytest.approx([0.0, 0.3, 0.0, 0.0, 0.0, 0.0], abs=0.01)
+
+
+def test_observed_contact_stops_before_settling_into_surface(sim):
+    env, primitives, start = sim
+    approach = tools.move_pose(primitives, start, [.25,-.15,.90], arm="right", pitch=90, yaw=0)
+    assert approach["reached"]
+    before = env.step_count
+    primitives.contact_slow_z = .87
+    primitives.contact_stop = lambda: env.step_count >= before + 4
+    stroke = tools.move_pose(primitives, start, [.25,-.15,.82], arm="right", path="line")
+    assert stroke["steps_used"] == 4
+    assert stroke["final_xyz"][2] > .82
+    primitives.contact_stop = None
+    retreat = tools.move_pose(primitives, start, [.25,-.15,.90], arm="right", path="line")
+    assert retreat["reached"]

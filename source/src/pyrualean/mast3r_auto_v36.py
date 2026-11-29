@@ -25,6 +25,8 @@ Sparse, ambiguous, failed or stale measurements return unknown/error; there is
 no one-view height guess or table-plane fallback. Seek a better informative
 view or state the unresolved geometry. back_project returns only a matched
 surface point within 3 original pixels, not an interpolated or assumed depth.
+Each accepted view must support the selected instance in both directions.
+Competing masks and inconsistent 3D estimates for a shared pixel are rejected.
 SAM3 mask membership and geometric consistency do not certify same physical
 point, semantic tip/hole, rigid attachment, contact, stability or task success.
 Measurements expire with motion/native time, RGB or public calibration changes.
@@ -59,6 +61,21 @@ def inside(mask,rc):
     ok &= (ij[:,0]>=0)&(ij[:,1]>=0)&(ij[:,0]<mask.shape[0])&(ij[:,1]<mask.shape[1])
     out=np.zeros(len(rc),bool);out[ok]=mask[ij[ok,0],ij[ok,1]]
     return out
+
+
+def consistent_source_points(points, rc_source, sigmas):
+    """Retain one well-conditioned estimate per pixel unless views disagree."""
+    groups = {}
+    for index, pixel in enumerate(np.rint(rc_source).astype(int)):
+        groups.setdefault(tuple(pixel), []).append(index)
+    keep = []
+    for group in groups.values():
+        best = min(group, key=lambda index: sigmas[index])
+        separation = np.linalg.norm(points[group] - points[best], axis=1)
+        tolerance = np.maximum(.01, 3 * np.hypot(sigmas[group], sigmas[best]))
+        if np.all(separation <= tolerance):
+            keep.append(best)
+    return np.asarray(keep, dtype=int), len(groups) - len(keep)
 
 
 class AutomaticGeometry:
@@ -121,13 +138,24 @@ class AutomaticGeometry:
                     try:
                         m=self.matcher.match(source['rgb'],target['rgb'])
                         geo=triangulate(source['meta'],target['meta'],m['rc_a'],m['rc_b'])
-                        good=geo['accepted']&inside(mask,m['rc_a'])
+                        source_membership = inside(mask, m['rc_a'])
+                        good=geo['accepted']&source_membership
                         pair.update(raw_matches=len(good),source_geometric_matches=int(good.sum()),matching_wall_s=m['match_wall_s'])
                         target_mask,reason=self._target_mask(primitives,target['rgb'],m['rc_b'],good)
                         if target_mask is None:pair['reason']=reason;continue
-                        accepted=good&inside(target_mask,m['rc_b']);pair['accepted_matches']=int(accepted.sum())
+                        target_support = geo['accepted'] & inside(target_mask, m['rc_b'])
+                        accepted = target_support & source_membership
+                        shared_count = int(accepted.sum())
+                        pair.update(source_mask_share=shared_count / max(1, int(good.sum())),
+                                    target_mask_share=shared_count / max(1, int(target_support.sum())))
                         pair['target_mask_sha256']=digest(target_mask)
-                        if accepted.sum()<self.MIN_POINTS:pair['reason']='insufficient_calibrated_matches';continue
+                        if shared_count < self.MIN_POINTS:
+                            pair['reason'] = 'insufficient_calibrated_matches'
+                            continue
+                        if pair['target_mask_share'] < self.MIN_MASK_SHARE:
+                            pair['reason'] = 'target_matches_split_across_source_instances'
+                            continue
+                        pair.update(accepted_matches=shared_count, instance_association='supported')
                         pp.append(geo['xyz_m'][accepted]);rr.append(np.asarray(m['rc_a'])[accepted]);ss.append(geo['sigma_m'][accepted]);result['views']+=1
                     except Exception as exc:
                         pair.update(status='error',reason=type(exc).__name__+': '+str(exc))
@@ -135,10 +163,12 @@ class AutomaticGeometry:
                     points=np.concatenate(pp);rc_source=np.concatenate(rr);sigmas=np.concatenate(ss)
                     # Count distinct original source pixels, not copies of the
                     # same feature matched against both alternate cameras.
-                    _,ids=np.unique(np.rint(rc_source).astype(int),axis=0,return_index=True)
+                    ids, rejected = consistent_source_points(points, rc_source, sigmas)
+                    result['inconsistent_source_pixels'] = rejected
                     points,rc_source,sigmas=points[ids],rc_source[ids],sigmas[ids]
                     if len(points)>=self.MIN_POINTS:
                         result.update(status='measured_visible_surface',accepted_matches=len(points),geometry=summarize_cloud(points),
+                            instance_association='supported',
                             median_conditioning_sigma_m=float(np.median(sigmas)))
                     else:result['reason']='insufficient_unique_source_points'
                 else:result['reason']='no_supported_cross_view_surface'
@@ -195,7 +225,9 @@ def build_harness(kit,config,task,initial_images=()):
         raise ValueError('Automatic MASt3R requires the native RGB-only backend')
     cfg=copy.deepcopy(config);cfg['kind']='v35_mast3r'
     h=base(kit,base_config(cfg),task,initial_images)
-    mc=config['mast3r'];provider=AutomaticGeometry(Mast3rMatcher(mc['repo'],mc['checkpoint'],device='cuda:0'),event=h._log)
+    mc = config['mast3r']
+    matcher = Mast3rMatcher(mc['repo'], mc['checkpoint'], device='cuda:0', sample_stride=4)
+    provider = AutomaticGeometry(matcher, event=h._log)
     return install_provider(kit, h, provider, kind=KIND, prompt=PROMPT, model='MASt3R',
                             supported_status='measured_visible_surface')
 

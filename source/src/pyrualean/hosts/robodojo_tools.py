@@ -199,7 +199,18 @@ def _act(
         _remember(primitives, arm, g)
         action[f"{arm}_ee_joint_state"] = [float(g)]
     _obs_step, _reward, _done, info = primitives.env.step(action)
+    memory = getattr(primitives, 'instance_geometry', None)
     obs = _obs(primitives)
+    if memory is not None:
+        def hands(state):
+            poses = {arm: kin.fk(arm, _joints(state, arm)).copy() for arm in ARMS}
+            for pose in poses.values():
+                pose[:3, 3] = kin.tcp(pose)
+            return poses
+        memory.advance(hands(state), hands(obs['state']), grips)
+    observer = getattr(primitives, "contact_frame", None)
+    if observer is not None:
+        observer(obs)
     return obs["state"], (info.get("status") or {}) if isinstance(info, dict) else {}
 
 
@@ -385,6 +396,7 @@ def move_pose(
     yaw: float | None = None,
     roll: float | None = None,
     path: str = "auto",
+    allow_half_turn: bool = True,
 ) -> dict[str, Any]:
     """Move one arm's grasp point to ``xyz`` and an orientation: the tool behind ``move_to``.
 
@@ -417,7 +429,7 @@ def move_pose(
     # The fingers are interchangeable only while they hold nothing: with an object in the hand
     # the half-turned pose turns the object (172 of 3373 moves made holding something arrived
     # turned 180 degrees: pours tipped the wrong way, a laptop stood up upside down).
-    empty = _opening(state, arm) >= OPEN_FOR_HALF_TURN and grip != 0.0
+    empty = allow_half_turn and _opening(state, arm) >= OPEN_FOR_HALF_TURN and grip != 0.0
     options = []
     first_why: str | None = None
     for t in (target, flipped) if empty else (target,):
@@ -472,15 +484,31 @@ def move_pose(
         result["note"] = note
     steps = 0
     status: dict[str, Any] = {}
+    contact_stop = getattr(primitives, "contact_stop", None)
+    if contact_stop is not None:
+        # A closed-loop contact stroke must observe before issuing the next
+        # several millimetres of penetration, including during final settling.
+        fine = []
+        last = np.asarray(q)
+        for way in ways:
+            endpoint = np.asarray(_tcp(arm, way))
+            distance = np.linalg.norm(endpoint - _tcp(arm, last))
+            near_contact = endpoint[2] <= getattr(primitives, "contact_slow_z", math.inf)
+            count = max(1, int(np.ceil(distance / .004))) if near_contact else 1
+            fine.extend(np.linspace(last, way, count + 1)[1:].tolist())
+            last = np.asarray(way)
+        ways = fine
+    stopped_on_contact = False
     for way in ways:
         primitives._check_cancelled()
         state, status = _act(primitives, state, {arm: way}, {arm: grip})
         steps += 1
-        if _spent(status):
+        stopped_on_contact = contact_stop is not None and contact_stop()
+        if stopped_on_contact or _spent(status):
             break
     final_q = ways[-1]
     for _ in range(SETTLE_ACTIONS):
-        if _spent(status):
+        if stopped_on_contact or _spent(status):
             break
         err = max(abs(a - b) for a, b in zip(_joints(state, arm), final_q, strict=True))
         if err < 0.01:
@@ -488,6 +516,7 @@ def move_pose(
         primitives._check_cancelled()
         state, status = _act(primitives, state, {arm: final_q}, {arm: grip})
         steps += 1
+        stopped_on_contact = contact_stop is not None and contact_stop()
     q_now = _joints(state, arm)
     now = _pose_summary(arm, q_now)
     dist = float(np.linalg.norm(np.asarray(kin.tcp(kin.fk(arm, q_now))) - np.asarray(xyz)))
@@ -1014,7 +1043,16 @@ def _measure_in_colour(
         if masks:
             others.append([sight.Sight(other, m, robot) for m in masks])
     key = " ".join(str(text_prompt or "").lower().split())
-    known = _heights(primitives).get(key) if key else None
+    memory = getattr(primitives, 'instance_geometry', None)
+    if memory is not None:
+        frame = (primitives.env.get_status()['step'], _scene(primitives, obs)['key'])
+        identity = memory.bind(frame, camera, mask, view=view,
+                               robot=sight.robot_pixels(view, state, own=_WRISTS.get(camera),
+                                                        scale=1., between=False))
+        seen['instance_id'] = identity
+        known = memory.prior(identity, frame)
+    else:
+        known = _heights(primitives).get(key) if key else None
     res = sight.measure(first, others, known=known)
     if res is None:
         return None, seen
@@ -1035,7 +1073,7 @@ def _measure_in_colour(
             )
     if res["views"] >= 2:
         rough = res["match"] is not None and res["match"] < ROUGH_MATCH
-        if key and not rough:
+        if key and not rough and memory is None:
             # only what the cameras agreed on well is kept: a rough reading (an object in the
             # gripper read as a column down to the table) would spoil every later one
             _heights(primitives)[key] = (float(res["height_m"]), str(res["kind"]), res["match"])
@@ -1052,9 +1090,13 @@ def _measure_in_colour(
         )
     points = np.asarray(res["points"], dtype=np.float64)
     _scene(primitives, obs)["regions"].append(
-        {"camera": camera, "rows": res["rows"], "cols": res["cols"], "points": points}
+        {"camera": camera, "rows": res["rows"], "cols": res["cols"], "points": points, "mask": mask,
+         "views": seen["views"], "height_guess": bool(seen.get("guess"))}
     )
-    return object_geometry(points), seen
+    geometry = object_geometry(points)
+    if memory is not None and not seen.get('guess'):
+        memory.observe(identity, frame, res, geometry, surface=points)
+    return geometry, seen
 
 
 def probe(primitives: Any, row: int, col: int, camera: str = "cam_head") -> dict[str, Any]:
@@ -1101,6 +1143,11 @@ def probe(primitives: Any, row: int, col: int, camera: str = "cam_head") -> dict
             return {"error": "the pixel looks past the table: there is no depth image to say where"}
         return answer(np.array([x, y, kin.TABLE_Z]), "table")
 
+    def enhance(hit,mask):
+        geometry = getattr(primitives,"rgb3d",None)
+        return (geometry.project(obs,camera,mask,(row,col),hit)
+                if geometry and mask is not None and mask[row,col] else hit)
+
     def in_region(region: dict[str, Any]) -> dict[str, Any] | None:
         if region["camera"] != camera or len(region["rows"]) == 0:
             return None
@@ -1108,12 +1155,18 @@ def probe(primitives: Any, row: int, col: int, camera: str = "cam_head") -> dict
         i = int(np.argmin(gap))
         if gap[i] > PROBE_REACH_PX**2:
             return None
+        observer = getattr(primitives, "pixel_mask_observer", None)
+        mask = region.get("mask")
+        if observer is not None and mask is not None and mask[row, col]:
+            observer(obs, camera, mask)
+        evidence = {k: region[k] for k in ("views", "height_guess") if k in region}
         if gap[i] == 0:
-            return answer(region["points"][i], "object")
+            hit = {**answer(region["points"][i], "object"), **evidence}
+            return enhance(hit, mask)
         # between measured pixels: this pixel's own ray, as far out as its neighbour's point
         d = view.rays(np.array([row]), np.array([col]))[0]
         depth = float(-((region["points"][i] - view.pos) @ view.rot)[2])
-        return answer(view.pos + d * depth, "object")
+        return enhance({**answer(view.pos + d * depth, "object"), **evidence},mask)
 
     scene = _scene(primitives, obs)
     for region in scene["regions"]:
@@ -1143,7 +1196,7 @@ def probe(primitives: Any, row: int, col: int, camera: str = "cam_head") -> dict
                 return hit
     else:
         scene.setdefault("flat", []).append({"camera": camera, "mask": mask})
-    return on_table()
+    return enhance(on_table(),mask)
 
 
 probe._readonly = True  # type: ignore[attr-defined]
@@ -1238,6 +1291,7 @@ def locate(
 def _locate_mask_result(
     primitives: Any, obs: dict[str, Any], camera: str, mask: np.ndarray, *,
     text_prompt: str | None, score: float, min_score: float, include_evidence: bool = False,
+    rgb3d_localization: bool = True,
 ) -> dict[str, Any]:
     """Original locate geometry from an already selected source-camera mask."""
     cam = _camera(obs, camera)
@@ -1251,6 +1305,9 @@ def _locate_mask_result(
         "area_px": int(mask.sum()),
         "centroid_rc": [int(rows.mean()), int(cols.mean())] if len(rows) else None,
     }
+    observer = getattr(primitives, "selected_mask_observer", None)
+    if observer is not None:
+        observer(obs, camera, mask)
     if colour_only(primitives, cam):
         provider = getattr(primitives, "multiview_provider", None)
         if provider is not None:
@@ -1269,13 +1326,16 @@ def _locate_mask_result(
                 return out
         geo, seen = _measure_in_colour(primitives, obs, camera, mask, text_prompt, float(min_score))
         out["views"] = seen["views"]
+        if seen.get('instance_id'):
+            out['instance_id'] = seen['instance_id']
         if seen.get("guess"):
             out["height_guess"] = seen["guess"]
         if geo is None:
             out["geometry_error"] = (
                 seen.get("hidden") or "too little of it above the table (flat, far or hidden)"
             )
-            return out
+            geometry = getattr(primitives, "rgb3d", None)
+            return geometry.localize(obs,camera,mask,out) if geometry and rgb3d_localization else out
         x, y = float(geo["center_xyz"][0]), float(geo["center_xyz"][1])
         if not (
             kin.TABLE_X[0] - OFF_TABLE_M <= x <= kin.TABLE_X[1] + OFF_TABLE_M
@@ -1284,7 +1344,8 @@ def _locate_mask_result(
             out["geometry_error"] = "what the mask shows is not on the table"
             return out
         out.update(geo)
-        return out
+        geometry = getattr(primitives,"rgb3d",None)
+        return geometry.localize(obs,camera,mask,out) if geometry and rgb3d_localization else out
     try:
         points, _valid = world_points(cam, rows, cols)
     except Exception as exc:  # noqa: BLE001 - a missing depth image is a result, not a crash

@@ -63,6 +63,7 @@ class OpenVLVisualAdapter:
         self.remaining = None
         self.stopped = None
         self._tool = None
+        self._captured_displays = {}
         self._geometry_context_active = False
         self._geometry_contexts = {}
         self.provenance = {
@@ -272,9 +273,16 @@ Initial images: """ + json.dumps([self.frame_context(r) for r in self.frames], e
 
     def before_tool(self, *, name=None, args=None):
         self._tool = name
+        self._captured_displays = {}
         self._geometry_context_active = name == "python"
         self._geometry_contexts = {}
         self.history.safely(self.history.begin, name, args)
+
+    def register_camera_display(self, slot, data, camera):
+        """Bind helper-produced original pixels at capture, never at delivery."""
+        ref = self.register_frame(data, camera=camera, phase="observe_scene")
+        self._captured_displays[f"display_{slot}"] = (ref, _to_png(data))
+        return ref
 
     def _camera_meta_wrapper(self, original):
         """Keep the public return untouched; add request-time context to Python feedback."""
@@ -560,7 +568,8 @@ Initial images: """ + json.dumps([self.frame_context(r) for r in self.frames], e
             payload["interpretation"] = "Candidate regions may overlap or include false positives. Select by visual evidence; their count is not a verified object count."
             payload["evidence"] = [t.replace(f"grounded {len(payload['candidates'])} objects", f"returned {len(payload['candidates'])} candidate regions") for t in payload["evidence"]]
             for ref in refs:
-                self.groundings[ref] = {"source_image_id": source, "data": copy.deepcopy(result.data)}
+                self.groundings[ref] = {"source_image_id": source, "data": copy.deepcopy(result.data),
+                                        "query": args["query"]}
                 self.history.safely(self.history.grounding, ref, source)
             # Mask arrays/RLE stay in memory; canonical boxes/scores remain visible.
             if isinstance(payload["data"], dict):
@@ -590,7 +599,11 @@ Initial images: """ + json.dumps([self.frame_context(r) for r in self.frames], e
             refs = []
             for i, data in enumerate(result.images):
                 label = labels[i] if i < len(labels) else "display"
-                ref = self.register_frame(data, camera=self.camera_for_name(label), phase="python_image_output")
+                captured = self._captured_displays.get(label)
+                if captured and _to_png(data) == captured[1]:
+                    ref = captured[0]
+                else:
+                    ref = self.register_frame(data, camera=self.camera_for_name(label), phase="python_image_output")
                 refs.append(self.frame_context(ref))
             result.result["visual_images"] = refs
             self.persist()

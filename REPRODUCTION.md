@@ -20,7 +20,7 @@
 | 完整任务 | 已安装的 RoboDojo + XPolicyLab、仿真器及场景/机器人资产、OpenAI-compatible 多模态模型端点、密钥、可用 GPU |
 | 历史严格对齐 | 相同 benchmark/native wrapper、layout 0/54 文件与哈希、Qwen 端点版本、参数、输入和依赖环境 |
 
-显存没有在任意新硬件上测得通用下限。旧适配器说明 SAM3 约需 8 GB；本包启动工具默认要求一张空闲卡至少 10,000 MiB 可用显存，这是准入设置，不是保证足够的最低硬件规格。仿真器还需额外显存。可用单独的 SAM3 卡和 policy/simulator 卡，分别指定 UUID。CPU 内存和磁盘按仿真器要求准备；分割模型权重约 3.4 GB，下载/安装还需临时空间。
+显存没有在任意新硬件上测得通用下限。旧适配器估计 SAM3 约需 8 GB。启动器按指定 UUID 选卡，可共享 GPU；如需设置可用显存下限，可传入 --min-free-mib。仿真器还需额外显存。可用单独的 SAM3 卡和 policy/simulator 卡，分别指定 UUID。CPU 内存和磁盘按仿真器要求准备；分割模型权重约 3.4 GB，下载/安装还需临时空间。
 
 上游 pyproject 的主 dependencies 为空，因此不能只执行 pip install 然后假设运行依赖齐全。本包提供分层依赖；**没有完整原环境 lockfile**，torch/CUDA/仿真器版本须在目标机器核对并在运行后冻结。
 
@@ -77,7 +77,7 @@ nvidia-smi -L
 
 历史 SAM3 checkpoint 的 revision 与 SHA256 在现有记录中未完整固定；这意味着新下载权重只能用于运行链复现，严格结果复现前需从原服务器补齐并核验。
 
-启动感知服务（终端 A，选择自己的空闲 GPU）：
+启动感知服务（终端 A，指定 GPU UUID）：
 
 ```bash
 python scripts/start_sam3.py --gpu-uuid GPU-YOUR-SAM3-UUID --port 8765

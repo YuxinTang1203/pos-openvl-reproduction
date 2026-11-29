@@ -144,3 +144,40 @@ def test_competing_target_instances_are_rejected_not_bound_by_top_score():
     provider=auto.AutomaticGeometry(None)
     mask,reason=provider._target_mask(primitives,np.zeros((30,30,3),np.uint8),rc,np.ones(16,bool))
     assert mask is None and reason=='ambiguous_target_instance'
+
+
+def test_conflicting_world_estimates_for_same_source_pixel_are_discarded():
+    points = np.array([[0, 0, .8], [0, 0, .9], [.1, 0, .8], [.102, 0, .8]])
+    pixels = np.array([[20, 30], [20.2, 30.2], [40, 50], [40.2, 50.2]])
+    kept, rejected = auto.consistent_source_points(points, pixels, np.array([.001, .002, .002, .001]))
+    assert kept.tolist() == [3]
+    assert rejected == 1
+
+
+def test_target_mask_with_many_matches_outside_selected_source_is_rejected(world, monkeypatch):
+    _, _, _, robo, matcher, provider = world
+    correct = matcher.match
+
+    def mixed(a, b):
+        matches = correct(a, b)
+        competing = matches['rc_a'] + [0, 100]
+        return {
+            **matches,
+            'rc_a': np.concatenate((matches['rc_a'], competing)),
+            'rc_b': np.concatenate((matches['rc_a'], competing)),
+        }
+
+    def geometry(meta_a, meta_b, rc_a, rc_b):
+        n = len(rc_a)
+        return {'accepted': np.ones(n, bool), 'xyz_m': np.zeros((n, 3)),
+                'sigma_m': np.full(n, .002)}
+
+    def merged_mask(primitives, rgb, rc, good):
+        return np.ones(rgb.shape[:2], dtype=bool), None
+
+    matcher.match = mixed
+    monkeypatch.setattr(auto, 'triangulate', geometry)
+    monkeypatch.setattr(provider, '_target_mask', merged_mask)
+    result = robo.locate('the cube').multiview_geometry
+    assert result['status'] == 'unknown'
+    assert all(pair['reason'] == 'target_matches_split_across_source_instances' for pair in result['pairs'])

@@ -94,11 +94,15 @@ def summarize_cloud(xyz, *, plane_residual_m=0.002, min_plane_points=24):
 
 class Mast3rMatcher:
     """Lazy local model, unchanged vendor code, explicit resize-to-original mapping."""
-    def __init__(self, repo, checkpoint, *, device='cuda:0', image_size=512, threads=4):
+    def __init__(self, repo, checkpoint, *, device='cuda:0', image_size=512, threads=4,
+                 sample_stride=8):
         if device not in {'cpu','cuda:0'}:
             raise ValueError('Use logical cuda:0 on a separately admitted physical GPU UUID')
         self.repo=Path(repo).resolve();self.checkpoint=Path(checkpoint).resolve()
         self.device=device;self.image_size=image_size;self.threads=threads
+        if type(sample_stride) is not int or sample_stride <= 0:
+            raise ValueError('sample_stride must be a positive integer')
+        self.sample_stride = sample_stride
         self.model=None;self.cache={};self.calls=0
 
     def load(self):
@@ -142,7 +146,8 @@ class Mast3rMatcher:
             out=inference([(a,b)],self.model,self.device,batch_size=1,verbose=False)
             d0=out['pred1']['desc'].squeeze(0).detach().float();d1=out['pred2']['desc'].squeeze(0).detach().float()
             # Bounded GPU blocks avoid a dense all-pairs descriptor allocation.
-            xy0,xy1=fast_reciprocal_NNs(d0,d1,subsample_or_initxy1=8,device=self.device,dist='dot',block_size=4096)
+            xy0,xy1=fast_reciprocal_NNs(d0,d1,subsample_or_initxy1=self.sample_stride,
+                                        device=self.device,dist='dot',block_size=4096)
             ix0=np.asarray(xy0,int);ix1=np.asarray(xy1,int)
             dot=(d0[ix0[:,1],ix0[:,0]]*d1[ix1[:,1],ix1[:,0]]).sum(-1).cpu().numpy()
         # PIL resize maps pixel centres, independently in each dimension.

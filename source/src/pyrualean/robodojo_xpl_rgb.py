@@ -26,8 +26,8 @@ from __future__ import annotations
 
 import math
 import copy
-from dataclasses import dataclass
-from typing import Any, ClassVar
+from dataclasses import dataclass, field
+from typing import Any, ClassVar, Literal
 
 from .robodojo import (
     ArmState,
@@ -91,6 +91,7 @@ class ObjectSight(ObjectPose):
 
     views: int = 1
     multiview_geometry: dict[str, Any] | None = None
+    instance_id: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,8 @@ class SeenPoint(WorldPoint):
     """
 
     surface: str = "table"
+    views: int | None = None
+    height_guess: bool = False
     multiview_geometry: dict[str, Any] | None = None
 
 
@@ -128,6 +131,7 @@ def object_sight_from_payload(p: dict[str, Any], camera: str) -> ObjectSight:
         area_px=int(p.get("area_px") or 0), camera=str(p.get("camera", camera)),
         note=str(note) if note else None, views=int(p.get("views") or 1),
         multiview_geometry=copy.deepcopy(p.get("multiview_geometry")),
+        instance_id=p.get('instance_id'),
     )
 
 
@@ -220,6 +224,96 @@ class RobodojoOfficialColourRobot(RobodojoRobot):
             "extrinsic_matrix": [[float(v) for v in row] for row in view.pose],
         }
 
+    def observe_insert_features(self, camera: str, *, tube_hint=None, slot_hint=None,
+                                holder: str | None = None, alignment: bool = False) -> dict[str, Any]:
+        """Find a tube tip or open blue rack slot near rough world XYZ hints.
+
+        Each hint is in metres. Returns an episode-local observation_id,
+        the detected pixels_rc in the original image and reasons for any
+        unavailable features. Use the same hints in later views. For a held
+        tube, specify the holding arm and its estimated narrow-end position.
+        Move only the other arm for an extra wrist view. Keep the rack and
+        tube stationary and avoid contact with the scene.
+
+        With alignment=True, capture the orange cap silhouette and visible
+        rack rims. This supports estimating the axis and recovering the target
+        opening from adjacent rims when the gripper occludes the centre.
+        """
+        return self._readonly("observe_insert_features", {
+            "camera": _camera(camera, self.CAMERAS),
+            "tube_hint": tube_hint, "slot_hint": slot_hint, "holder": holder, "alignment": alignment,
+        })
+
+    def measure_insert_features(self, observation_ids) -> dict[str, Any]:
+        """Triangulate tip and slot points from two or three RGB observations.
+
+        Include an observation from the current step. Across steps, the rack
+        must stay static and the tube must remain rigidly held by the same
+        stationary holder. Only use xyz_m for points with status "ok". The
+        measurement checks public holder state, viewing geometry and a 2 px
+        per-view reprojection limit. Grasp slip can invalidate a measurement.
+        """
+        return self._readonly("measure_insert_features", {"observation_ids": list(observation_ids)})
+
+    def align_held_insert(self, slot_hint, *, holder: str, viewing_poses,
+                          max_corrections: int = 4, regrasp: bool = False,
+                          wrist_refine: bool | Literal["components"] = False) -> dict[str, Any]:
+        """Reobserve a held tube above its target slot, correct tilt and centre, and verify.
+
+        Pass a coarse slot XYZ in metres and clear idle-wrist poses in
+        (TCP XYZ, pitch, yaw, roll) format. Keep the tube above the rack
+        before calling. Moves both arms sequentially and keeps the holder
+        closed. On success returns the verified grasp rotation and offset
+        needed for vertical descent. Ends above the rack on success. With
+        regrasp=True on the right arm, a measured large tilt with a failed
+        correction can trigger one tabletop set-down, RGB reacquisition,
+        a cap-side grasp, and a new above-rack alignment. The right arm
+        verifies the lifted grasp before carrying the tube back to the rack.
+        Set wrist_refine=True to remeasure and correct the regrasp from close
+        range before closing and verify suspected cap slip in a second camera
+        during the approach. The experimental "components" setting uses
+        separate lateral, axial, and yaw gates and the earlier descent check.
+        Use it with the clear front-right tabletop of the insert_tubes task.
+        """
+        from .robodojo_insert_control import align_above_slot
+
+        poses = tuple(viewing_poses)
+        if regrasp and holder != "right":
+            raise ValueError("Tabletop regrasp is available for the right arm")
+        first = align_above_slot(self, slot_hint, holder=holder, viewing_poses=poses,
+                                 max_corrections=max_corrections)
+        if not regrasp or first["descent"] is not None:
+            return first
+        from .robodojo_insert_regrasp import recover_insert_grasp
+
+        recovery = recover_insert_grasp(self, first, slot_hint, poses,
+                                        max_corrections=max_corrections, wrist_refine=wrist_refine,
+                                        verify_cap_slip=wrist_refine is True)
+        retry = recovery["alignment"]
+        outcome = retry or first
+        status = outcome["status"] if recovery["status"] == "not_applicable" else recovery["status"]
+        return {**outcome, "status": status, "initial_alignment": first, "regrasp": recovery}
+
+    def find_resting_insert_tubes(self, camera: str = "cam_head") -> list[dict[str, Any]]:
+        """Find flat orange-capped tubes and their cap headings in calibrated RGB."""
+        return self._readonly("find_resting_insert_tubes", {"camera": _camera(camera, self.CAMERAS)})["tubes"]
+
+    def measure_held_insert_tip(self, tube_hint, *, holder: str, viewing_poses,
+                                mode: str = "active", max_std_m: float = .003) -> dict[str, Any]:
+        """Measure a held tube tip in calibrated RGB, moving only the idle arm if needed.
+
+        Pass a rough world XYZ for the narrow tube end and a sequence of idle-arm
+        (TCP XYZ, pitch, yaw, roll) poses in metres/degrees. Supply a clear first
+        pose for approaching and retreating, and keep the holder and scene clear
+        along the paths. Active mode only moves if the available measurements are
+        insufficient. Fixed mode uses the rig as-is; preset visits poses in order.
+        Returns measurement evidence and the native action steps spent on views.
+        max_std_m bounds the estimated pixel-noise contribution to XYZ uncertainty.
+        """
+        from .robodojo_insert_views import measure_held_tip
+
+        return measure_held_tip(self, tube_hint, holder, viewing_poses, mode=mode, max_std_m=max_std_m)
+
     def back_project(self, row: int, col: int, camera: str = "cam_head") -> SeenPoint:
         """Return the world point seen at one pixel of the current image of ``camera``.
 
@@ -263,6 +357,7 @@ class RobodojoOfficialColourRobot(RobodojoRobot):
             depth_m=float(p.get("depth_m", math.nan)),
             camera=str(p.get("camera", camera)),
             surface=str(p.get("surface") or "table"),
+            views=p.get("views"), height_guess=bool(p.get("height_guess")),
             multiview_geometry=copy.deepcopy(p.get("multiview_geometry")),
         )
 
