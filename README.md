@@ -15,3 +15,5 @@
 使用 `python scripts/configure.py` 生成 PoS + OpenVL 配置；使用 `--variant baseline` 生成同一 PyRUA 执行栈的 baseline 配置，以便对照。
 
 无需训练。完整任务运行需要另行准备模型权重、RoboDojo/XPolicyLab 仿真环境与模型端点。开始前运行 `python3 scripts/verify_package.py` 校验文件。
+
+感知第二版实验实现、五阶段开关和负结果见 [PERCEPTION_V2.md](PERCEPTION_V2.md)。默认配置未启用。

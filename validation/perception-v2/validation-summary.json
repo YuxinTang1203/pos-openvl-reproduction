@@ -1,0 +1,57 @@
+{
+  "base_commit": "16d71e80954abc987e3c03746d9e6e5256892b6c",
+  "branch": "codex/perception-belief-v2",
+  "ssh_host": "yuxin",
+  "targeted_tests": "182 passed in 10.23s (perception-final-tests.log)",
+  "broad_regression": {
+    "upstream_failures": 115,
+    "candidate_failures": 115,
+    "new_failures": [],
+    "resolved_failures": [],
+    "note": "Broad sweep ran before final integration additions; final targeted suite is recorded separately."
+  },
+  "default_changed": false,
+  "official_robot_evaluation_run": false,
+  "perception_revision_r2": {
+    "scope": "perception only; no complete robot experiment",
+    "related_tests": "182 passed",
+    "paired_frozen_rgb_cases": 36,
+    "counts": {
+      "baseline": {
+        "measured": 0,
+        "partial": 0,
+        "unknown": 36
+      },
+      "patch": {
+        "measured": 0,
+        "partial": 2,
+        "unknown": 34
+      },
+      "learned": {
+        "measured": 1,
+        "partial": 2,
+        "unknown": 33
+      }
+    },
+    "synthetic_occlusion": [
+      "static",
+      "unknown",
+      "unknown",
+      "static",
+      "unknown"
+    ],
+    "live_model_production_smoke": {
+      "status": "measured",
+      "points": 7,
+      "inference_calls": 1
+    },
+    "real_object_truth_error_measured": false,
+    "full_task_success_measured": false
+  },
+  "initial_delivery_rgb_replay": {
+    "cases": 18,
+    "measured": 0,
+    "unknown": 18,
+    "task_success_evaluated": false
+  }
+}

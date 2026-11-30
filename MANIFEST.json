@@ -31,5 +31,14 @@
     "indexed_task_episodes": 44,
     "release_tag": "historical-logs-2026-11-19",
     "new_runs": false
+  },
+  "perception_revision": {
+    "base_commit": "16d71e80954abc987e3c03746d9e6e5256892b6c",
+    "branch": "codex/perception-belief-v2",
+    "default_enabled": false,
+    "validation": "PERCEPTION_V2.md",
+    "robot_success_validated": false,
+    "revision": "perception-only-r2",
+    "perception_only_verified": true
   }
 }

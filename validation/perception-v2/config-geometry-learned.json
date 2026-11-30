@@ -1,0 +1,34 @@
+{
+  "kind": "v17_ablation",
+  "profile": "fusion",
+  "pos": {},
+  "static_rules": false,
+  "action_focus": false,
+  "reliability": false,
+  "openvl": {
+    "enabled": true,
+    "config": "/home/hdd/tangyuxin/projects/pos-openvl-perception-v2-20261130/source/integrations/migrations/openvl/capabilities_visual.yml",
+    "ambiguity_score_margin": 0.1,
+    "duplicate_mask_iou": 0.9
+  },
+  "outcome_verification": true,
+  "precision_execution": true,
+  "precision_active_view": true,
+  "contact_execution": true,
+  "legacy_feedback": false,
+  "surface_contact_xy": true,
+  "interaction_recovery": true,
+  "scene_adaptation": true,
+  "interaction_loop": true,
+  "perception_belief": {
+    "stage": "geometry",
+    "max_records": 128,
+    "max_age_steps": 8,
+    "matcher": {
+      "repo": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-mast3r-v35-20261116/vendor/mast3r",
+      "checkpoint": "/home/hdd/tangyuxin/projects/model-weights/mast3r/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric.pth",
+      "sample_stride": 4,
+      "max_calls": 32
+    }
+  }
+}

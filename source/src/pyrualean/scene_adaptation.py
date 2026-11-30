@@ -116,6 +116,35 @@ class SceneAdaptation:
         self.next_operations[arm] = {'region': region, 'hand': self.robo.state().arm(arm),
                                      'held': arm in self.perception.carried}
 
+    def capture_local_surface(self, target, *, role="surface"):
+        """Measure selected material; a failed auxiliary capture preserves native grasp."""
+        from .surface_geometry import reconstruct
+        belief = getattr(self, 'belief', None)
+        if belief is None or not belief.enabled('geometry'):
+            return
+        samples = []
+        sources = []
+        step = self.primitives.env.get_status()['step']
+        for camera in ('cam_head', 'cam_left_wrist', 'cam_right_wrist'):
+            observation, source = self.fresh_mask(target, camera)
+            if observation is not None:
+                view, mask, robot = observation
+                rgb = tools._camera(tools._obs(self.primitives), camera)['color']
+                samples.append((view, mask & ~robot, np.asarray(rgb).copy()))
+                sources.append(source)
+        if self.primitives.env.get_status()['step'] != step:
+            return
+        surface = reconstruct(samples, matcher=belief.matcher, min_world_z=kin.TABLE_Z-.003)
+        surface.update(step=step, sources=sources, center=np.asarray(target.center).copy(),
+                       grasp_surface=np.asarray(target.surface).copy())
+        memory = belief.instances.setdefault(belief.active_instance, {})
+        memory[role] = surface
+        if surface['status'] == 'measured':
+            from .support_motion import SupportMotion
+            memory['support_tracker' if role == 'support' else 'object_tracker'] = SupportMotion(surface['points'], samples,
+                                                       [source['camera'] for source in sources],
+                                                       anchors_rc=surface.get('anchors_rc'))
+
     def select_contact(self, arm, located, *, pixel_rc=None, camera=None):
         """Bind a planner-selected material patch to an OpenVL instance.
 
@@ -538,6 +567,37 @@ class SceneAdaptation:
             if patch['status'] != 'measured':
                 patch = measure_plane_sweep(session.get('textures', []), float(np.median(target.surface[:, 2])))
             report['texture_geometry'] = patch
+            belief = getattr(self, 'belief', None)
+            if belief is not None and belief.enabled('geometry'):
+                from .surface_geometry import reconstruct, register
+                reference = belief.instances.get(getattr(belief, 'active_instance', None), {}).get('surface')
+                current_surface = reconstruct(session.get('textures', []), matcher=belief.matcher, min_world_z=kin.TABLE_Z-.003)
+                motion = register(reference or {}, current_surface)
+                report['local_surface_motion'] = {k: (v.tolist() if isinstance(v, np.ndarray) else v)
+                                                  for k,v in motion.items()}
+                if motion['status'] == 'measured':
+                    rotation, translation = motion['rotation'], motion['translation']
+                    center = rotation @ reference['center'] + translation
+                    transformed_surface = reference['grasp_surface'] @ rotation.T + translation
+                    # Reuse a grasp only through the measured rigid object transform.
+                    # The stored release grasp is already in the released frame.
+                    # It cannot be transformed again from the initial object pose.
+                    # Return new measured geometry; let native planning select a grasp.
+                    geometry = {'center_xyz_m': center.tolist(),
+                                'surface_z_m': float(np.max(transformed_surface[:,2])),
+                                'surface_points_m': transformed_surface.tolist(),
+                                'method': 'matched_local_surface_se3',
+                                'position_semantics': 'initial grasp center prior propagated by measured surface motion',
+                                'conditions': reference['conditions'],
+                                'rotation_changed': motion['angle_deg'] >= 2.,
+                                'sigma_m': motion['sigma_m']}
+                    break
+                if reference is not None and reference.get('status') == 'measured':
+                    geometry = None
+                    report['reason'] = 'rigid_motion_unresolved_no_height_only_reuse'
+                    break
+                # Without a measured template the legacy estimate remains conditional.
+
             # The bound surface is an existing horizontal top-plane template. Only
             # update its height; do not use the visual hull's inflated bounds as center.
             if patch['status'] == 'measured' and np.ptp(target.surface[:, 2]) < .002:
@@ -553,7 +613,7 @@ class SceneAdaptation:
             center = geometry["center_xyz_m"]
             # Move the verified contact with the observed translation of the released instance.
             shift = np.subtract(center, target.center)
-            surface = target.surface + shift
+            surface = np.asarray(geometry.get('surface_points_m', target.surface + shift))
             step = self.primitives.env.get_status()["step"]
             rebound = replace(target, step=step, center=tuple(center), surface=surface,
                               top_z=float(np.max(surface[:, 2])), views=len(observations), note=None)
@@ -562,8 +622,9 @@ class SceneAdaptation:
                 if previous.query == target.query and np.linalg.norm(np.subtract(previous.center, center)) < .025:
                     del self.perception.targets[index]
             self.perception.targets.append((rebound, tools._obs(self.primitives)))
-            geometry["regrasp_xyz_m"] = (release_hand.tcp_pos + shift).tolist()
-            geometry["regrasp_angles_deg"] = [release_hand.pitch, release_hand.yaw, release_hand.roll]
+            if not geometry.get('rotation_changed'):
+                geometry["regrasp_xyz_m"] = (release_hand.tcp_pos + shift).tolist()
+                geometry["regrasp_angles_deg"] = [release_hand.pitch, release_hand.yaw, release_hand.roll]
         return finish("measured" if geometry else "height_unconfirmed", geometry)
 
     def prepare_contact(self, params, *, consume_view=None, contact_region=None):

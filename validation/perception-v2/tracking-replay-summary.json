@@ -1,0 +1,172 @@
+{
+  "source": "real recorded RGB",
+  "perturbations": "synthetic",
+  "robot_actions": 0,
+  "view_scores": {
+    "cam_head": 0.5078469816276556,
+    "cam_left_wrist": null,
+    "cam_right_wrist": 2.3621242590762903
+  },
+  "initial_points": 7,
+  "tracker_views": [
+    "cam_head",
+    "cam_right_wrist"
+  ],
+  "cases": [
+    {
+      "frame": 0,
+      "synthetic_perturbation": "original",
+      "reading": {
+        "status": "static",
+        "motion": {
+          "status": "measured",
+          "rotation": [
+            [
+              0.9999999999995782,
+              -7.130874677018326e-08,
+              -9.146947612800577e-07
+            ],
+            [
+              7.130876838773327e-08,
+              0.999999999999997,
+              2.385868693758023e-08
+            ],
+            [
+              9.14694759656194e-07,
+              -2.3858752175127356e-08,
+              0.9999999999995813
+            ]
+          ],
+          "translation": [
+            7.00241544748792e-07,
+            -4.8673054399428484e-08,
+            -3.534824849493745e-07
+          ],
+          "sigma_m": 0.005517246047382797,
+          "original_center": [
+            0.3880537319161571,
+            -0.050012243965894834,
+            0.7720792573362399
+          ],
+          "current_center": [
+            0.3880537295069966,
+            -0.0500122465465181,
+            0.7720792599973766
+          ]
+        },
+        "views": [
+          {
+            "camera": "cam_head",
+            "points": 7,
+            "static_fraction": 1.0,
+            "median_residual_px": 0.013303989207154922
+          },
+          {
+            "camera": "cam_right_wrist",
+            "points": 7,
+            "static_fraction": 1.0,
+            "median_residual_px": 0.04115554445542683
+          }
+        ],
+        "source": "calibrated_multiview_material_tracks"
+      }
+    },
+    {
+      "frame": 1,
+      "synthetic_perturbation": "occluded",
+      "reading": {
+        "status": "unknown",
+        "motion": {
+          "status": "unknown",
+          "reason": "insufficient_current_3d_tracks"
+        },
+        "views": [],
+        "source": "calibrated_multiview_material_tracks"
+      }
+    },
+    {
+      "frame": 2,
+      "synthetic_perturbation": "occluded",
+      "reading": {
+        "status": "unknown",
+        "motion": {
+          "status": "unknown",
+          "reason": "insufficient_current_3d_tracks"
+        },
+        "views": [],
+        "source": "calibrated_multiview_material_tracks"
+      }
+    },
+    {
+      "frame": 3,
+      "synthetic_perturbation": "revealed",
+      "reading": {
+        "status": "static",
+        "motion": {
+          "status": "measured",
+          "rotation": [
+            [
+              0.9999999999995782,
+              -7.130874677018326e-08,
+              -9.146947612800577e-07
+            ],
+            [
+              7.130876838773327e-08,
+              0.999999999999997,
+              2.385868693758023e-08
+            ],
+            [
+              9.14694759656194e-07,
+              -2.3858752175127356e-08,
+              0.9999999999995813
+            ]
+          ],
+          "translation": [
+            7.00241544748792e-07,
+            -4.8673054399428484e-08,
+            -3.534824849493745e-07
+          ],
+          "sigma_m": 0.005517246047382797,
+          "original_center": [
+            0.3880537319161571,
+            -0.050012243965894834,
+            0.7720792573362399
+          ],
+          "current_center": [
+            0.3880537295069966,
+            -0.0500122465465181,
+            0.7720792599973766
+          ]
+        },
+        "views": [
+          {
+            "camera": "cam_head",
+            "points": 7,
+            "static_fraction": 1.0,
+            "median_residual_px": 0.013303989207154922
+          },
+          {
+            "camera": "cam_right_wrist",
+            "points": 7,
+            "static_fraction": 1.0,
+            "median_residual_px": 0.04115554445542683
+          }
+        ],
+        "source": "calibrated_multiview_material_tracks"
+      }
+    },
+    {
+      "frame": 4,
+      "synthetic_perturbation": "wrong_scene",
+      "reading": {
+        "status": "unknown",
+        "motion": {
+          "status": "unknown",
+          "reason": "insufficient_current_3d_tracks"
+        },
+        "views": [],
+        "source": "calibrated_multiview_material_tracks"
+      }
+    }
+  ]
+}

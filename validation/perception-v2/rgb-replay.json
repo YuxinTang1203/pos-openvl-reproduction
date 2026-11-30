@@ -1,0 +1,205 @@
+{
+  "scope": "archived RGB geometry diagnostic only",
+  "robot_actions": 0,
+  "model_calls": 0,
+  "cases": [
+    {
+      "scene": "general_pickup",
+      "target": "segment_the_mint_green_scissors:1",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "41ba8b1a3c62a3e4011c33c6f29c822da11e6d3da185243bcd16a5fbc1b9451c",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "general_pickup",
+      "target": "segment_the_mint_green_scissors:1",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "41ba8b1a3c62a3e4011c33c6f29c822da11e6d3da185243bcd16a5fbc1b9451c",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_red_round_button:1",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_red_round_button:1",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_red_round_button:2",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_red_round_button:2",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_blue_round_button:1",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_blue_round_button:1",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_wooden_number_card:1",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_wooden_number_card:1",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_wooden_number_card:2",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_wooden_number_card:2",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "stack_blocks",
+      "target": "segment_wooden_cube_block:1",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "92eebac88f6973790e9a0e91cffece6123a191dc7ff1ed547203bb78fa483bed",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "stack_blocks",
+      "target": "segment_wooden_cube_block:1",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "92eebac88f6973790e9a0e91cffece6123a191dc7ff1ed547203bb78fa483bed",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "stack_blocks",
+      "target": "segment_wooden_cube_block:2",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "92eebac88f6973790e9a0e91cffece6123a191dc7ff1ed547203bb78fa483bed",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "stack_blocks",
+      "target": "segment_wooden_cube_block:2",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "92eebac88f6973790e9a0e91cffece6123a191dc7ff1ed547203bb78fa483bed",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "stack_blocks",
+      "target": "segment_wooden_cube_block:3",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "92eebac88f6973790e9a0e91cffece6123a191dc7ff1ed547203bb78fa483bed",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "stack_blocks",
+      "target": "segment_wooden_cube_block:3",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "selected_head_rgb_sha256": "92eebac88f6973790e9a0e91cffece6123a191dc7ff1ed547203bb78fa483bed",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    }
+  ]
+}

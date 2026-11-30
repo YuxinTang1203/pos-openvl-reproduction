@@ -1,0 +1,8 @@
+{
+  "source": "explicit user instruction in this chat",
+  "date": "2026-11-30",
+  "gpu_0": "GPU-fd77b082-814d-4fd4-41b5-7cdaf53a6b11",
+  "gpu_4": "GPU-a9a67648-1f93-ff7b-cee8-63daad9f5c0f",
+  "scope": "GPU 0 and 4 may be used; historical avoidance no longer required",
+  "current_work": "read-only perception model inference only"
+}

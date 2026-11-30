@@ -14,7 +14,7 @@ from .static_rule_reminders import STATIC_RULES
 
 KIND = 'v17_ablation'
 PROFILES = {'pos', 'fusion', 'next_action'}
-ALLOWED = {'kind', 'profile', 'pos', 'openvl', 'static_rules', 'action_focus', 'reliability',
+ALLOWED = {'perception_belief', 'kind', 'profile', 'pos', 'openvl', 'static_rules', 'action_focus', 'reliability',
            'sam3_grasp', 'instance_geometry', 'operation_assistance',
            'mug_active_view', 'mug_restage', 'mug_execution', 'mug_match_motion_target',
            'interaction_perception', 'interaction_recovery', 'scene_adaptation', 'interaction_loop', 'interaction_selection_scope',
@@ -38,6 +38,11 @@ def effective_config(config):
 def validate_options(config):
     if not isinstance(config, dict) or config.get('kind') != KIND or set(config) - ALLOWED:
         raise ValueError('unknown V17 ablation option')
+    if 'perception_belief' in config:
+        from .perception_belief import validate_config
+        validate_config(config['perception_belief'])
+        if not config.get('interaction_loop'):
+            raise ValueError('perception_belief requires interaction_loop')
     if config.get('profile') not in PROFILES:
         raise ValueError('profile must be pos, fusion or next_action')
     for name in ('static_rules', 'action_focus', 'reliability', 'outcome_verification', 'sam3_grasp', 'instance_geometry', 'operation_assistance',
@@ -215,6 +220,15 @@ class _FusionControl(_StaticRules, MinimalFusionHarness):
                          "It moves a wrist for fresh RGB and reports height only with matched views. "
                          "A measured result includes regrasp_xyz_m and regrasp_angles_deg for reusing "
                          "the verified grasp with the observed position.")
+        loop = getattr(self.interaction_recovery, 'loop', None)
+        belief = getattr(loop, 'belief', None)
+        if belief is not None and belief.enabled('relations'):
+            text += ("\nRead perception_progress before continuing physical actions. "
+                     "Confirmed local relations are not whole-task success. If the original task is "
+                     "complete, request finish through the existing PoS audit. Otherwise review the "
+                     "evidence, call acknowledge_interaction(next_instruction=the_remaining_local_goal) "
+                     "to bind the next local interaction, and continue the original task. "
+                     "Unknown or revoked relations never certify completion.")
         return text
 
     def decision_context(self):
@@ -234,6 +248,11 @@ class _FusionControl(_StaticRules, MinimalFusionHarness):
             context['interaction_recovery'] = self.interaction_recovery.latest
         if self.interaction_recovery is not None and self.interaction_recovery.operation_assistance:
             context['held_instances'] = self.interaction_recovery.instance_handoff()
+        recovery = self.interaction_recovery
+        loop = getattr(recovery, 'loop', None) if recovery is not None else None
+        belief = getattr(loop, 'belief', None)
+        if belief is not None and belief.stage != 'shadow' and loop.current is not None:
+            context['perception_progress'] = belief.receipt(loop.current)
         return context
 
     def execute_python(self, args, execute):
@@ -364,6 +383,22 @@ def build_harness(kit, config, task, initial_images=()):
             harness.interaction_recovery.loop = InteractionLoop(
                 harness.interaction_recovery, harness.precision_execution, task,
                 selection_scope=config.get('interaction_selection_scope', 'specific'))
+            if 'perception_belief' in config:
+                from .perception_belief import PerceptionBelief
+                harness.interaction_recovery.loop.belief = PerceptionBelief(config['perception_belief'])
+                harness.interaction_recovery.scene.belief = harness.interaction_recovery.loop.belief
+                if harness.interaction_recovery.loop.belief.enabled('geometry'):
+                    harness.interaction_recovery.perception.primitives.perception_frame_observer = (
+                        harness.interaction_recovery.loop.observe_native_frame)
+                harness.provenance['perception_belief'] = {
+                    'stage': harness.interaction_recovery.loop.belief.stage,
+                    'observation_source': 'public RGB and robot state only',
+                    'learned_metric_depth': False,
+                    'extra_visual_llm_budget': 0,
+                    'sam_surface_queries': 'up to 3 per selected instance/reference at prepare',
+                    'default_configuration_changed': False}
+                kit.robo.acknowledge_interaction = harness.interaction_recovery.loop.acknowledge_interaction
+                kit._globals['acknowledge_interaction'] = kit.robo.acknowledge_interaction
             harness.provenance['interaction_loop'] = {
                 'enabled': True, 'target_source': 'live OpenVL RGB selection',
                 'action_coordinator': 'InteractionRecovery', 'model_calls': 'bounded and logged per episode',

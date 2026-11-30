@@ -1,0 +1,19 @@
+{
+  "matching_model": "MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric",
+  "learned_metric_points_used": false,
+  "sample_stride": 4,
+  "instance_segmenter": "SAM3",
+  "images": "recorded RoboDojo RGB; original calibration",
+  "full_robot_episodes_run": false,
+  "mast3r_checkpoint": {
+    "path": "/home/hdd/tangyuxin/projects/model-weights/mast3r/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric.pth",
+    "sha256": "e28f91b488554653e2b46ddae9c78c1143e0bcb2e27d3e26cdb0b717f1568eb2",
+    "bytes": 2754910614
+  },
+  "sam3_checkpoint": {
+    "path": "/home/hdd/tangyuxin/projects/model-weights/sam3.pt",
+    "sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+    "bytes": 3450062241
+  },
+  "matcher_repo_commit": "f5209afc300cec36239a7ac992263f36847bbba0"
+}

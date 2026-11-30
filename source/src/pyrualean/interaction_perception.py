@@ -240,6 +240,12 @@ class InteractionPerception:
         camera = f"cam_{arm}_wrist"
 
         def capture(obs):
+            frame_observer = getattr(self.primitives, 'perception_frame_observer', None)
+            if frame_observer is not None:
+                try:
+                    frame_observer(obs)
+                except (OSError, RuntimeError, ValueError, cv2.error) as exc:
+                    self.primitives.perception_frame_error = type(exc).__name__ + ': ' + str(exc)
             if previous is not None:
                 previous(obs)
             image = tools._camera(obs, camera)

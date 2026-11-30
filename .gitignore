@@ -13,3 +13,7 @@ configs/torch-before.txt
 configs/torch-constraints.txt
 *.pt
 *.safetensors
+
+# Local dependency links for remote perception validation
+validation/perception-v2/deps/
+validation/perception-v2/*.log

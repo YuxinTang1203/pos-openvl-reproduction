@@ -1,0 +1,7 @@
+{
+  "upstream_failures": 115,
+  "candidate_failures": 115,
+  "new_failures": [],
+  "resolved_failures": [],
+  "note": "Broad sweep ran before final integration additions; final targeted suite is recorded separately."
+}

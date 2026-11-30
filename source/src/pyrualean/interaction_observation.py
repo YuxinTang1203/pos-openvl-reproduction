@@ -53,8 +53,12 @@ def pixel(value, shape):
     return [float(xy[1] * (shape[0] - 1) / 1000), float(xy[0] * (shape[1] - 1) / 1000)]
 
 
-def contact_intent(instruction, ask):
+def contact_intent(instruction, ask, *, metric_requirements=False):
     """Resolve the requested relation independently of the currently visible affordance."""
+    metric_prompt = (' Also return minimum_lift_m: a positive distance in metres ONLY when the instruction '
+                     'explicitly requires a minimum object lift for a lift-only goal; otherwise null. '
+                     'Never invent a distance or substitute commanded TCP motion.'
+                     if metric_requirements else '')
     intent = ask({}, 'Classify the FIRST destination contact required AFTER the initial grasp in this '
                  'instruction. Ignore preliminary pickup/lift. Return JSON {relation,source_feature,'
                  'destination_feature,object_query}. object_query is the object appearance '
@@ -64,12 +68,17 @@ def contact_intent(instruction, ask):
                  'align = align without entering. Features each have kind (point,axis,opening,plane) '
                  'and description. For an elongated part the source is its ACTIVE TIP, with an axis '
                  'originating at that tip and directed INTO the body, not its center or opposite end. '
-                 'Do not invent dimensions or positions. Instruction: ' + instruction)
+                 'Do not invent dimensions or positions.' + metric_prompt + ' Instruction: ' + instruction)
     if intent.get('relation') not in ('lift', 'place_on', 'align', 'pass_through'):
         raise ValueError('Unresolved instructed contact relation')
     for key in ('source_feature', 'destination_feature'):
         if not isinstance(intent.get(key), dict) or intent[key].get('kind') not in ('point', 'axis', 'opening', 'plane'):
             raise ValueError('Unresolved instructed contact feature')
+    if metric_requirements:
+        value = intent.get('minimum_lift_m')
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int,float))
+                                  or not np.isfinite(value) or not .005 <= value <= .5):
+            raise ValueError('Invalid instructed object lift distance')
     return intent
 
 

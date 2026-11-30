@@ -1,0 +1,1244 @@
+{
+  "robot_actions": 0,
+  "agent_calls": 0,
+  "same_frozen_inputs": true,
+  "cases": [
+    {
+      "scene": "general_pickup",
+      "camera": "cam_left_wrist",
+      "target": "segment_the_mint_green_scissors:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "general_pickup",
+      "camera": "cam_right_wrist",
+      "target": "segment_the_mint_green_scissors:1",
+      "selected_candidate": 0,
+      "association_reason": null,
+      "candidate_count": 1,
+      "baseline": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "points": 0
+      },
+      "patch": {
+        "status": "partial",
+        "reason": "insufficient_rigid_surface_support",
+        "sigma_m": 0.005517246547783546,
+        "capabilities": {
+          "landmarks": true,
+          "surface_normal": false,
+          "rigid_motion_estimation": false,
+          "object_pose": false
+        },
+        "diagnostics": {
+          "view_keypoints": [
+            3,
+            19
+          ],
+          "pairs": [
+            {
+              "mutual_matches": 1,
+              "accepted": 1,
+              "rejections": {}
+            }
+          ],
+          "accepted_points": 3,
+          "patch_pairs": [
+            {
+              "seeds": 15,
+              "forward": 6,
+              "roundtrip": 2,
+              "accepted": 2
+            }
+          ],
+          "below_public_support_plane": 0
+        },
+        "points": 3
+      },
+      "learned": {
+        "status": "measured",
+        "sigma_m": 0.005517246547783546,
+        "capabilities": {
+          "landmarks": true,
+          "surface_normal": true,
+          "rigid_motion_estimation": true,
+          "object_pose": false
+        },
+        "diagnostics": {
+          "view_keypoints": [
+            3,
+            19
+          ],
+          "pairs": [
+            {
+              "mutual_matches": 1,
+              "accepted": 1,
+              "rejections": {}
+            }
+          ],
+          "accepted_points": 7,
+          "patch_pairs": [
+            {
+              "seeds": 15,
+              "forward": 6,
+              "roundtrip": 2,
+              "accepted": 2
+            }
+          ],
+          "learned_pairs": [
+            {
+              "accepted": 4,
+              "source_matches": 39,
+              "target_matches": 38,
+              "shared_matches": 33,
+              "uncorroborated_material_matches": 29
+            }
+          ],
+          "below_public_support_plane": 0
+        },
+        "points": 7
+      }
+    },
+    {
+      "scene": "press_by_number",
+      "camera": "cam_left_wrist",
+      "target": "segment_red_round_button:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number",
+      "camera": "cam_left_wrist",
+      "target": "segment_red_round_button:2",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number",
+      "camera": "cam_left_wrist",
+      "target": "segment_blue_round_button:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number",
+      "camera": "cam_left_wrist",
+      "target": "segment_wooden_number_card:1",
+      "selected_candidate": 0,
+      "association_reason": null,
+      "candidate_count": 1,
+      "baseline": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "capabilities": {
+          "landmarks": false,
+          "surface_normal": false,
+          "rigid_motion_estimation": false,
+          "object_pose": false
+        },
+        "diagnostics": {
+          "view_keypoints": [
+            16,
+            17
+          ],
+          "pairs": [
+            {
+              "mutual_matches": 0,
+              "accepted": 0,
+              "rejections": {}
+            }
+          ],
+          "accepted_points": 0,
+          "patch_pairs": [
+            {
+              "seeds": 5,
+              "forward": 1,
+              "roundtrip": 0,
+              "accepted": 0
+            }
+          ]
+        },
+        "points": 0
+      },
+      "learned": {
+        "status": "partial",
+        "reason": "insufficient_rigid_surface_support",
+        "sigma_m": 0.0022691118111921875,
+        "capabilities": {
+          "landmarks": true,
+          "surface_normal": false,
+          "rigid_motion_estimation": false,
+          "object_pose": false
+        },
+        "diagnostics": {
+          "view_keypoints": [
+            16,
+            17
+          ],
+          "pairs": [
+            {
+              "mutual_matches": 0,
+              "accepted": 0,
+              "rejections": {}
+            }
+          ],
+          "accepted_points": 1,
+          "patch_pairs": [
+            {
+              "seeds": 5,
+              "forward": 1,
+              "roundtrip": 0,
+              "accepted": 0
+            }
+          ],
+          "learned_pairs": [
+            {
+              "accepted": 1,
+              "source_matches": 94,
+              "target_matches": 61,
+              "shared_matches": 59,
+              "uncorroborated_material_matches": 58
+            }
+          ],
+          "below_public_support_plane": 0
+        },
+        "points": 1
+      }
+    },
+    {
+      "scene": "press_by_number",
+      "camera": "cam_left_wrist",
+      "target": "segment_wooden_number_card:2",
+      "selected_candidate": null,
+      "association_reason": "cross_instance_ambiguity",
+      "candidate_count": 1,
+      "baseline": {
+        "status": "unknown",
+        "reason": "cross_instance_ambiguity",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "cross_instance_ambiguity",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "cross_instance_ambiguity",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number",
+      "camera": "cam_right_wrist",
+      "target": "segment_red_round_button:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number",
+      "camera": "cam_right_wrist",
+      "target": "segment_red_round_button:2",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number",
+      "camera": "cam_right_wrist",
+      "target": "segment_blue_round_button:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number",
+      "camera": "cam_right_wrist",
+      "target": "segment_wooden_number_card:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number",
+      "camera": "cam_right_wrist",
+      "target": "segment_wooden_number_card:2",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "stack_blocks",
+      "camera": "cam_left_wrist",
+      "target": "segment_wooden_cube_block:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "stack_blocks",
+      "camera": "cam_left_wrist",
+      "target": "segment_wooden_cube_block:2",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "stack_blocks",
+      "camera": "cam_left_wrist",
+      "target": "segment_wooden_cube_block:3",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "stack_blocks",
+      "camera": "cam_right_wrist",
+      "target": "segment_wooden_cube_block:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 2,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "stack_blocks",
+      "camera": "cam_right_wrist",
+      "target": "segment_wooden_cube_block:2",
+      "selected_candidate": 0,
+      "association_reason": null,
+      "candidate_count": 2,
+      "baseline": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "points": 0
+      },
+      "patch": {
+        "status": "partial",
+        "reason": "insufficient_rigid_surface_support",
+        "sigma_m": 0.0035249774301994133,
+        "capabilities": {
+          "landmarks": true,
+          "surface_normal": false,
+          "rigid_motion_estimation": false,
+          "object_pose": false
+        },
+        "diagnostics": {
+          "view_keypoints": [
+            4,
+            12
+          ],
+          "pairs": [
+            {
+              "mutual_matches": 1,
+              "accepted": 1,
+              "rejections": {}
+            }
+          ],
+          "accepted_points": 1,
+          "patch_pairs": [
+            {
+              "seeds": 3,
+              "forward": 1,
+              "roundtrip": 0,
+              "accepted": 0
+            }
+          ],
+          "below_public_support_plane": 0
+        },
+        "points": 1
+      },
+      "learned": {
+        "status": "partial",
+        "reason": "insufficient_rigid_surface_support",
+        "sigma_m": 0.003548519651895286,
+        "capabilities": {
+          "landmarks": true,
+          "surface_normal": false,
+          "rigid_motion_estimation": false,
+          "object_pose": false
+        },
+        "diagnostics": {
+          "view_keypoints": [
+            4,
+            12
+          ],
+          "pairs": [
+            {
+              "mutual_matches": 1,
+              "accepted": 1,
+              "rejections": {}
+            }
+          ],
+          "accepted_points": 3,
+          "patch_pairs": [
+            {
+              "seeds": 3,
+              "forward": 1,
+              "roundtrip": 0,
+              "accepted": 0
+            }
+          ],
+          "learned_pairs": [
+            {
+              "accepted": 2,
+              "source_matches": 18,
+              "target_matches": 17,
+              "shared_matches": 17,
+              "uncorroborated_material_matches": 15
+            }
+          ],
+          "below_public_support_plane": 0
+        },
+        "points": 3
+      }
+    },
+    {
+      "scene": "stack_blocks",
+      "camera": "cam_right_wrist",
+      "target": "segment_wooden_cube_block:3",
+      "selected_candidate": 1,
+      "association_reason": null,
+      "candidate_count": 2,
+      "baseline": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "capabilities": {
+          "landmarks": false,
+          "surface_normal": false,
+          "rigid_motion_estimation": false,
+          "object_pose": false
+        },
+        "diagnostics": {
+          "view_keypoints": [
+            7,
+            1
+          ],
+          "pairs": [],
+          "accepted_points": 0,
+          "patch_pairs": [
+            {
+              "seeds": 4,
+              "forward": 0,
+              "roundtrip": 0,
+              "accepted": 0
+            }
+          ]
+        },
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "capabilities": {
+          "landmarks": false,
+          "surface_normal": false,
+          "rigid_motion_estimation": false,
+          "object_pose": false
+        },
+        "diagnostics": {
+          "view_keypoints": [
+            7,
+            1
+          ],
+          "pairs": [],
+          "accepted_points": 0,
+          "patch_pairs": [
+            {
+              "seeds": 4,
+              "forward": 0,
+              "roundtrip": 0,
+              "accepted": 0
+            }
+          ],
+          "learned_pairs": [
+            {
+              "accepted": 0,
+              "source_matches": 16,
+              "target_matches": 12,
+              "shared_matches": 12,
+              "uncorroborated_material_matches": 5
+            }
+          ]
+        },
+        "points": 0
+      }
+    },
+    {
+      "scene": "general_pickup_close",
+      "camera": "cam_left_wrist",
+      "target": "segment_the_mint_green_scissors:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "general_pickup_close",
+      "camera": "cam_right_wrist",
+      "target": "segment_the_mint_green_scissors:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number_close",
+      "camera": "cam_left_wrist",
+      "target": "segment_red_round_button:1",
+      "selected_candidate": 0,
+      "association_reason": null,
+      "candidate_count": 2,
+      "baseline": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "capabilities": {
+          "landmarks": false,
+          "surface_normal": false,
+          "rigid_motion_estimation": false,
+          "object_pose": false
+        },
+        "diagnostics": {
+          "view_keypoints": [
+            8,
+            2
+          ],
+          "pairs": [
+            {
+              "mutual_matches": 0,
+              "accepted": 0,
+              "rejections": {}
+            }
+          ],
+          "accepted_points": 0,
+          "patch_pairs": [
+            {
+              "seeds": 12,
+              "forward": 0,
+              "roundtrip": 0,
+              "accepted": 0
+            }
+          ]
+        },
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "capabilities": {
+          "landmarks": false,
+          "surface_normal": false,
+          "rigid_motion_estimation": false,
+          "object_pose": false
+        },
+        "diagnostics": {
+          "view_keypoints": [
+            8,
+            2
+          ],
+          "pairs": [
+            {
+              "mutual_matches": 0,
+              "accepted": 0,
+              "rejections": {}
+            }
+          ],
+          "accepted_points": 0,
+          "patch_pairs": [
+            {
+              "seeds": 12,
+              "forward": 0,
+              "roundtrip": 0,
+              "accepted": 0
+            }
+          ],
+          "learned_pairs": [
+            {
+              "accepted": 0,
+              "source_matches": 28,
+              "target_matches": 26,
+              "shared_matches": 24,
+              "uncorroborated_material_matches": 1
+            }
+          ]
+        },
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number_close",
+      "camera": "cam_left_wrist",
+      "target": "segment_red_round_button:2",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 2,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number_close",
+      "camera": "cam_left_wrist",
+      "target": "segment_blue_round_button:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number_close",
+      "camera": "cam_left_wrist",
+      "target": "segment_wooden_number_card:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number_close",
+      "camera": "cam_left_wrist",
+      "target": "segment_wooden_number_card:2",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number_close",
+      "camera": "cam_right_wrist",
+      "target": "segment_red_round_button:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number_close",
+      "camera": "cam_right_wrist",
+      "target": "segment_red_round_button:2",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number_close",
+      "camera": "cam_right_wrist",
+      "target": "segment_blue_round_button:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number_close",
+      "camera": "cam_right_wrist",
+      "target": "segment_wooden_number_card:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "press_by_number_close",
+      "camera": "cam_right_wrist",
+      "target": "segment_wooden_number_card:2",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "stack_blocks_close",
+      "camera": "cam_left_wrist",
+      "target": "segment_wooden_cube_block:1",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "stack_blocks_close",
+      "camera": "cam_left_wrist",
+      "target": "segment_wooden_cube_block:2",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "stack_blocks_close",
+      "camera": "cam_left_wrist",
+      "target": "segment_wooden_cube_block:3",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 0,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "stack_blocks_close",
+      "camera": "cam_right_wrist",
+      "target": "segment_wooden_cube_block:1",
+      "selected_candidate": 0,
+      "association_reason": null,
+      "candidate_count": 1,
+      "baseline": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "capabilities": {
+          "landmarks": false,
+          "surface_normal": false,
+          "rigid_motion_estimation": false,
+          "object_pose": false
+        },
+        "diagnostics": {
+          "view_keypoints": [
+            7,
+            11
+          ],
+          "pairs": [
+            {
+              "mutual_matches": 0,
+              "accepted": 0,
+              "rejections": {}
+            }
+          ],
+          "accepted_points": 0,
+          "patch_pairs": [
+            {
+              "seeds": 3,
+              "forward": 0,
+              "roundtrip": 0,
+              "accepted": 0
+            }
+          ]
+        },
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "insufficient_surface_matches",
+        "capabilities": {
+          "landmarks": false,
+          "surface_normal": false,
+          "rigid_motion_estimation": false,
+          "object_pose": false
+        },
+        "diagnostics": {
+          "view_keypoints": [
+            7,
+            11
+          ],
+          "pairs": [
+            {
+              "mutual_matches": 0,
+              "accepted": 0,
+              "rejections": {}
+            }
+          ],
+          "accepted_points": 0,
+          "patch_pairs": [
+            {
+              "seeds": 3,
+              "forward": 0,
+              "roundtrip": 0,
+              "accepted": 0
+            }
+          ],
+          "learned_pairs": [
+            {
+              "accepted": 0,
+              "source_matches": 30,
+              "target_matches": 28,
+              "shared_matches": 26,
+              "uncorroborated_material_matches": 10
+            }
+          ]
+        },
+        "points": 0
+      }
+    },
+    {
+      "scene": "stack_blocks_close",
+      "camera": "cam_right_wrist",
+      "target": "segment_wooden_cube_block:2",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 1,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    },
+    {
+      "scene": "stack_blocks_close",
+      "camera": "cam_right_wrist",
+      "target": "segment_wooden_cube_block:3",
+      "selected_candidate": null,
+      "association_reason": "no_cross_view_candidate",
+      "candidate_count": 1,
+      "baseline": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "patch": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      },
+      "learned": {
+        "status": "unknown",
+        "reason": "no_cross_view_candidate",
+        "points": 0
+      }
+    }
+  ],
+  "not_measured": [
+    "object_pose_ground_truth_error",
+    "identity_truth_accuracy",
+    "task_success"
+  ],
+  "counts": {
+    "baseline": {
+      "measured": 0,
+      "partial": 0,
+      "unknown": 36
+    },
+    "patch": {
+      "measured": 0,
+      "partial": 2,
+      "unknown": 34
+    },
+    "learned": {
+      "measured": 1,
+      "partial": 2,
+      "unknown": 33
+    }
+  }
+}

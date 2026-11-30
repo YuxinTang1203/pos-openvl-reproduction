@@ -1,0 +1,74 @@
+[
+  {
+    "scene": "general_pickup",
+    "case": "paired",
+    "synthetic": true,
+    "known_depth_m": 0.55,
+    "status": "measured",
+    "points": 90,
+    "median_error_mm": 0.18959587093793254,
+    "p90_error_mm": 0.7062363319925065,
+    "fraction_within_10mm": 1.0,
+    "reason": null
+  },
+  {
+    "scene": "general_pickup",
+    "case": "blank",
+    "synthetic": true,
+    "known_depth_m": 0.55,
+    "status": "unknown",
+    "points": 0,
+    "median_error_mm": null,
+    "p90_error_mm": null,
+    "fraction_within_10mm": null,
+    "reason": "insufficient_surface_matches"
+  },
+  {
+    "scene": "press_by_number",
+    "case": "paired",
+    "synthetic": true,
+    "known_depth_m": 0.65,
+    "status": "measured",
+    "points": 26,
+    "median_error_mm": 0.248186075926637,
+    "p90_error_mm": 1.0800613932818335,
+    "fraction_within_10mm": 1.0,
+    "reason": null
+  },
+  {
+    "scene": "press_by_number",
+    "case": "blank",
+    "synthetic": true,
+    "known_depth_m": 0.65,
+    "status": "unknown",
+    "points": 0,
+    "median_error_mm": null,
+    "p90_error_mm": null,
+    "fraction_within_10mm": null,
+    "reason": "insufficient_surface_matches"
+  },
+  {
+    "scene": "stack_blocks",
+    "case": "paired",
+    "synthetic": true,
+    "known_depth_m": 0.75,
+    "status": "measured",
+    "points": 12,
+    "median_error_mm": 0.26270427471229923,
+    "p90_error_mm": 1.1557132541937476,
+    "fraction_within_10mm": 1.0,
+    "reason": null
+  },
+  {
+    "scene": "stack_blocks",
+    "case": "blank",
+    "synthetic": true,
+    "known_depth_m": 0.75,
+    "status": "unknown",
+    "points": 0,
+    "median_error_mm": null,
+    "p90_error_mm": null,
+    "fraction_within_10mm": null,
+    "reason": "insufficient_surface_matches"
+  }
+]

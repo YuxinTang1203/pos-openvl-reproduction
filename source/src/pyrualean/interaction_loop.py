@@ -134,10 +134,19 @@ class InteractionLoop:
             self.vision_seconds += monotonic() - started
 
     def publish(self, reason, **extra):
+        if self.current is not None and getattr(self, 'belief', None) is not None:
+            self.belief.record(self.current, self.observer.primitives.env.get_status()['step'],
+                               'event', {'reason': reason, **extra}, source='public_execution')
         if self.current is not None:
             self.current.reason = reason
         report = {**(self.current.receipt() if self.current else {}), "reason": reason,
                   "model_calls": self.model_calls, "vision_seconds": self.vision_seconds, **extra}
+        if self.current is not None and getattr(self, 'belief', None) is not None:
+            if self.belief.stage != 'shadow':
+                report['perception_belief'] = self.belief.receipt(self.current)
+            else:
+                self.recovery.phases.event('perception_belief_shadow',
+                                            report=self.belief.receipt(self.current))
         self.reports.append(report)
         self.recovery.phases.event("interaction_loop", report=report)
         return report
@@ -181,9 +190,14 @@ class InteractionLoop:
                             'vertical corridor. Keep its intended instance when it matches the instruction; '
                             'do not independently choose another similar instance. The line is only an '
                             'approach hint, not object material or measured geometry.')
-                intent = contact_intent(instruction, self.ask)
+                belief = getattr(self, 'belief', None)
+                intent = (contact_intent(instruction, self.ask, metric_requirements=True)
+                          if belief is not None and belief.enabled('relations')
+                          else contact_intent(instruction, self.ask))
                 self.intent = intent
                 description = describe({'cam_head': head}, semantic_instruction, self.ask, intent=intent)
+                if belief is not None and belief.enabled('relations') and intent.get('minimum_lift_m') is not None:
+                    description['minimum_lift_m'] = intent['minimum_lift_m']
                 adapter = self.kit.evidence_adapter
                 proposal = adapter._ground_for_perception("locate_candidate", description["target"], "cam_head", .2)
                 bindings = proposal.result.get("binding_ids") or []
@@ -207,6 +221,15 @@ class InteractionLoop:
                 target, self.bound_staging = targets[-1]
                 self.sequence += 1
                 self.current = InteractionState(f"interaction_{self.sequence}", instruction, description, binding, target)
+                belief = getattr(self, 'belief', None)
+                if belief is not None:
+                    belief.active_instance = self.current.reference
+                    if belief.enabled('geometry'):
+                        try:
+                            self.scene.capture_local_surface(target)
+                        except (ValueError, RuntimeError, cv2.error) as exc:
+                            self.publish('local_surface_unresolved', error=str(exc))
+
                 if description.get('reference'):
                     proposal = adapter._ground_for_perception('locate_candidate', description['reference'], 'cam_head', .2)
                     refs = proposal.result.get('binding_ids') or []
@@ -223,6 +246,11 @@ class InteractionLoop:
                             self.current.reference_target = candidates[-1][0]
                 self.last_prepare_error = None
                 reference = self.current.reference_target
+                if belief is not None and belief.enabled('geometry') and reference is not None:
+                    try:
+                        self.scene.capture_local_surface(reference, role='support')
+                    except (ValueError, RuntimeError, cv2.error) as exc:
+                        self.publish('support_surface_unresolved', error=str(exc))
                 return self.publish("prepared", target_geometry={"center_xyz_m": list(geometry.center_xyz),
                                                                  "top_z_m": geometry.top_z},
                                     reference_geometry=({'center_xyz_m': list(reference.center),
@@ -237,13 +265,25 @@ class InteractionLoop:
     def refresh(self):
         state = self.current
         step = self.observer.primitives.env.get_status()['step']
-        if state.measured_step == step:
+        belief = getattr(self, 'belief', None)
+        cache_key = belief.key(state, step) if belief is not None else step
+        if state.measured_step == step and (belief is None or
+                getattr(state, '_measurement_key', None) == cache_key):
             return state.measurements
-        if step in self.measurement_cache:
-            measured = self.measurement_cache[step]
+        state._measurement_key = cache_key
+        if cache_key in self.measurement_cache:
+            measured = self.measurement_cache[cache_key]
         else:
             measured = self.observer.measure(state)
-            self.measurement_cache[step] = measured
+            self.measurement_cache[cache_key] = measured
+            if len(self.measurement_cache) > 16:
+                self.measurement_cache.pop(next(iter(self.measurement_cache)))
+        if belief is not None:
+            belief.record(state, step, 'features', measured)
+        if belief is not None and belief.enabled('servo'):
+            from .perception_belief import filter_features
+            hand = self.robo.state().arm(state.holder) if state.holder else None
+            measured = filter_features(belief, state, step, measured, hand)
         state.measurements = measured
         state.measured_step = step if measured.get("status") == "observed" else -1
         feature = measured.get("source", {})
@@ -256,6 +296,12 @@ class InteractionLoop:
                 state.stability = "slipping" if drift > threshold else "stable"
                 measured["relative_drift_m"] = drift
             state.local_feature = local
+        if belief is not None and belief.enabled('relations'):
+            from .perception_belief import update_relations
+            holder = state.holder or getattr(self, 'last_operating_arm', 'left')
+            released = self.scene.released.get(holder)
+            update_relations(belief, state, step, self.robo.state().arm(holder),
+                             released[1] if released else None)
         self.publish("features_observed")
         return measured
 
@@ -278,7 +324,27 @@ class InteractionLoop:
             points = [np.asarray(stationary.tcp_pos if state.holder else state.target.center)]
         if measured.get('destination', {}).get('status') != 'ok' and state.reference_target is not None:
             points.append(np.asarray(state.reference_target.center))
+        belief = getattr(self, 'belief', None)
+        decision_views = belief is not None and belief.enabled('views')
+        if decision_views and not any(measured.get(k, {}).get('status') == 'ok'
+                                      for k in ('source','destination')):
+            surface = belief.instances.get(state.reference, {}).get('surface', {})
+            if surface.get('status') in ('partial','measured') and len(surface.get('points', [])):
+                points.append(np.mean(surface['points'], axis=0))
+
+        if decision_views and state.identity != 'confirmed' and state.holder:
+            hand_point = np.asarray(robot.arm(state.holder).tcp_pos)
+            if np.linalg.norm(hand_point-points[0]) > .02:
+                points.append(hand_point)
+        before_measurement = dict(measured)
         seed = np.mean(points, axis=0)
+        def evaluate_view(view):
+            if not decision_views:
+                return observation_score(view, points, measured, initial.tcp_pos)
+            from .perception_belief import decision_view_score
+            failed = belief.instances.get(state.reference, {}).get('failed_view_rays', ())
+            return decision_view_score(view, points, measured, initial.tcp_pos,
+                                       identity=state.identity != 'confirmed', failed_rays=failed)
         fixed = tools._shown(tools._obs(self.observer.primitives))
         candidates = []
         # Reuse the precision executor's reachable overhead/oblique observer
@@ -292,7 +358,7 @@ class InteractionLoop:
             hidden = sight.robot_pixels(view, fixed, own=observer, scale=1., between=False)
             if any(hidden[int(round(r)), int(round(c))] for r, c in zip(rows, cols)):
                 return None
-            return observation_score(view, points, measured, initial.tcp_pos)
+            return evaluate_view(view)
         native = select_wrist_pose(observer, initial, fixed_arm, stationary, seed,
                                    score_view=score_native_view, step_budget=self.scene.spare()-10,
                                    near_views=True)
@@ -302,7 +368,15 @@ class InteractionLoop:
             pose[:3, :3], pose[:3, 3] = kin.orientation(pitch, yaw, 0.), xyz
             key = ('precision', *np.rint(np.asarray(xyz)/.025).astype(int), round(pitch), round(yaw))
             if key not in state.rejected_views:
-                candidates.append((float('-inf'), key, pose))
+                if decision_views:
+                    flange = pose.copy()
+                    flange[:3,3] -= kin.TCP_OFFSET * flange[:3,0]
+                    scored_view = sight.wrist_view([*flange[:3,3], *kin.quat_wxyz(flange[:3,:3])])
+                    score = evaluate_view(scored_view)
+                    if score is not None and score > 0:
+                        candidates.append((-score, key, pose))
+                else:
+                    candidates.append((float('-inf'), key, pose))
         sign = -1 if observer == "left" else 1
         for dx, dy, dz in ((.18, -.14, .12), (.24, -.06, .04), (.20, -.12, -.08),
                            (.12, -.21, .07), (.14, .10, .13), (.08, -.10, .22)):
@@ -325,7 +399,9 @@ class InteractionLoop:
                 occluded = sight.robot_pixels(view, fixed, own=observer, scale=1., between=False)
                 if any(occluded[int(round(r)), int(round(c))] for r, c in zip(rows, cols)):
                     continue
-                score = observation_score(view, points, measured, initial.tcp_pos)
+                score = evaluate_view(view)
+                if score is None or (decision_views and score <= 0):
+                    continue
                 candidates.append((-score, key, pose))
         for _, key, pose in sorted(candidates, key=lambda row: row[0]):
             home = np.eye(4)
@@ -346,6 +422,12 @@ class InteractionLoop:
                     restored = True  # All subsequent paths are planned from the new observer pose.
                 else:
                     restored = self.scene.move_pose(observer, home, self.robo.OPEN)
+            if decision_views and moved:
+                from .perception_belief import note_view
+                actual = self.robo.state().arm(observer)
+                actual_view = sight.wrist_view([*actual.eef_pos, *actual.eef_quat])
+                assessment = note_view(belief, state, actual_view, before_measurement, state.measurements)
+                self.publish('active_view_information', **assessment)
             self.publish("active_view", moved=bool(moved), observer_ready=bool(restored),
                          returned_home=bool(not moved and restored), observer=observer)
             if not restored:
@@ -372,6 +454,11 @@ class InteractionLoop:
                                        np.subtract(hand.tcp_pos, start.hand.tcp_pos),
                                        hand.gripper > tools.HOLD_MIN_OPENING, arm, start.staging,
                                        rotation=rotation, start_tcp=np.asarray(start.hand.tcp_pos))
+        belief = getattr(self, 'belief', None)
+        if belief is not None and belief.enabled('geometry'):
+            decision = belief.identity(state, self.observer.primitives.env.get_status()['step'],
+                                       reading, source='reobservation')
+            reading = {**reading, 'status': decision['status'], 'identity_belief': decision}
         if reading['status'] == 'confirmed':
             state.identity = 'confirmed'
             self.recovery.perception.carried[arm] = start
@@ -660,9 +747,16 @@ class InteractionLoop:
                 if not self.adopt_native_selection(params):
                     raise
         state = self.current
+        belief = getattr(self, 'belief', None)
+        if belief is not None and belief.enabled('relations'):
+            from .perception_belief import relation_monitor
+            monitor = relation_monitor(belief, state)
+            if monitor.complete and not monitor.acknowledged:
+                raise InteractionPending('local_relation_confirmed_review_progress_before_next_action')
         if state.terminal_reached:
             raise InteractionPending("local_goal_confirmed_stop_physical_actions_and_finish_success")
         arm = params["arm"]
+        self.last_operating_arm = arm
         if arm not in kin.ARMS:
             return False
         hand = self.robo.state().arm(arm)
@@ -679,9 +773,14 @@ class InteractionLoop:
                     raise InteractionPending('released_target_height_unresolved')
                 state.target = self.recovery.perception.targets[-1][0]
                 self.bound_staging = tools._obs(self.observer.primitives)
-                state.contact = {'xyz_m': result['regrasp_xyz_m'],
-                                 'angles_deg': result['regrasp_angles_deg'],
-                                 'source_step': self.observer.primitives.env.get_status()['step']}
+                if 'regrasp_xyz_m' in result:
+                    state.contact = {'xyz_m': result['regrasp_xyz_m'],
+                                     'angles_deg': result['regrasp_angles_deg'],
+                                     'source_step': self.observer.primitives.env.get_status()['step']}
+                else:
+                    state.contact = self.choose_grasp(arm)
+                    if state.contact is None:
+                        raise InteractionPending('rotated_target_needs_new_reachable_grasp')
                 state.regrasp_origin = list(state.contact['xyz_m'])
                 state.released_step = None
                 state.description = {**state.description, 'relation': 'lift'}
@@ -832,9 +931,19 @@ class InteractionLoop:
         angle = 0.
         if source.get('axis') is not None:
             angle = float(np.degrees(np.arccos(np.clip(abs(np.dot(source['axis'], axis)), 0., 1.))))
+        belief = getattr(self, 'belief', None)
+        relative_sigma = float(np.hypot(source.get('sigma_m', .004), destination.get('sigma_m', .004)))
+        if (belief is not None and belief.enabled('servo') and allowed is not None
+                and state.description['relation'] != 'place_on'
+                and lateral + 2 * relative_sigma > allowed and lateral <= allowed):
+            raise InteractionPending('relative_clearance_uncertain_reobserve')
         if allowed is not None and allowed > 0 and lateral <= allowed and angle <= 5.:
             state.entry_ready = True
             state.entry_observed = True
+            if belief is not None and belief.enabled('relations'):
+                from .perception_belief import update_relations
+                update_relations(belief, state, self.observer.primitives.env.get_status()['step'],
+                                 self.robo.state().arm(arm))
             self.publish('entry_alignment_ready', lateral_error_m=lateral, clearance_m=allowed)
             return True
         if not state.observe_error(lateral):
@@ -852,6 +961,14 @@ class InteractionLoop:
         current = np.asarray(self.robo.state().arm(arm).tcp_pos)
         shift = np.asarray(target) - current
         target = current + shift * min(1., .010 / max(1e-9, np.linalg.norm(shift)))
+        belief = getattr(self, 'belief', None)
+        if belief is not None and belief.enabled('servo'):
+            from .perception_belief import bounded_correction
+            correction = bounded_correction(current, goal[0], source, destination, axis)
+            self.publish('relative_correction_assessment', assessment=correction)
+            if correction['status'] != 'correct':
+                raise InteractionPending(correction['reason'])
+            target = np.asarray(correction['xyz_m'])
         state.consume("correction")
         with self.internal():
             reached = self.scene.run_move(arm, target, angles, self.robo.KEEP)
@@ -883,6 +1000,43 @@ class InteractionLoop:
             closed = self.recovery.perception.closed.get(arm)
             if closed:
                 self.close_observation = closed[0]
+        belief = getattr(self, 'belief', None)
+        if self.new_close_arm == arm and params['gripper'] == self.robo.CLOSE and belief is not None:
+            belief.instances.setdefault(state.reference, {}).pop('identity', None)
+        if belief is not None and belief.enabled('geometry'):
+            memory = belief.instances.setdefault(state.reference, {})
+            object_tracker = memory.get('object_tracker')
+            if object_tracker is not None:
+                current_obs = tools._obs(self.observer.primitives)
+                shown = tools._shown(current_obs)
+                frames = {}
+                for camera in object_tracker.frames:
+                    view = tools._view(camera, shown)
+                    color = (tools._camera(current_obs, camera) or {}).get('color')
+                    if view is not None and color is not None:
+                        frames[camera] = view, color
+                object_motion = object_tracker.observe(frames)
+                memory['object_observation'] = (self.observer.primitives.env.get_status()['step'], object_motion)
+                self.publish('object_motion_observed', evidence=object_motion)
+            tracker = memory.get('support_tracker')
+            if tracker is not None:
+                current_obs = tools._obs(self.observer.primitives)
+                shown = tools._shown(current_obs)
+                frames = {}
+                for camera in tracker.frames:
+                    view = tools._view(camera, shown)
+                    color = (tools._camera(current_obs, camera) or {}).get('color')
+                    if view is not None and color is not None:
+                        frames[camera] = view, color
+                support = tracker.observe(frames)
+                step = self.observer.primitives.env.get_status()['step']
+                memory['support_observation'] = (step, support)
+                if support['status'] == 'moving' and observed and observed.get('status') == 'confirmed':
+                    observed = {**observed, 'status': 'co_moving', 'support_co_motion': True}
+                self.publish('support_motion_observed', evidence=support)
+            if observed is not None:
+                decision = belief.identity(state, self.observer.primitives.env.get_status()['step'], observed)
+                observed = {**observed, 'status': decision['status'], 'identity_belief': decision}
         if observed is not None:
             state.identity = observed["status"]
             if state.identity == "confirmed":
@@ -894,6 +1048,10 @@ class InteractionLoop:
             state.holder = None
             self.last_release = state.reference
         state.invalidate("physical_action")
+        if belief is not None and belief.enabled('servo'):
+            from .perception_belief import advance_features
+            advance_features(belief, state, self.observer.primitives.env.get_status()['step'],
+                             self.robo.state().arm(arm))
         if state.holder == arm and name == 'move_to':
             hand = self.robo.state().arm(arm)
             if state.last_hand is not None and kin.rotation_error(
@@ -901,7 +1059,8 @@ class InteractionLoop:
                 self.refresh()
             state.last_hand = hand
         threshold = state.description.get('terminal_regrasp_lift_m')
-        if (state.regrasp_origin is not None and observed is not None
+        relation_mode = belief is not None and belief.enabled('relations')
+        if (not relation_mode and state.regrasp_origin is not None and observed is not None
                 and observed.get('status') == 'confirmed' and state.holder == arm
                 and isinstance(threshold, (int, float)) and not isinstance(threshold, bool)
                 and .01 <= threshold <= .30):
@@ -911,11 +1070,21 @@ class InteractionLoop:
                 state.result_status = 'local_goal_confirmed'
                 self.publish('local_goal_confirmed_stop_physical_actions_and_finish_success')
         self.publish("physical_action_observed")
+        if state.released_step is not None and state.holder is None:
+            self.verify_release(arm)
+        if relation_mode:
+            from .perception_belief import update_relations
+            released = self.scene.released.get(arm)
+            progress = update_relations(
+                belief, state, self.observer.primitives.env.get_status()['step'],
+                self.robo.state().arm(arm), released[1] if released else None, observed,
+                closed=self.new_close_arm == arm and params['gripper'] == self.robo.CLOSE)
+            self.publish('relation_progress', progress=progress)
+            if progress['complete'] and not progress['acknowledged']:
+                raise InteractionPending('local_relation_confirmed_review_progress_before_next_action')
         if getattr(self, 'short_lift_pending', None) == arm:
             self.short_lift_pending = None
             raise InteractionPending('short_lift_executed_review_identity_before_transport')
-        if state.released_step is not None and state.holder is None:
-            self.verify_release(arm)
         if state.terminal_reached:
             self.kit._finish({'status': 'success', 'summary':
                               'Confirmed the same released target was regrasped and lifted to the requested terminal height.'})
@@ -990,6 +1159,54 @@ class InteractionLoop:
         # selected-instance localization or precision contact execution. Keep
         # that grasp available; subsequent identity checks remain mandatory.
         self.publish('preclose_reference_unresolved_native_grasp_preserved')
+
+    def observe_native_frame(self, observation):
+        """Consume existing execution RGB continuously; no extra action or model call."""
+        belief = getattr(self, 'belief', None)
+        state = self.current
+        if belief is None or not belief.enabled('geometry') or state is None:
+            return
+        memory = belief.instances.get(state.reference, {})
+        shown = tools._shown(observation)
+        for role in ('object', 'support'):
+            tracker = memory.get(role + '_tracker')
+            if tracker is None:
+                continue
+            frames = {}
+            for camera in tracker.frames:
+                view = tools._view(camera, shown)
+                color = (tools._camera(observation, camera) or {}).get('color')
+                if view is not None and color is not None:
+                    frames[camera] = view, color
+            try:
+                memory[role + '_continuous'] = tracker.observe(frames)
+            except (ValueError, RuntimeError, cv2.error) as exc:
+                memory[role + '_continuous'] = {'status': 'unknown', 'reason': str(exc)}
+
+    def acknowledge_interaction(self, next_instruction=None):
+        belief = getattr(self, 'belief', None)
+        if belief is None or not belief.enabled('relations') or self.current is None:
+            raise ValueError('No active relation monitor')
+        from .perception_belief import relation_monitor
+        monitor = relation_monitor(belief, self.current)
+        if not monitor.complete:
+            raise InteractionPending('local_relation_not_confirmed')
+        if next_instruction is not None and (not isinstance(next_instruction, str)
+                or not next_instruction.strip() or len(next_instruction) > 1000):
+            raise ValueError('Provide one nonempty remaining local instruction')
+        monitor.acknowledged = True
+        self.publish('local_progress_acknowledged')
+        receipt = monitor.receipt()
+        if next_instruction is not None:
+            # The original whole-task instruction remains owned by PoS.
+            self.instruction = next_instruction.strip()
+            self.current = None
+            self.last_prepare_step = -1
+            self.last_prepare_error = None
+            self.measurement_cache.clear()
+            self.new_close_arm = None
+            self.short_lift_pending = None
+        return receipt
 
     def closing_context(self, name, arm, grip, fallback):
         self.new_close_arm = None

@@ -1,0 +1,40 @@
+{
+  "source": "recorded RoboDojo RGB",
+  "live_model": true,
+  "status": "measured",
+  "points": 7,
+  "inference_calls": 1,
+  "diagnostics": {
+    "view_keypoints": [
+      3,
+      19
+    ],
+    "pairs": [
+      {
+        "mutual_matches": 1,
+        "accepted": 1,
+        "rejections": {}
+      }
+    ],
+    "accepted_points": 7,
+    "patch_pairs": [
+      {
+        "seeds": 15,
+        "forward": 6,
+        "roundtrip": 2,
+        "accepted": 2
+      }
+    ],
+    "learned_pairs": [
+      {
+        "accepted": 4,
+        "source_matches": 39,
+        "target_matches": 38,
+        "shared_matches": 33,
+        "uncorroborated_material_matches": 29
+      }
+    ],
+    "below_public_support_plane": 0
+  },
+  "object_truth_error_measured": false
+}

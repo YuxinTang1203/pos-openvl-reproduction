@@ -136,6 +136,8 @@ def main():
     cli.add_argument('--repeats', type=int, default=3)
     cli.add_argument('--selection-scope', choices=('specific', 'any_matching'), default='specific',
                      help='Explicit goal constraint; use any_matching only when the local instruction permits choosing one instance')
+    cli.add_argument('--perception-stage', choices=('shadow','geometry','views','servo','relations'),
+                     help='Opt-in cumulative perception changes; omitted retains frozen baseline')
     args = cli.parse_args()
     if args.repeats < 1:
         cli.error('--repeats must be positive')
@@ -145,6 +147,9 @@ def main():
     root.mkdir(parents=True)
     config = read(Path(__file__).with_name('config-interaction-loop.json'))
     config['interaction_selection_scope'] = args.selection_scope
+    config['openvl']['config'] = str(REPO/'source/integrations/migrations/openvl/capabilities_visual.yml')
+    if args.perception_stage:
+        config['perception_belief'] = {'stage':args.perception_stage,'max_records':128,'max_age_steps':8}
     hashes = {str(p.relative_to(REPO)): hashlib.sha256(p.read_bytes()).hexdigest()
               for p in sorted((REPO / 'source/src/pyrualean').rglob('*.py'))}
     import shutil

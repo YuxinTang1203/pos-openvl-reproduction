@@ -1,0 +1,601 @@
+{
+  "scope": "archived RGB geometry diagnostic only",
+  "robot_actions": 0,
+  "model_calls": 0,
+  "cases": [
+    {
+      "scene": "general_pickup",
+      "target": "segment_the_mint_green_scissors:1",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          3,
+          403
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 15,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "41ba8b1a3c62a3e4011c33c6f29c822da11e6d3da185243bcd16a5fbc1b9451c",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "general_pickup",
+      "target": "segment_the_mint_green_scissors:1",
+      "camera": "cam_right_wrist",
+      "status": "partial",
+      "reason": "insufficient_rigid_surface_support",
+      "points": 5,
+      "diagnostics": {
+        "view_keypoints": [
+          3,
+          365
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 1,
+            "accepted": 1,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 5,
+        "patch_pairs": [
+          {
+            "seeds": 15,
+            "forward": 7,
+            "roundtrip": 4,
+            "accepted": 4
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "41ba8b1a3c62a3e4011c33c6f29c822da11e6d3da185243bcd16a5fbc1b9451c",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_red_round_button:1",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          2,
+          126
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 14,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_red_round_button:1",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          2,
+          89
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 14,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_red_round_button:2",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          3,
+          126
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 11,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_red_round_button:2",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          3,
+          89
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 11,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_blue_round_button:1",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          3,
+          126
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 9,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_blue_round_button:1",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          3,
+          89
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 9,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_wooden_number_card:1",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          16,
+          126
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 5,
+            "forward": 1,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_wooden_number_card:1",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          16,
+          89
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 5,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_wooden_number_card:2",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          15,
+          126
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 23,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "press_by_number",
+      "target": "segment_wooden_number_card:2",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          15,
+          89
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 23,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "2eca48d6b0b26568bda2f2abbbcd9401bd31cb03d46323b37582df4069632441",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "stack_blocks",
+      "target": "segment_wooden_cube_block:1",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          3,
+          87
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 3,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "92eebac88f6973790e9a0e91cffece6123a191dc7ff1ed547203bb78fa483bed",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "stack_blocks",
+      "target": "segment_wooden_cube_block:1",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          3,
+          124
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 3,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "92eebac88f6973790e9a0e91cffece6123a191dc7ff1ed547203bb78fa483bed",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "stack_blocks",
+      "target": "segment_wooden_cube_block:2",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          4,
+          87
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 3,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "92eebac88f6973790e9a0e91cffece6123a191dc7ff1ed547203bb78fa483bed",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "stack_blocks",
+      "target": "segment_wooden_cube_block:2",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          4,
+          124
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 3,
+            "forward": 1,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "92eebac88f6973790e9a0e91cffece6123a191dc7ff1ed547203bb78fa483bed",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "stack_blocks",
+      "target": "segment_wooden_cube_block:3",
+      "camera": "cam_left_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          7,
+          87
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 4,
+            "forward": 0,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "92eebac88f6973790e9a0e91cffece6123a191dc7ff1ed547203bb78fa483bed",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    },
+    {
+      "scene": "stack_blocks",
+      "target": "segment_wooden_cube_block:3",
+      "camera": "cam_right_wrist",
+      "status": "unknown",
+      "reason": "insufficient_surface_matches",
+      "points": 0,
+      "diagnostics": {
+        "view_keypoints": [
+          7,
+          124
+        ],
+        "pairs": [
+          {
+            "mutual_matches": 0,
+            "accepted": 0,
+            "rejections": {}
+          }
+        ],
+        "accepted_points": 0,
+        "patch_pairs": [
+          {
+            "seeds": 4,
+            "forward": 1,
+            "roundtrip": 0,
+            "accepted": 0
+          }
+        ]
+      },
+      "selected_head_rgb_sha256": "92eebac88f6973790e9a0e91cffece6123a191dc7ff1ed547203bb78fa483bed",
+      "wrist_semantics": "unsegmented search context",
+      "task_success_evaluated": false
+    }
+  ]
+}
