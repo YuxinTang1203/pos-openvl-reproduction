@@ -30,6 +30,39 @@ def test_surface_localization_keeps_outer_selected_mask_observer():
     assert primitives.selected_mask_observer is outer
 
 
+def test_candidate_localization_preserves_identity_for_the_short_lift(monkeypatch):
+    guard = precision.PrecisionExecution.__new__(precision.PrecisionExecution)
+    guard.primitives = SimpleNamespace(env=SimpleNamespace(get_status=lambda: {"step": 37}))
+    guard.contact_execution, guard.legacy_feedback = True, False
+    guard.references, guard.lift_targets = deque(maxlen=8), {}
+    guard.evidence_adapter = SimpleNamespace(
+        groundings={"binding": {"data": {"query": "the purple block"}}}
+    )
+    guard.robo = SimpleNamespace(state=lambda: SimpleNamespace(step=5))
+    guard.phases = SimpleNamespace(event=lambda *args, **kwargs: None)
+    observations = {"rgb": "selected observation"}
+    mask = np.ones((10, 10), dtype=bool)
+    saved = SimpleNamespace(query="the purple block")
+
+    def bind(primitives, obs, camera, selected, query, point, top_z, step):
+        assert obs is observations and camera == "cam_head"
+        np.testing.assert_array_equal(selected, mask)
+        assert query == saved.query and step == 37
+        return saved
+
+    def native(binding_id, candidate_number):
+        guard.primitives.selected_mask_observer(observations, "cam_head", mask)
+        return SimpleNamespace(found=True, center_xyz=[.1, -.1, .78], top_z=.795,
+                               views=2, note=None)
+
+    monkeypatch.setattr("pyrualean.sam3_grasp.bind", bind)
+    guard.wrap_locate("locate_candidate", native)("binding", 1)
+    reference = guard.references[0]
+    assert reference["identity_query"] == saved.query
+    assert reference["step"] == 5
+    assert guard.lift_targets[id(reference)] is saved
+
+
 def test_native_move_hook_reobserves_and_refines_before_the_original_move(monkeypatch):
     calls = []
     start = SimpleNamespace(tcp_pos=[.2, -.1, .89])

@@ -32,6 +32,30 @@ def test_association_uses_mask_support_and_abstains_on_competitor():
     assert grasp.associate(expected, [expected, expected.copy()])[1] == "matched"
 
 
+@pytest.mark.parametrize("votes,closed,opening,expected", [
+    (("unknown", "confirmed", "unknown"), True, .25, "confirmed"),
+    (("stationary", "unknown", "unknown"), False, 0., "empty"),
+    (("stationary", "unknown", "unknown"), True, .25, "wrong_object"),
+    (("stationary", "confirmed", "unknown"), True, .25, "unknown"),
+    (("stationary", "unknown", "unknown"), True, 0., "unknown"),
+])
+def test_bound_short_lift_combines_target_identity_and_finger_opening(
+    monkeypatch, votes, closed, opening, expected
+):
+    target = SimpleNamespace(query="wooden block", surface=np.zeros((30, 3)))
+    start = SimpleNamespace(tcp_pos=[0, 0, .78], joints=[0.] * 6)
+    end = SimpleNamespace(tcp_pos=[0, 0, .84], joints=[0.] * 6, gripper=opening)
+    primitives = SimpleNamespace(env=SimpleNamespace(get_obs=lambda: {}))
+    readings = dict(zip(("cam_head", "cam_left_wrist", "cam_right_wrist"), votes, strict=True))
+    monkeypatch.setattr(
+        grasp, "compare_lift_view",
+        lambda primitives, target, obs, camera, *args, **kw: {"status": readings[camera]},
+    )
+    report = grasp.verify_bound_short_lift(primitives, target, "left", start, end, closed)
+    assert report["status"] == expected
+    assert report["identity_query"] == target.query
+
+
 @pytest.mark.parametrize("case,expected", [
     ("carried", "confirmed"), ("rest", "stationary"), ("both", "unknown"),
     ("none", "unknown"), ("empty_gripper", "unknown"),

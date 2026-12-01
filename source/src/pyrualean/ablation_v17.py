@@ -18,7 +18,7 @@ ALLOWED = {'kind', 'profile', 'pos', 'openvl', 'static_rules', 'action_focus', '
            'sam3_grasp', 'instance_geometry', 'operation_assistance',
            'mug_active_view', 'mug_restage', 'mug_execution', 'mug_match_motion_target',
            'interaction_perception', 'interaction_recovery', 'scene_adaptation', 'interaction_loop', 'interaction_selection_scope',
-           'part_weights', 'outcome_verification', 'task_relations', 'instruction_grounding',
+           'part_weights', 'part_dinov2_assets', 'outcome_verification', 'task_relations', 'instruction_grounding',
            'precision_execution', 'precision_active_view', 'contact_execution', 'legacy_feedback', 'surface_contact_xy', 'press_cycle_gate', 'pixel_height_recheck', 'ordered_contacts', 'reachable_contact_strokes', 'guarded_contact_strokes', 'contact_speed_schedule', 'ordered_transport', 'rgb3d_localization', 'rgb3d_closed_loop'}
 
 
@@ -51,6 +51,10 @@ def validate_options(config):
         raise ValueError('pos must contain ProgressLite options without kind')
     if 'part_weights' in config and (config['profile'] != 'fusion' or not isinstance(config['part_weights'], str) or not config['part_weights'].strip()):
         raise ValueError('part_weights requires the fusion profile and a local model directory')
+    if 'part_dinov2_assets' in config:
+        assets = config['part_dinov2_assets']
+        if config['profile'] != 'fusion' or not isinstance(assets, str) or not assets.strip():
+            raise ValueError('part_dinov2_assets requires the fusion profile and a local asset directory')
     if (config.get('task_relations') or config.get('instruction_grounding')) and config['profile'] == 'pos':
         raise ValueError('task_relations requires an OpenVL fusion profile')
     if config.get('outcome_verification') and config['profile'] == 'pos':
@@ -79,7 +83,8 @@ def validate_options(config):
                                               'precision_execution', 'precision_active_view', 'contact_execution')):
             raise ValueError('interaction_loop requires the complete precision and recovery configuration')
         if any(config.get(key) for key in ('ordered_contacts', 'ordered_transport', 'mug_active_view',
-                                           'task_relations', 'part_weights', 'rgb3d_closed_loop')):
+                                           'task_relations', 'part_weights', 'part_dinov2_assets',
+                                           'rgb3d_closed_loop')):
             raise ValueError('interaction_loop is the sole action coordinator; incompatible task/geometry controllers')
     if 'interaction_selection_scope' in config and (not config.get('interaction_loop') or
             config['interaction_selection_scope'] not in ('specific', 'any_matching')):
@@ -152,8 +157,14 @@ class _FusionControl(_StaticRules, MinimalFusionHarness):
             text += '\n\n' + phase_prompt + '\n\n' + PROMPT
         if self.precision_execution and self.precision_execution.contact_execution:
             text += ("\nFor final contact, pass operation='grasp' or 'press' to robo.move_to. Locate the intended target first. "
-                     "Inspect the lift or retreat Move.contact_result before accepting a grasp or counting a press. "
-                     "Only confirmed records support advancing. Unknown calls for observation. A press needs a down/up cycle.")
+                     "For a grasp, close explicitly with set_gripper(CLOSE), short-lift, and read Move.contact_result "
+                     "before transport. For a press, inspect Move.contact_result after retreat. "
+                     "A confirmed grasp means the selected object moved with the fingers. Empty means the "
+                     "target stayed and the fingers closed on nothing; wrong_object means the target stayed "
+                     "while the fingers held something else. Unknown calls for observation. "
+                     "On empty or wrong_object, resolve the failed grasp before transport. A press needs a down/up cycle. "
+                     "After transport and release, verify the task's requested placement or interaction from fresh evidence. "
+                     "A successful lift alone does not complete a transfer, stack, or insertion.")
         if self.precision_execution and self.precision_execution.press_cycle_gate:
             text += (" For repeated presses read confirmed_cycles from the retreat contact_result. "
                      "Use that count in your loop. An unconfirmed cycle may already have actuated the target; "
@@ -299,9 +310,9 @@ def build_harness(kit, config, task, initial_images=()):
             "short_lift_m": SHORT_LIFT_M,
         }
         harness._log("sam3_grasp_configured", **harness.provenance["sam3_grasp"])
-    if config.get("part_weights"):
+    if config.get("part_weights") or config.get("part_dinov2_assets"):
         from .part_grounding import install
-        install(kit, harness, config["part_weights"])
+        install(kit, harness, config.get("part_weights"), dinov2_assets=config.get("part_dinov2_assets"))
     if config.get("outcome_verification"):
         from .outcome_verification import install
 
@@ -323,6 +334,7 @@ def build_harness(kit, config, task, initial_images=()):
             surface_contact_xy=config.get("surface_contact_xy", False),
             press_cycle_gate=config.get("press_cycle_gate", False),
             pixel_height_recheck=config.get("pixel_height_recheck", False),
+            allow_semantic_lift=not config.get("part_dinov2_assets"),
         )
         if config.get("rgb3d_localization"):
             from .rgb3d_execution import RGBGeometry
@@ -333,6 +345,7 @@ def build_harness(kit, config, task, initial_images=()):
             "trigger": "native close approach", "source": "public RGB and robot state",
             "checks": ["fresh two-source localization", "bounded lateral correction", "actual TCP arrival"],
             "active_view": config.get("precision_active_view", False),
+            "bound_short_lift": config.get("contact_execution", False) and not config.get("legacy_feedback", False),
         }
     if config.get('mug_active_view'):
         from .mug_staging import install

@@ -66,11 +66,15 @@ def assess_refinement(reference, measurements):
 
 
 class PrecisionExecution:
-    def __init__(self, kit, outcomes, *, active_view=False, contact_execution=False, legacy_feedback=False, surface_contact_xy=False, press_cycle_gate=False, pixel_height_recheck=False):
+    def __init__(self, kit, outcomes, *, active_view=False, contact_execution=False,
+                 legacy_feedback=False, surface_contact_xy=False, press_cycle_gate=False,
+                 pixel_height_recheck=False, allow_semantic_lift=True):
         self.robo = kit.robo
         self.phases = outcomes.phases
         self.primitives = self.robo._backend.toolkit._primitives
         self.references = deque(maxlen=8)
+        self.lift_targets = {}
+        self.evidence_adapter = getattr(kit, "evidence_adapter", None)
         self.reports = deque(maxlen=4)
         self.press_cycle_gate = press_cycle_gate
         self.pixel_height_recheck = pixel_height_recheck
@@ -83,6 +87,7 @@ class PrecisionExecution:
             self.surfaces = SurfaceObservations()
             self.pixel_surfaces = SurfaceObservations()
         self.legacy_feedback = legacy_feedback
+        self.allow_semantic_lift = allow_semantic_lift
         self.pending = {}
         self.press_counts = Counter()
         self.active_view = active_view
@@ -196,14 +201,27 @@ class PrecisionExecution:
                            "pixel_part": pending.get("pixel_part"),
                            "visual_evidence": dict(track.last) if track and not self.legacy_feedback else {"reason":"no_target_mask"},
                            "source_step": pending["step"], "after_step": self.robo.state().step}
-                if clip is not None and status == "unknown":
+                lift_target = pending.get("lift_target")
+                if (lift_target is not None and pending["kind"] == "grasp"
+                        and pending.get("close_holding") is not None):
+                    from .sam3_grasp import verify_bound_short_lift
+
+                    end = self.robo.state().arm(arm)
+                    evidence = verify_bound_short_lift(
+                        self.primitives, lift_target, arm, state.arm(arm), end,
+                        pending.get("close_holding"),
+                    )
+                    receipt["visual_evidence"]["bound_short_lift"] = evidence
+                    receipt["status"] = evidence["status"]
+                elif clip is not None and status == "unknown":
                     from .multiview_lift import verify_identity
                     evidence = verify_identity(clip.verify(np.asarray(result.final_xyz)-start),self.primitives,
                                                pending["point"],pending.get("identity_query"))
                     if evidence:
                         receipt["visual_evidence"]["multiview_lift"] = evidence
                         receipt["status"] = evidence["status"]
-                    if receipt["status"] == "unknown" and pending.get("identity_query"):
+                    if (self.allow_semantic_lift and receipt["status"] == "unknown"
+                            and pending.get("identity_query")):
                         from .semantic_lift import check
                         semantic = check(clip, pending["identity_query"], np.asarray(result.final_xyz)-start)
                         if semantic:
@@ -255,6 +273,8 @@ class PrecisionExecution:
                     self.pending.pop(arm, None)
                 elif arm in self.pending:
                     self.pending[arm]["kind"] = "grasp"
+                    if getattr(result, "steps_used", 0):
+                        self.pending[arm]["close_holding"] = result.holding
                 return result
 
             self.robo.set_gripper = grip
@@ -307,14 +327,26 @@ class PrecisionExecution:
         @wraps(original)
         def locate(*args, **kwargs):
             surfaces = getattr(self, "surfaces", None)
-            if surfaces:
+            retain_identity = (
+                getattr(self, "contact_execution", False) and not self.legacy_feedback
+                and hasattr(self, "primitives")
+            )
+            captured = None
+            if surfaces or retain_identity:
                 previous = getattr(self.primitives, "selected_mask_observer", None)
-                surfaces.selected = None
+                if surfaces:
+                    surfaces.selected = None
 
                 def capture(obs, camera, mask):
+                    nonlocal captured
                     if previous is not None:
                         previous(obs, camera, mask)
-                    surfaces.capture(obs, camera, mask)
+                    if surfaces:
+                        surfaces.capture(obs, camera, mask)
+                    if retain_identity:
+                        # Mask freshness follows simulator frames, not policy actions.
+                        native_step = self.primitives.env.get_status()["step"]
+                        captured = (obs, camera, mask.copy(), native_step)
 
                 self.primitives.selected_mask_observer = capture
             try:
@@ -329,14 +361,35 @@ class PrecisionExecution:
                             result = alternate
                             break
             finally:
-                if surfaces:
+                if surfaces or retain_identity:
                     self.primitives.selected_mask_observer = previous
             if result.found and result.center_xyz is not None and result.top_z is not None:
                 query_key = "text_prompt" if name == "locate" else "binding_id"
                 key = str(args[0] if args else kwargs.get(query_key))
                 point = list(result.center_xyz)
-                self.references.appendleft({"target": key, "identity_query": key if name=="locate" else None, "xyz_m": point, "top_z_m": result.top_z, "views": result.views,
-                                            "step": self.robo.state().step})
+                query = key if name == "locate" else None
+                adapter = getattr(self, "evidence_adapter", None)
+                if name == "locate_candidate" and adapter is not None:
+                    data = adapter.groundings.get(key, {}).get("data", {})
+                    query = data.get("query")
+                step = self.robo.state().step
+                reference = {"target": key, "identity_query": query, "xyz_m": point,
+                             "top_z_m": result.top_z, "views": result.views, "step": step}
+                self.references.appendleft(reference)
+                if captured is not None and isinstance(query, str) and query.strip():
+                    from .sam3_grasp import bind
+
+                    obs, camera, mask, native_step = captured
+                    try:
+                        self.lift_targets[id(reference)] = bind(
+                            self.primitives, obs, camera, mask, query, point, result.top_z,
+                            native_step,
+                        )
+                    except ValueError:
+                        pass
+                if retain_identity:
+                    self.lift_targets = {id(ref): self.lift_targets[id(ref)] for ref in self.references
+                                         if id(ref) in self.lift_targets}
                 if surfaces:
                     surfaces.bind(self.references[0], self.references)
                 self.phases.event("precision_target", target=key, source=name, step=self.robo.state().step,
@@ -583,12 +636,14 @@ class PrecisionExecution:
             self.publish({**report, "motion_status": "not_executed"})
             raise PrecisionEvidenceConflict("Close approach has conflicting RGB localization. Inspect the target and reobserve.")
         clip = None
+        lift_target = self.lift_targets.get(id(reference))
         if kind and not self.legacy_feedback and reference:
             from .multiview_lift import LiftEvidence
             clip = LiftEvidence.begin(self.primitives,surface)
         result = self.motion_with_frames(original, destination.tolist(), params, track, clip=clip)
         if kind and not result.ik_error and result.steps_used:
             self.pending[params["arm"]] = {"kind": kind, "point": surface, "track": track, "multiview": clip, "pixel_part": pixel,
+                                           "lift_target": lift_target,
                                            "target": reference["target"] if reference else None,
                                            "identity_query": reference.get("identity_query") if reference else None,
                                            "step": step, "down_peak": getattr(track, "peak", 0.), "down": self.observe_contact(contact.displacement, track)

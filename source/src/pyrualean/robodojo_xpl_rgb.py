@@ -82,6 +82,8 @@ class ObjectSight(ObjectPose):
     note: what limits the measurement (one camera only; two that agree only
         roughly; the mask is the robot's own arm, or not on the table; too
         flat or too far to measure), else None.
+    cube_top: DINOv2 top-face refinement of the selected SAM3 mask when
+        enabled and the measured object is cube-sized. Use xyz_m on status ok.
 
     The object is taken to stand on the table.  What other things or the
     robot's own arm hide of it is not measured, so a partly hidden object
@@ -92,6 +94,7 @@ class ObjectSight(ObjectPose):
     views: int = 1
     multiview_geometry: dict[str, Any] | None = None
     instance_id: str | None = field(default=None, repr=False)
+    cube_top: dict[str, Any] | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)

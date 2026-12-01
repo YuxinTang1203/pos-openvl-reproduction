@@ -310,6 +310,42 @@ def verify_lift(primitives, target, before_obs, delta, holding, arm=None, stagin
             "views": views, "holding": bool(holding), "tcp_delta_m": delta.tolist()}
 
 
+def verify_bound_short_lift(primitives, target, arm, start, end, close_holding):
+    """Use the frozen target mask and measured fingers to classify a short lift."""
+    start_tcp = np.asarray(start.tcp_pos, dtype=float)
+    delta = np.asarray(end.tcp_pos, dtype=float) - start_tcp
+    if delta[2] < .025:
+        return {"status": "unknown", "reason": "insufficient_tcp_lift"}
+    if not np.isfinite(end.gripper):
+        return {"status": "unknown", "reason": "missing_postlift_opening"}
+    holding = bool(end.gripper > tools.HOLD_MIN_OPENING)
+    before, after = (kin.fk(arm, state.joints) for state in (start, end))
+    rotation = after[:3, :3] @ before[:3, :3].T
+    carried = carried_surface(target.surface, delta, rotation, start_tcp)
+    obs = tools._obs(primitives)
+    other = "right" if arm == "left" else "left"
+    readings = {}
+    for camera in ("cam_head", f"cam_{arm}_wrist", f"cam_{other}_wrist"):
+        try:
+            reading = compare_lift_view(primitives, target, obs, camera, target.surface,
+                                        carried, holding, allow_occluded_carry=True)
+        except (OSError, RuntimeError, ValueError, cv2.error) as exc:
+            reading = {"status": "unknown", "reason": type(exc).__name__}
+        readings[camera] = reading
+    votes = {reading["status"] for reading in readings.values()}
+    status = "unknown"
+    if "confirmed" in votes and "stationary" not in votes and close_holding is True and holding:
+        status = "confirmed"
+    if "stationary" in votes and "confirmed" not in votes:
+        if close_holding is True and holding:
+            status = "wrong_object"
+        elif close_holding is False and not holding:
+            status = "empty"
+    return {"status": status, "identity_query": target.query, "identity_views": readings,
+            "close_holding": close_holding, "postlift_holding": holding,
+            "postlift_opening": float(end.gripper), "tcp_delta_m": delta.tolist()}
+
+
 def execute(primitives, target, arm, contact, angles, move, grip, tcp, *,
             wrist=False, verify=False, lift_m=SHORT_LIFT_M):
     """One attempt. Motion callbacks use the native robot ledger or the evaluator."""

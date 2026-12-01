@@ -11,6 +11,7 @@ import functools
 import inspect
 import io
 import json
+from dataclasses import replace
 from pathlib import Path
 
 from PIL import Image
@@ -475,7 +476,12 @@ Initial images: """ + json.dumps([self.frame_context(r) for r in self.frames], e
                    geometry_payload=copy.deepcopy(payload),
                    found=payload.get("found"), views=payload.get("views"),
                    uncertainty=payload.get("geometry_error") or payload.get("height_guess"))
-        return object_sight_from_payload(payload, source["camera"])
+        sight = object_sight_from_payload(payload, source["camera"])
+        refine = getattr(self, "selected_part_locator", None)
+        if refine is None:
+            return sight
+        top = refine(binding_id, candidate_number, source, mask, pixels, sight)
+        return replace(sight, cube_top=top) if top is not None else sight
 
     def invoke(self, name, args):
         if (self.stopped and self.stopped()) or (self.remaining and self.remaining() <= 0):

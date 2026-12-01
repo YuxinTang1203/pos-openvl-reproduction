@@ -11,11 +11,12 @@ from pyrualean.migrations import validate_migration
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--benchmark', type=Path, help='RoboDojo root containing XPolicyLab')
-parser.add_argument('--variant', choices=['baseline', 'fusion', 'multiview', 'part-grounding',
+parser.add_argument('--variant', choices=['baseline', 'fusion', 'multiview', 'part-grounding', 'part-grounding-dinov2',
                                          'outcome-verification', 'precision-execution',
                                          'mug-active-view', 'mug-restage', 'interaction-recovery'], default='fusion')
 parser.add_argument('--mast3r-repo', type=Path, help='Local MASt3R checkout for the multiview variant')
 parser.add_argument('--mast3r-checkpoint', type=Path, help='Local MASt3R checkpoint file or directory')
+parser.add_argument('--dinov2-assets', type=Path, help='Local pretrained-transfer directory for DINOv2 part grounding')
 args = parser.parse_args()
 if args.variant == 'multiview':
     if not args.mast3r_repo or not (args.mast3r_repo / 'mast3r/model.py').is_file():
@@ -56,6 +57,16 @@ else:
         config['part_weights'] = str(weights)
         policy_name = 'PyRUA_PartGrounding'
         output_name = 'runtime-resolved-part-grounding.json'
+    if args.variant == 'part-grounding-dinov2':
+        assets = (args.dinov2_assets or ROOT / 'assets/pretrained-transfer').resolve()
+        if not all((assets / f).is_file() for f in (
+            'map-verified.safetensors', 'torch/hub/facebookresearch_dinov2_main/hubconf.py',
+        )):
+            parser.error('DINOv2 part grounding requires the local MapAnything checkpoint and DINOv2 checkout')
+        config.update(part_dinov2_assets=str(assets), outcome_verification=True,
+                      precision_execution=True, precision_active_view=True, contact_execution=True)
+        policy_name = 'PyRUA_PartGroundingDINOv2'
+        output_name = 'runtime-resolved-part-grounding-dinov2.json'
     if args.variant == 'multiview':
         config = {
             'kind': 'v36_mast3r_auto',

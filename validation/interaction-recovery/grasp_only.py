@@ -80,6 +80,24 @@ def policy():
             return receipt
 
         robo._stateful = limit
+        harness = kit.general_harness
+        precision = getattr(harness, "precision_execution", None)
+        if precision is not None:
+            review_finish = harness.execute_finish
+
+            def finish_grasp(args, finish):
+                # A decisive bound lift completes the probe for all three outcomes.
+                if lifted and precision.reports:
+                    report = precision.reports[-1]
+                    bound = report.get("visual_evidence", {}).get("bound_short_lift", {})
+                    status = bound.get("status")
+                    if report["operation"] == "grasp" and status in {
+                        "confirmed", "empty", "wrong_object",
+                    }:
+                        return finish(args)
+                return review_finish(args, finish)
+
+            harness.execute_finish = finish_grasp
         return result
 
     host.dump_card = grasp_card

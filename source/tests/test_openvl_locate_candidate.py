@@ -59,6 +59,26 @@ def configured(tmp_path):
     return scene, sam, toolkit, robo, kit, adapter, binding
 
 
+def test_point_selected_in_openvl_mask_enters_existing_lift_identity_chain(configured):
+    from pyrualean.interaction_perception import InteractionPerception
+    scene,sam,toolkit,robo,kit,adapter,binding=configured
+    sensor=InteractionPerception(kit,None)
+    sensor.bind_point_queries(adapter)
+    _,_,mask,_=adapter._current_candidate(binding,2)
+    rows,cols=np.nonzero(mask)
+    row,col=int(np.median(rows)),int(np.median(cols))
+    point=robo.back_project(row,col,'cam_head')
+    assert point.surface=='object'
+    assert len(sensor.targets)==1
+    target,_=sensor.targets[0]
+    assert target.query==adapter.groundings[binding]['query']
+    assert target.views>=2
+    # Repeated reading of the same bound pixel does not select another object.
+    again=robo.back_project(row,col,'cam_head')
+    assert again.xyz==point.xyz
+    assert len(sensor.targets)==1
+
+
 def test_selected_second_mask_returns_full_original_object_sight_without_text_calls(configured, monkeypatch):
     scene, sam, toolkit, robo, kit, adapter, binding = configured
     masks = adapter.groundings[binding]["data"]["boxes"]
@@ -117,6 +137,41 @@ def test_other_candidate_remains_a_different_measured_object(configured):
     assert colour._off(first.center_xyz, colour.BOWL) < .005
     assert first.length_m > second.length_m * 2
     assert all(isinstance(prompt, tuple) for _, prompt in sam.calls)
+
+
+def test_dinov2_refines_the_same_selected_candidate_through_python(configured, monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from pyrualean import part_grounding
+
+    scene, sam, _, robo, kit, adapter, binding = configured
+    _, _, selected_mask, _ = adapter._current_candidate(binding, 2)
+    seen = []
+
+    def locate(self, views, frames, mask):
+        assert np.array_equal(mask, selected_mask)
+        seen.append(mask)
+        return {"status": "ok", "xyz_m": [.1, -.1, .8]}
+
+    monkeypatch.setattr(part_grounding.Dinov2CubeLocator, "locate", locate)
+    harness = SimpleNamespace(prompt=lambda: "", _log=lambda *args, **kwargs: None)
+    part_grounding.install(kit, harness, dinov2_assets=tmp_path)
+    assert robo.locate_candidate(binding, 1).cube_top is None  # bowl
+    selected = robo.locate_candidate(binding, 2)
+    assert len(seen) == 1
+    assert selected.cube_top["trigger"] == "locate_candidate"
+    assert all(isinstance(prompt, tuple) for _, prompt in sam.calls)
+    sam.calls.clear()
+    result = kit.execute_tool("python", {"code": (
+        f"top = robo.locate_candidate_part({binding!r}, 2)\nprint(top)"
+    )})
+    assert "exception" not in result.result
+    assert len(seen) == 2 and not sam.calls and scene.step_count == 0
+    top = kit._globals["top"]
+    assert top["trigger"] == "explicit"
+    assert (top["binding_id"], top["candidate_number"]) == (binding, 2)
+    assert top["mask_sha256"] == hashlib.sha256(selected_mask.astype(np.uint8).tobytes()).hexdigest()
+    assert top["xyz_m"] == [.1, -.1, .8]
 
 
 def test_one_view_uncertainty_survives_selected_mask_geometry(configured):
