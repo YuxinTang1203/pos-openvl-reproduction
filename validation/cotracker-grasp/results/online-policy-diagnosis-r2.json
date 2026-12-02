@@ -1,0 +1,136 @@
+{
+  "scope": "Post-exit diagnosis, standard-reset wood CoTracker3, 300s",
+  "last_assistant_text": [
+    "Contact confirmed: `holding=True`, `width_m=0.0299` — matching the block's measured 2.86–2.9 cm narrow side. Now the ~6 cm straight-up lift with XY and orientation unchanged, keeping the squeeze.\n\n",
+    "The lift is confirmed by the tracker (block carried with the gripper, ~5.9 cm rise). The remaining audit gap is identity from the head view — I'll resolve it by checking whether the block has left its original spot on the table.\n\n"
+  ],
+  "physical_score_reference": "online-standard-r2.json",
+  "policy_finish": null,
+  "interpretation": "Physical grasp and tracker confirmation succeeded; the policy added a head-camera identity question and exhausted budget before finish. This does not prove a general PoS failure mode.",
+  "last_maintained_belief": {
+    "world": {
+      "entities": [
+        {
+          "id": "block-light-grain",
+          "name": "Wooden block with light grain texture",
+          "evidence": [
+            "obs-13-image-1",
+            "obs-13-image-3"
+          ]
+        },
+        {
+          "id": "left-arm",
+          "name": "Left robot arm and gripper",
+          "evidence": [
+            "obs-12",
+            "obs-13"
+          ]
+        },
+        {
+          "id": "table",
+          "name": "Workbench table surface",
+          "evidence": [
+            "obs-13-image-0",
+            "obs-13-image-2"
+          ]
+        }
+      ],
+      "states": [
+        {
+          "id": "st-block-in-hand",
+          "entity": "block-light-grain",
+          "property": "location",
+          "value": "Held between closed left gripper fingers, elevated above table in current wrist view",
+          "confidence": 0.85,
+          "status": "current",
+          "evidence": [
+            "obs-13-image-3"
+          ]
+        },
+        {
+          "id": "st-gripper-close",
+          "entity": "left-arm",
+          "property": "gripper state after one CLOSE at contact",
+          "value": "Closed to opening 0.253, width 0.0299 m, holding true",
+          "confidence": 0.7,
+          "status": "current",
+          "evidence": [
+            "obs-13",
+            "obs-13-image-3"
+          ]
+        },
+        {
+          "id": "st-lift-height",
+          "entity": "left-arm",
+          "property": "TCP rise after close",
+          "value": "About 5.9 cm vertical, XY and orientation nearly unchanged",
+          "confidence": 0.6,
+          "status": "current",
+          "evidence": [
+            "obs-13"
+          ]
+        },
+        {
+          "id": "st-table-other-objects",
+          "entity": "table",
+          "property": "other visible objects",
+          "value": "Purple cube and white cube still resting on table",
+          "confidence": 0.8,
+          "status": "current",
+          "evidence": [
+            "obs-13-image-2"
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "rel-held-by",
+          "source": "block-light-grain",
+          "relation": "held by",
+          "target": "left-arm",
+          "confidence": 0.8,
+          "status": "current",
+          "evidence": [
+            "obs-13-image-3"
+          ]
+        },
+        {
+          "id": "rel-above-table",
+          "source": "block-light-grain",
+          "relation": "elevated above",
+          "target": "table",
+          "confidence": 0.75,
+          "status": "current",
+          "evidence": [
+            "obs-13-image-3",
+            "obs-13-image-2"
+          ]
+        }
+      ]
+    },
+    "epistemic": [
+      {
+        "id": "e-head-view-identity",
+        "target": "cam_head post-lift frame does not clearly resolve the light-grain block in hand; confirm same-instance identity from head view.",
+        "entities": [
+          "block-light-grain",
+          "left-arm"
+        ]
+      }
+    ],
+    "achievement": [
+      {
+        "id": "a-root",
+        "target": "Select light-grain wooden block, grasp with one CLOSE at contact, lift about 6 cm without XY or orientation change, observe whether same object follows, report and finish without placing, releasing or re-grasping.",
+        "entities": [
+          "block-light-grain",
+          "left-arm"
+        ]
+      }
+    ],
+    "active_gap": {
+      "type": "epistemic",
+      "id": "e-head-view-identity"
+    }
+  }
+}

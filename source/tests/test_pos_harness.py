@@ -90,6 +90,29 @@ def test_maintainer_and_independent_sentinel_commit_once(tmp_path):
     assert not h.transitions  # initial construction is not an execution transition
 
 
+@pytest.mark.parametrize('enabled', [False, True])
+def test_opt_in_camera_retention_reaches_belief_and_sentinel(tmp_path, monkeypatch, enabled):
+    monkeypatch.setenv('PYRUA_RETAIN_CAMERA_EVIDENCE', '1' if enabled else '0')
+    h = harness(tmp_path, max_images=2)
+    h.motion_epoch = 3
+    for ref, camera in [('wrist', 'cam_left_wrist'), ('head', 'cam_head')]:
+        h.evidence[ref] = dict(id=ref, sequence=1, motion_epoch=3, type='image',
+            current_eligible=True, openvl_source=dict(camera=camera,
+                current_camera_pixels=True, is_original_camera_frame=True))
+        h.image_bytes[ref] = ref.encode()
+    # Wrist pixels were delivered in an earlier cell with no subsequent motion.
+    h.pending = ['head']
+    script = Script(belief('wrist' if enabled else 'head'), audit())
+    h.before_request(script)
+    assert len(script.calls) == 2
+    for call in script.calls:
+        attached = call['payload']['evidence_delivery']['attached_image_ids']
+        assert ('wrist' in attached) is enabled
+        assert 'head' in attached and len(attached) <= 2
+        assert {ref for ref, _ in call['images']} == set(attached)
+    assert h.evidence['wrist']['motion_epoch'] == 3
+
+
 def test_old_locate_height_text_reaches_next_sentinel_without_becoming_fresh(tmp_path):
     """Stack PoS req12 lost obs-2 height_m and confused it with width_m."""
     h = harness(tmp_path, repair_attempts=0)

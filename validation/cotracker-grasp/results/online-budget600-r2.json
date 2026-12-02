@@ -1,0 +1,188 @@
+{
+  "episodes": [
+    {
+      "case": "wood",
+      "mode": "simple",
+      "wiring_valid": true,
+      "loaded_tracker": {
+        "path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r2/outputs/budget600-seed-0/frozen/simple/source/src/pyrualean/lift_tracking.py",
+        "backend": "cotracker3",
+        "auto_view": true,
+        "sha256": "5de6dba6ddc1e155caf5599f759e1eb97aac51588155efca81e525f3d5acf2b4"
+      },
+      "scope": "standard_reset_grasp_only",
+      "fixture": null,
+      "policy_status": "timeout",
+      "native_steps": 64,
+      "policy_wall_s": 600.1555391512811,
+      "physical_grasp_success": true,
+      "reported_finish": null,
+      "correctly_confirmed_and_stopped": false,
+      "finish_attempts": 2,
+      "completion_reviews": [
+        {
+          "sequence": 10,
+          "approved": false,
+          "completion": {
+            "status": "satisfied",
+            "evidence": [
+              "obs-10-image-1",
+              "obs-10-image-3",
+              "obs-10-image-2",
+              "obs-10",
+              "obs-9"
+            ],
+            "reason": "One explicit CLOSE at contact (obs-9), single vertical lift with unchanged XY/orientation (move reached, tcp delta x 5e-05, y -2e-04, z +0.0543), and the same light-grain block follows the gripper: obs-10-image-1 shows it between open fingers on the table, obs-10-image-3 shows it clamped and elevated with no matching rest location; tracker confirms 60 points carried, 54.3 mm lift. No place/release/regrasp occurred. Height is ~5.4 cm rather than exactly 6 cm; reported as achieved within tolerance."
+          }
+        },
+        {
+          "sequence": 13,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [
+              "obs-11-image-0",
+              "obs-11",
+              "obs-12"
+            ],
+            "reason": "Supported by delivered text: one CLOSE at contact (opening 0.255, width_m 0.0301, holding true), vertical lift to z 0.8367 (~5.4 cm) with XY delta <0.3 mm and orientation error 0.1 deg. But the required observation 'does the same object follow the gripper' is undecided: attached head frame shows purple and white cubes on the table and no clearly identifiable light-grain block at the left fingers; wrist after-lift images were not attached, and obs-12 pixel counts are ambiguous (light-wood pixels also match tabletop). Lift magnitude is approximate rather than exactly ~6 cm. Unresolved obligations: carry identity confirmation and final report."
+          }
+        },
+        {
+          "sequence": 14,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [],
+            "reason": "Completion review unavailable."
+          }
+        },
+        {
+          "sequence": 16,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [],
+            "reason": "Completion review unavailable."
+          }
+        }
+      ],
+      "camera_retention": null,
+      "explicit_lifts": [
+        {
+          "truth": "carried",
+          "evaluator_instance": "block_2",
+          "target_lift_mm": 54.34,
+          "target_displacement_mm": 54.35,
+          "tcp_lift_mm": 54.29,
+          "translation_drift_mm": 1.22,
+          "rigid_drift_mm": 1.23,
+          "arm": "left",
+          "before_native_step": 25,
+          "after_native_step": 34,
+          "gripper_holding": true
+        }
+      ],
+      "selected_motion": [
+        {
+          "tracker": "cotracker3",
+          "status": "confirmed",
+          "camera": "cam_left_wrist",
+          "seed_points": 60,
+          "surviving_points": 60,
+          "tracking_seconds": 0.6333573050796986,
+          "checkpoints": [
+            {
+              "frame": 6,
+              "points": 60,
+              "lift_mm": 16.157988274365543,
+              "carry_px": 0.6745672073161822,
+              "rest_px": 55.547451483263984,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 7,
+              "points": 60,
+              "lift_mm": 33.96004577329703,
+              "carry_px": 0.4515549830908825,
+              "rest_px": 98.19691408342675,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 8,
+              "points": 60,
+              "lift_mm": 52.21957644900665,
+              "carry_px": 0.5069848737106262,
+              "rest_px": 129.4523814692419,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 9,
+              "points": 60,
+              "lift_mm": 54.309339379398416,
+              "carry_px": 0.9625055205173486,
+              "rest_px": 132.95654855916172,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            }
+          ],
+          "view_selection": {
+            "selected_camera": "cam_left_wrist",
+            "candidates": [
+              {
+                "camera": "cam_head",
+                "association": "matched",
+                "overlap": 0.9267241379310345,
+                "candidates": 11,
+                "mask_pixels": 215,
+                "interior_pixels": 95,
+                "seed_points": 3,
+                "reason": "insufficient_visible_preclose_points"
+              },
+              {
+                "camera": "cam_left_wrist",
+                "association": "matched",
+                "overlap": 0.4552871991840809,
+                "candidates": 1,
+                "mask_pixels": 32002,
+                "interior_pixels": 30487,
+                "seed_points": 60,
+                "reason": "current_visible_target_seeded"
+              },
+              {
+                "camera": "cam_right_wrist",
+                "association": "out_of_view",
+                "overlap": 0.0,
+                "candidates": 0,
+                "reason": "current_target_not_uniquely_associated"
+              }
+            ],
+            "criterion": "maximum uniquely-associated preclose seed count"
+          },
+          "reason": null,
+          "preclose_seeding": {
+            "association": "matched",
+            "overlap": 1.0,
+            "candidates": 1,
+            "mask_pixels": 32002,
+            "interior_pixels": 30487,
+            "seed_points": 60,
+            "reason": "current_visible_target_seeded"
+          },
+          "seed_overlap": 0.4552871991840809,
+          "overall_perception_status": "confirmed"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Model-led grasp-only probes, not full stacking or insertion benchmark success.",
+    "One layout per task and one planner seed; no population success-rate claim.",
+    "Different policies may execute different actions; reset-run outcome differences do not isolate tracker accuracy.",
+    "Hidden simulator labels are evaluator-only; reports are generated after policy exit.",
+    "Tracker wiring validation does not imply that the policy reached a lift or invoked tracking."
+  ]
+}

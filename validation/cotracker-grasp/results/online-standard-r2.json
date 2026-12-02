@@ -1,0 +1,227 @@
+{
+  "episodes": [
+    {
+      "case": "tube",
+      "mode": "prior",
+      "wiring_valid": true,
+      "loaded_tracker": {
+        "path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r2/outputs/seed-0/frozen/prior/source/src/pyrualean/lift_tracking.py",
+        "backend": "lk",
+        "auto_view": true,
+        "sha256": "5de6dba6ddc1e155caf5599f759e1eb97aac51588155efca81e525f3d5acf2b4"
+      },
+      "scope": "standard_reset_grasp_only",
+      "fixture": null,
+      "policy_status": "timeout",
+      "native_steps": 88,
+      "policy_wall_s": 300.1317639872432,
+      "physical_grasp_success": false,
+      "reported_finish": null,
+      "correctly_confirmed_and_stopped": false,
+      "finish_attempts": 0,
+      "completion_reviews": [],
+      "camera_retention": null,
+      "explicit_lifts": [],
+      "selected_motion": []
+    },
+    {
+      "case": "tube",
+      "mode": "simple",
+      "wiring_valid": true,
+      "loaded_tracker": {
+        "path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r2/outputs/seed-0/frozen/simple/source/src/pyrualean/lift_tracking.py",
+        "backend": "cotracker3",
+        "auto_view": true,
+        "sha256": "5de6dba6ddc1e155caf5599f759e1eb97aac51588155efca81e525f3d5acf2b4"
+      },
+      "scope": "standard_reset_grasp_only",
+      "fixture": null,
+      "policy_status": "timeout",
+      "native_steps": 30,
+      "policy_wall_s": 300.10952053032815,
+      "physical_grasp_success": false,
+      "reported_finish": null,
+      "correctly_confirmed_and_stopped": false,
+      "finish_attempts": 0,
+      "completion_reviews": [],
+      "camera_retention": null,
+      "explicit_lifts": [],
+      "selected_motion": []
+    },
+    {
+      "case": "wood",
+      "mode": "prior",
+      "wiring_valid": true,
+      "loaded_tracker": {
+        "path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r2/outputs/seed-0/frozen/prior/source/src/pyrualean/lift_tracking.py",
+        "backend": "lk",
+        "auto_view": true,
+        "sha256": "5de6dba6ddc1e155caf5599f759e1eb97aac51588155efca81e525f3d5acf2b4"
+      },
+      "scope": "standard_reset_grasp_only",
+      "fixture": null,
+      "policy_status": "timeout",
+      "native_steps": 79,
+      "policy_wall_s": 300.1087973434478,
+      "physical_grasp_success": false,
+      "reported_finish": null,
+      "correctly_confirmed_and_stopped": false,
+      "finish_attempts": 0,
+      "completion_reviews": [],
+      "camera_retention": null,
+      "explicit_lifts": [],
+      "selected_motion": []
+    },
+    {
+      "case": "wood",
+      "mode": "simple",
+      "wiring_valid": true,
+      "loaded_tracker": {
+        "path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r2/outputs/seed-0/frozen/simple/source/src/pyrualean/lift_tracking.py",
+        "backend": "cotracker3",
+        "auto_view": true,
+        "sha256": "5de6dba6ddc1e155caf5599f759e1eb97aac51588155efca81e525f3d5acf2b4"
+      },
+      "scope": "standard_reset_grasp_only",
+      "fixture": null,
+      "policy_status": "timeout",
+      "native_steps": 40,
+      "policy_wall_s": 300.13886250182986,
+      "physical_grasp_success": true,
+      "reported_finish": null,
+      "correctly_confirmed_and_stopped": false,
+      "finish_attempts": 0,
+      "completion_reviews": [
+        {
+          "sequence": 13,
+          "approved": false,
+          "completion": {
+            "status": "satisfied",
+            "evidence": [
+              "obs-13-image-1",
+              "obs-13-image-3",
+              "obs-13-image-2",
+              "obs-13",
+              "obs-12",
+              "obs-11"
+            ],
+            "reason": "Selection: obs-13-image-1 shows the light-grain textured block between open fingers before close. One CLOSE at contact: obs-11 positions TCP at block sides (z=0.7824, opening 1.0), obs-12 issues a single grip(CLOSE) returning holding=true, opening=0.253, width 0.0299m. Lift ~6cm no XY/orientation change: obs-13 reports tcp_delta [0.00006,-0.0002,0.0592]m with orientation error 0.1deg. Same object follows: obs-13-image-3 shows the light-grain block grasped and elevated above the surface versus obs-13-image-1, and cotracker flow gives carry_fraction 1.0 over 60 surviving points with increasing lift_mm to ~59mm; obs-13-image-2 confirms purple and white blocks undisturbed on the table. No place, insert, release or second grasp occurred."
+          }
+        }
+      ],
+      "camera_retention": null,
+      "explicit_lifts": [
+        {
+          "truth": "carried",
+          "evaluator_instance": "block_2",
+          "target_lift_mm": 59.33,
+          "target_displacement_mm": 59.33,
+          "tcp_lift_mm": 59.19,
+          "translation_drift_mm": 1.08,
+          "rigid_drift_mm": 1.09,
+          "arm": "left",
+          "before_native_step": 31,
+          "after_native_step": 40,
+          "gripper_holding": true
+        }
+      ],
+      "selected_motion": [
+        {
+          "tracker": "cotracker3",
+          "status": "confirmed",
+          "camera": "cam_left_wrist",
+          "seed_points": 60,
+          "surviving_points": 60,
+          "tracking_seconds": 0.6691045761108398,
+          "checkpoints": [
+            {
+              "frame": 6,
+              "points": 60,
+              "lift_mm": 17.632445193117686,
+              "carry_px": 1.1046924748715117,
+              "rest_px": 61.2888425938225,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 7,
+              "points": 60,
+              "lift_mm": 37.04697477672036,
+              "carry_px": 0.9825648965477571,
+              "rest_px": 106.46854669390544,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 8,
+              "points": 60,
+              "lift_mm": 56.958924369833966,
+              "carry_px": 0.9883583725673419,
+              "rest_px": 139.33454484619014,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 9,
+              "points": 60,
+              "lift_mm": 59.23604239853519,
+              "carry_px": 0.5985385649083679,
+              "rest_px": 142.98872022016204,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            }
+          ],
+          "view_selection": {
+            "selected_camera": "cam_left_wrist",
+            "candidates": [
+              {
+                "camera": "cam_head",
+                "association": "out_of_view",
+                "overlap": 0.0,
+                "candidates": 18,
+                "reason": "current_target_not_uniquely_associated"
+              },
+              {
+                "camera": "cam_left_wrist",
+                "association": "matched",
+                "overlap": 0.5374193898011164,
+                "candidates": 1,
+                "mask_pixels": 32017,
+                "interior_pixels": 30503,
+                "seed_points": 60,
+                "reason": "current_visible_target_seeded"
+              },
+              {
+                "camera": "cam_right_wrist",
+                "association": "out_of_view",
+                "overlap": 0.0,
+                "candidates": 0,
+                "reason": "current_target_not_uniquely_associated"
+              }
+            ],
+            "criterion": "maximum uniquely-associated preclose seed count"
+          },
+          "reason": null,
+          "preclose_seeding": {
+            "association": "matched",
+            "overlap": 1.0,
+            "candidates": 1,
+            "mask_pixels": 32017,
+            "interior_pixels": 30503,
+            "seed_points": 60,
+            "reason": "current_visible_target_seeded"
+          },
+          "seed_overlap": 0.5374193898011164,
+          "overall_perception_status": "confirmed"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Model-led grasp-only probes, not full stacking or insertion benchmark success.",
+    "One layout per task and one planner seed; no population success-rate claim.",
+    "Different policies may execute different actions; reset-run outcome differences do not isolate tracker accuracy.",
+    "Hidden simulator labels are evaluator-only; reports are generated after policy exit.",
+    "Tracker wiring validation does not imply that the policy reached a lift or invoked tracking."
+  ]
+}

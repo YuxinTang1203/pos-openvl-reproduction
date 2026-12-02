@@ -11,6 +11,7 @@ import copy
 import hashlib
 import json
 import math
+import os
 import re
 from collections import OrderedDict, deque
 
@@ -843,6 +844,10 @@ not execute retries. Belief maintenance shares your time and request budget.
         pending, self.pending = self.pending, []
         images = [(ref, self.image_bytes[ref]) for ref in pending if ref in self.image_bytes]
         images = images[-self.options["max_images"] :]
+        if os.environ.get('PYRUA_RETAIN_CAMERA_EVIDENCE') == '1':
+            from .camera_evidence import select_camera_images
+            images = select_camera_images(self.evidence, self.image_bytes, pending,
+                                          self.motion_epoch, self.options['max_images'])
         shown_ids = {ref for ref, _ in images}
         payload = {
             "task": self.task,

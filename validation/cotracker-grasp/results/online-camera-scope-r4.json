@@ -1,0 +1,161 @@
+{
+  "episodes": [
+    {
+      "case": "wood",
+      "mode": "simple",
+      "wiring_valid": true,
+      "loaded_tracker": {
+        "path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r4/outputs/seed-0/frozen/simple/source/src/pyrualean/lift_tracking.py",
+        "backend": "cotracker3",
+        "auto_view": true,
+        "sha256": "5de6dba6ddc1e155caf5599f759e1eb97aac51588155efca81e525f3d5acf2b4"
+      },
+      "scope": "public_pregrasp_fixture",
+      "fixture": {
+        "native_steps": 19,
+        "wall_s": 5.414927963167429,
+        "scope": "Recorded public pregrasp commands, common to both backends; not model-generated."
+      },
+      "policy_status": "timeout",
+      "native_steps": 42,
+      "policy_wall_s": 300.14832503162324,
+      "physical_grasp_success": true,
+      "reported_finish": null,
+      "correctly_confirmed_and_stopped": false,
+      "finish_attempts": 1,
+      "completion_reviews": [
+        {
+          "sequence": 10,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [],
+            "reason": "Completion review unavailable."
+          }
+        }
+      ],
+      "camera_retention": null,
+      "explicit_lifts": [
+        {
+          "truth": "carried",
+          "evaluator_instance": "block_2",
+          "target_lift_mm": 74.31,
+          "target_displacement_mm": 74.32,
+          "tcp_lift_mm": 74.28,
+          "translation_drift_mm": 0.97,
+          "rigid_drift_mm": 0.97,
+          "arm": "left",
+          "before_native_step": 32,
+          "after_native_step": 42,
+          "gripper_holding": true
+        }
+      ],
+      "selected_motion": [
+        {
+          "tracker": "cotracker3",
+          "status": "confirmed",
+          "camera": "cam_left_wrist",
+          "seed_points": 60,
+          "surviving_points": 60,
+          "tracking_seconds": 0.6994919311255217,
+          "checkpoints": [
+            {
+              "frame": 6,
+              "points": 60,
+              "lift_mm": 16.532371667506986,
+              "carry_px": 1.9027967668100612,
+              "rest_px": 62.028946388246375,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 7,
+              "points": 60,
+              "lift_mm": 34.7388681389692,
+              "carry_px": 1.9856513850071287,
+              "rest_px": 108.4028530094858,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 8,
+              "points": 60,
+              "lift_mm": 53.40753145897359,
+              "carry_px": 1.9642918536002825,
+              "rest_px": 141.86544597846728,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 9,
+              "points": 60,
+              "lift_mm": 72.12800463038404,
+              "carry_px": 1.8924626441000354,
+              "rest_px": 166.50477998460804,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 10,
+              "points": 60,
+              "lift_mm": 74.27724692094273,
+              "carry_px": 1.2141271637839643,
+              "rest_px": 169.16416392659124,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            }
+          ],
+          "view_selection": {
+            "selected_camera": "cam_left_wrist",
+            "candidates": [
+              {
+                "camera": "cam_head",
+                "association": "out_of_view",
+                "overlap": 0.0,
+                "candidates": 0,
+                "reason": "current_target_not_uniquely_associated"
+              },
+              {
+                "camera": "cam_left_wrist",
+                "association": "matched",
+                "overlap": 0.5220159060654674,
+                "candidates": 1,
+                "mask_pixels": 33804,
+                "interior_pixels": 32248,
+                "seed_points": 60,
+                "reason": "current_visible_target_seeded"
+              },
+              {
+                "camera": "cam_right_wrist",
+                "association": "out_of_view",
+                "overlap": 0.0,
+                "candidates": 0,
+                "reason": "current_target_not_uniquely_associated"
+              }
+            ],
+            "criterion": "maximum uniquely-associated preclose seed count"
+          },
+          "reason": null,
+          "preclose_seeding": {
+            "association": "matched",
+            "overlap": 1.0,
+            "candidates": 1,
+            "mask_pixels": 33804,
+            "interior_pixels": 32248,
+            "seed_points": 60,
+            "reason": "current_visible_target_seeded"
+          },
+          "seed_overlap": 0.5220159060654674,
+          "overall_perception_status": "confirmed"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Model-led grasp-only probes, not full stacking or insertion benchmark success.",
+    "One layout per task and one planner seed; no population success-rate claim.",
+    "Different policies may execute different actions; reset-run outcome differences do not isolate tracker accuracy.",
+    "Hidden simulator labels are evaluator-only; reports are generated after policy exit.",
+    "Tracker wiring validation does not imply that the policy reached a lift or invoked tracking."
+  ]
+}
