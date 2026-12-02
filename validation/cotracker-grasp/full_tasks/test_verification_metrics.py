@@ -16,3 +16,14 @@ def test_unknown_unscored_and_incorrect_stationarity_are_visible():
     assert s['counts']['scored']==2 and s['counts']['unscored']==1
     assert s['unknown_rate']==.5 and s['selective_accuracy']==0.
     assert s['counts']['incorrect_stationary']==1
+
+
+def test_terminal_timeout_is_not_confused_with_recovered_request(tmp_path):
+ import json
+ (tmp_path/'result.json').write_text(json.dumps({'openai_returncode':2,'env_steps':0}))
+ events=[{'type':'request','ok':False,'error':'TimeoutError: deadline'}]
+ (tmp_path/'openai_events.jsonl').write_text('\n'.join(map(json.dumps,events)))
+ assert m.runtime_diagnostics(tmp_path)['terminal_request_timeout'] is True
+ events.append({'type':'request','ok':True})
+ (tmp_path/'openai_events.jsonl').write_text('\n'.join(map(json.dumps,events)))
+ assert m.runtime_diagnostics(tmp_path)['terminal_request_timeout'] is False

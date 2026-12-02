@@ -16,12 +16,14 @@ export PYRUALEAN_BASE_URL="${OPENAI_BASE_URL%/}"
 [[ "$PYRUALEAN_BASE_URL" == */v1 ]] || export PYRUALEAN_BASE_URL="$PYRUALEAN_BASE_URL/v1"
 export SAM3_CHECKPOINT_PATH=/home/hdd/tangyuxin/projects/model-weights/sam3.pt
 export PYRUA_COHERENT_COMPLETION=1 PYRUA_RETAIN_CAMERA_EVIDENCE=1
+mode_args=()
+if [[ "${4:-both}" != both ]]; then mode_args=(--mode "$4"); fi
 cd "$study_root"
 exec "$TRANSFER_PYTHON" -u validation/perception-loop/compare_versions.py \
- --out "$study_root/outputs/$1" --local-sam \
+ --out "$study_root/outputs/${5:-$1}" --local-sam \
  --prior-source "$study_root/source" --current-source "$study_root/source" \
  --config /home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-perception-paired-20261202/outputs/paired-r2/config-migrated.json \
  --source /home/hdd/tangyuxin/projects/RoboDojo --assets "$study/dino-assets" \
- --authorization "$3" --case "$1" --cases-json "$study_root/cases.json" --first-mode "$2" \
+ --authorization "$3" "${mode_args[@]}" --case "$1" --cases-json "$study_root/cases.json" --first-mode "$2" \
  --eval-seed 0 --budget-s 1200 --runtime-budgets "$study_root/runtime-budgets.json" --wait-gpu-s 3600 \
  --comparison 'Matched full original task: LK vs CoTracker3; common coherent completion, camera selection, original instruction plus common ending note, model seed, layout, budgets and official full-task scoring.'

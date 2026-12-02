@@ -1,8 +1,9 @@
 """Freeze matched full-task LK/CoTracker3 evaluation, without pregrasp setup."""
 import argparse,json,shutil,hashlib
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('--source',type=Path,required=True);p.add_argument('--out',type=Path,required=True);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--source',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--authorization',type=Path,required=True);a=p.parse_args()
 a.out.mkdir(parents=True,exist_ok=False)
+shutil.copy2(a.authorization,a.out/'authorization.json')
 for name in ('source','validation'):shutil.copytree(a.source/name,a.out/name,ignore=shutil.ignore_patterns('__pycache__','*.pyc','results','outputs'))
 for name in ('official_score.py','official_instruction.py'):
  shutil.copy2(Path(__file__).with_name(name),a.out/'validation/perception-loop'/name)

@@ -7,8 +7,14 @@ def official_result(episode,layout):
     episode=Path(episode)
     files=list((episode/'bench/eval_result').rglob('_result.json'))
     if len(files)!=1:return dict(official_result_valid=False,official_success=None,official_score=None,official_error='missing_or_multiple_official_results')
-    path=files[0];data=json.loads(path.read_text())
-    matches=[x for x in data.get('details',{}).values() if x.get('layout_id')==layout]
+    path=files[0]
+    try:data=json.loads(path.read_text())
+    except (OSError,json.JSONDecodeError):
+        return dict(official_result_valid=False,official_success=None,official_score=None,official_error='unreadable_official_result')
+    details=data.get('details') if isinstance(data,dict) else None
+    if not isinstance(details,dict):
+        return dict(official_result_valid=False,official_success=None,official_score=None,official_error='missing_or_invalid_layout_detail')
+    matches=[x for x in details.values() if isinstance(x,dict) and x.get('layout_id')==layout]
     if len(matches)!=1 or type(matches[0].get('success')) is not bool:
         return dict(official_result_valid=False,official_success=None,official_score=None,official_error='missing_or_invalid_layout_detail')
     detail=matches[0]
@@ -29,5 +35,4 @@ def apply_official_score(result,episode,case):
     result['correctly_confirmed_and_stopped']=None
     result['physical_steps_after_terminal']=None
     result['valid_episode']=bool(result.get('valid_episode') and official['official_result_valid'])
-    result['task']=task;result['layout']=layout
     return result

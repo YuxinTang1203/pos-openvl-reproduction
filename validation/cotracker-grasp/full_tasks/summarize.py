@@ -4,6 +4,25 @@ from collections import Counter,defaultdict
 from pathlib import Path
 
 
+def runtime_diagnostics(episode):
+    """Inspect post-exit public logs; keep official failures in the denominator."""
+    episode=Path(episode); path=episode/'result.json'
+    result=json.loads(path.read_text()) if path.exists() else {}
+    requests=[]
+    events=episode/'openai_events.jsonl'
+    if events.exists():
+        for line in events.read_text().splitlines():
+            try: event=json.loads(line)
+            except json.JSONDecodeError: continue
+            if event.get('type')=='request':requests.append(event)
+    last=requests[-1] if requests else {}
+    terminal_timeout=bool(result.get('openai_returncode') not in (None,0) and
+        last.get('ok') is False and 'TimeoutError' in str(last.get('error','')))
+    return dict(openai_returncode=result.get('openai_returncode'),
+        env_steps=result.get('env_steps'),terminal_request_timeout=terminal_timeout,
+        last_request_error=last.get('error') if last.get('ok') is False else None)
+
+
 def verification(rows,layer):
     counts=Counter();reasons=Counter();invoked=0;fallback=0
     for row in rows:
@@ -40,7 +59,7 @@ def summarize(root):
     protocol=json.loads((root/'suite-protocol.json').read_text())
     episodes=[];groups=defaultdict(list)
     for path in sorted((root/'outputs').glob('*/*/*/scored.json')):
-        row=json.loads(path.read_text());episodes.append(row)
+        row=json.loads(path.read_text());row['runtime_diagnostics']=runtime_diagnostics(path.parent);episodes.append(row)
         groups[row['task'],row['mode']].append(row)
     metrics=[]
     for (task,mode),rows in sorted(groups.items()):
@@ -50,6 +69,7 @@ def summarize(root):
             official_successes=sum(r['official_success'] is True for r in valid),
             official_success_rate=sum(r['official_success'] is True for r in valid)/len(valid) if valid else None,
             false_success_claims=sum(r.get('false_success_claim') is True for r in valid),
+            terminal_request_timeouts=sum(r['runtime_diagnostics']['terminal_request_timeout'] for r in valid),
             official_scores=[r.get('official_score') for r in valid],
             policy_wall_s=[r.get('policy_wall_s') for r in valid],
             trajectory=verification(feedback,'trajectory'),overall_grasp=verification(feedback,'overall'),
