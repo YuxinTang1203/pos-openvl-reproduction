@@ -89,6 +89,8 @@ def summarize(root):
         task_metrics=metrics,episodes=episodes,limitations=[
             'Only two layouts per task; percentages are pilot counts, not stable population estimates.',
             'Verification metrics cover only evaluator-adjudicable short-lift windows, not pointwise tracking, general 3D geometry, or all perception.',
+            'Motion truth concerns the spatially bound instance; it does not establish language-query object identity accuracy.',
+            'If observed motion windows contain no negatives, correct positive confirmations cannot establish a natural-failure false-positive rate.',
             'Unknown and unscored coverage are reported separately; absent/ambiguous feedback is not silently scored correct.',
             'Trajectory metrics treat appearance fallback as unknown and report overall grasp verification separately.',
             'Different actions and object-motion prevalence may occur despite matching initial conditions and best-effort model seeds.',

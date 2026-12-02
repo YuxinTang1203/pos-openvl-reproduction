@@ -1,0 +1,1037 @@
+{
+  "scope": "Matched full original tasks; all objects, task-default native step limits, same original instruction plus common ending note.",
+  "expected_episodes": 16,
+  "completed_episodes": 16,
+  "matched_pairs": [
+    {
+      "case": "hang_mugs-l0",
+      "task": "hang_mugs",
+      "layout": 0,
+      "lk_success": false,
+      "cotracker_success": false,
+      "lk_score": 0.0,
+      "cotracker_score": 0.0
+    },
+    {
+      "case": "hang_mugs-l2",
+      "task": "hang_mugs",
+      "layout": 2,
+      "lk_success": false,
+      "cotracker_success": false,
+      "lk_score": 0.0,
+      "cotracker_score": 0.0
+    },
+    {
+      "case": "insert_tubes-l0",
+      "task": "insert_tubes",
+      "layout": 0,
+      "lk_success": false,
+      "cotracker_success": false,
+      "lk_score": 0.0,
+      "cotracker_score": 0.0
+    },
+    {
+      "case": "insert_tubes-l54",
+      "task": "insert_tubes",
+      "layout": 54,
+      "lk_success": false,
+      "cotracker_success": false,
+      "lk_score": 0.0,
+      "cotracker_score": 0.0
+    },
+    {
+      "case": "press_by_number-l0",
+      "task": "press_by_number",
+      "layout": 0,
+      "lk_success": false,
+      "cotracker_success": false,
+      "lk_score": 0.0,
+      "cotracker_score": 0.0
+    },
+    {
+      "case": "press_by_number-l23",
+      "task": "press_by_number",
+      "layout": 23,
+      "lk_success": false,
+      "cotracker_success": false,
+      "lk_score": 0.0,
+      "cotracker_score": 0.0
+    },
+    {
+      "case": "stack_blocks-l23",
+      "task": "stack_blocks",
+      "layout": 23,
+      "lk_success": false,
+      "cotracker_success": false,
+      "lk_score": 0.0,
+      "cotracker_score": 0.15
+    },
+    {
+      "case": "stack_blocks-l46",
+      "task": "stack_blocks",
+      "layout": 46,
+      "lk_success": false,
+      "cotracker_success": false,
+      "lk_score": 0.0,
+      "cotracker_score": 0.0
+    }
+  ],
+  "task_metrics": [
+    {
+      "task": "hang_mugs",
+      "backend": "LK",
+      "completed_episodes": 2,
+      "valid_episodes": 2,
+      "official_successes": 0,
+      "official_success_rate": 0.0,
+      "false_success_claims": 0,
+      "terminal_request_timeouts": 0,
+      "official_scores": [
+        0.0,
+        0.0
+      ],
+      "policy_wall_s": [
+        1200.7192860655487,
+        1200.2958070393652
+      ],
+      "trajectory": {
+        "counts": {},
+        "confirmation_precision": null,
+        "positive_confirmation_coverage": null,
+        "selective_accuracy": null,
+        "unknown_rate": null,
+        "tracker_invocations": 0,
+        "appearance_fallbacks": 0,
+        "unknown_reasons": {}
+      },
+      "overall_grasp": {
+        "counts": {},
+        "confirmation_precision": null,
+        "positive_confirmation_coverage": null,
+        "selective_accuracy": null,
+        "unknown_rate": null,
+        "tracker_invocations": null,
+        "appearance_fallbacks": null,
+        "unknown_reasons": {}
+      },
+      "explicit_lifts": 0,
+      "lifts_without_rgb": 0
+    },
+    {
+      "task": "hang_mugs",
+      "backend": "CoTracker3",
+      "completed_episodes": 2,
+      "valid_episodes": 2,
+      "official_successes": 0,
+      "official_success_rate": 0.0,
+      "false_success_claims": 0,
+      "terminal_request_timeouts": 1,
+      "official_scores": [
+        0.0,
+        0.0
+      ],
+      "policy_wall_s": [
+        1208.4747026767582,
+        380.2239750549197
+      ],
+      "trajectory": {
+        "counts": {
+          "scored": 1,
+          "truth_carried": 1,
+          "unknown": 1
+        },
+        "confirmation_precision": null,
+        "positive_confirmation_coverage": 0.0,
+        "selective_accuracy": null,
+        "unknown_rate": 1.0,
+        "tracker_invocations": 0,
+        "appearance_fallbacks": 0,
+        "unknown_reasons": {
+          "no_seedable_preclose_view": 1
+        }
+      },
+      "overall_grasp": {
+        "counts": {
+          "scored": 1,
+          "truth_carried": 1,
+          "unknown": 1
+        },
+        "confirmation_precision": null,
+        "positive_confirmation_coverage": 0.0,
+        "selective_accuracy": null,
+        "unknown_rate": 1.0,
+        "tracker_invocations": null,
+        "appearance_fallbacks": null,
+        "unknown_reasons": {}
+      },
+      "explicit_lifts": 1,
+      "lifts_without_rgb": 0
+    },
+    {
+      "task": "insert_tubes",
+      "backend": "LK",
+      "completed_episodes": 2,
+      "valid_episodes": 2,
+      "official_successes": 0,
+      "official_success_rate": 0.0,
+      "false_success_claims": 0,
+      "terminal_request_timeouts": 0,
+      "official_scores": [
+        0.0,
+        0.0
+      ],
+      "policy_wall_s": [
+        1080.2478102389723,
+        1109.053139027208
+      ],
+      "trajectory": {
+        "counts": {},
+        "confirmation_precision": null,
+        "positive_confirmation_coverage": null,
+        "selective_accuracy": null,
+        "unknown_rate": null,
+        "tracker_invocations": 0,
+        "appearance_fallbacks": 0,
+        "unknown_reasons": {}
+      },
+      "overall_grasp": {
+        "counts": {},
+        "confirmation_precision": null,
+        "positive_confirmation_coverage": null,
+        "selective_accuracy": null,
+        "unknown_rate": null,
+        "tracker_invocations": null,
+        "appearance_fallbacks": null,
+        "unknown_reasons": {}
+      },
+      "explicit_lifts": 0,
+      "lifts_without_rgb": 0
+    },
+    {
+      "task": "insert_tubes",
+      "backend": "CoTracker3",
+      "completed_episodes": 2,
+      "valid_episodes": 2,
+      "official_successes": 0,
+      "official_success_rate": 0.0,
+      "false_success_claims": 0,
+      "terminal_request_timeouts": 0,
+      "official_scores": [
+        0.0,
+        0.0
+      ],
+      "policy_wall_s": [
+        1200.0606894809753,
+        1200.1260180268437
+      ],
+      "trajectory": {
+        "counts": {
+          "scored": 1,
+          "truth_carried": 1,
+          "unknown": 1
+        },
+        "confirmation_precision": null,
+        "positive_confirmation_coverage": 0.0,
+        "selective_accuracy": null,
+        "unknown_rate": 1.0,
+        "tracker_invocations": 0,
+        "appearance_fallbacks": 0,
+        "unknown_reasons": {
+          "no_seedable_preclose_view": 1
+        }
+      },
+      "overall_grasp": {
+        "counts": {
+          "scored": 1,
+          "truth_carried": 1,
+          "unknown": 1
+        },
+        "confirmation_precision": null,
+        "positive_confirmation_coverage": 0.0,
+        "selective_accuracy": null,
+        "unknown_rate": 1.0,
+        "tracker_invocations": null,
+        "appearance_fallbacks": null,
+        "unknown_reasons": {}
+      },
+      "explicit_lifts": 1,
+      "lifts_without_rgb": 0
+    },
+    {
+      "task": "press_by_number",
+      "backend": "LK",
+      "completed_episodes": 2,
+      "valid_episodes": 2,
+      "official_successes": 0,
+      "official_success_rate": 0.0,
+      "false_success_claims": 0,
+      "terminal_request_timeouts": 0,
+      "official_scores": [
+        0.0,
+        0.0
+      ],
+      "policy_wall_s": [
+        1200.1743638459593,
+        1200.2081746943295
+      ],
+      "trajectory": {
+        "counts": {},
+        "confirmation_precision": null,
+        "positive_confirmation_coverage": null,
+        "selective_accuracy": null,
+        "unknown_rate": null,
+        "tracker_invocations": 0,
+        "appearance_fallbacks": 0,
+        "unknown_reasons": {}
+      },
+      "overall_grasp": {
+        "counts": {},
+        "confirmation_precision": null,
+        "positive_confirmation_coverage": null,
+        "selective_accuracy": null,
+        "unknown_rate": null,
+        "tracker_invocations": null,
+        "appearance_fallbacks": null,
+        "unknown_reasons": {}
+      },
+      "explicit_lifts": 0,
+      "lifts_without_rgb": 0
+    },
+    {
+      "task": "press_by_number",
+      "backend": "CoTracker3",
+      "completed_episodes": 2,
+      "valid_episodes": 2,
+      "official_successes": 0,
+      "official_success_rate": 0.0,
+      "false_success_claims": 0,
+      "terminal_request_timeouts": 0,
+      "official_scores": [
+        0.0,
+        0.0
+      ],
+      "policy_wall_s": [
+        1200.0686722695827,
+        1200.8338759001344
+      ],
+      "trajectory": {
+        "counts": {},
+        "confirmation_precision": null,
+        "positive_confirmation_coverage": null,
+        "selective_accuracy": null,
+        "unknown_rate": null,
+        "tracker_invocations": 0,
+        "appearance_fallbacks": 0,
+        "unknown_reasons": {}
+      },
+      "overall_grasp": {
+        "counts": {},
+        "confirmation_precision": null,
+        "positive_confirmation_coverage": null,
+        "selective_accuracy": null,
+        "unknown_rate": null,
+        "tracker_invocations": null,
+        "appearance_fallbacks": null,
+        "unknown_reasons": {}
+      },
+      "explicit_lifts": 0,
+      "lifts_without_rgb": 0
+    },
+    {
+      "task": "stack_blocks",
+      "backend": "LK",
+      "completed_episodes": 2,
+      "valid_episodes": 2,
+      "official_successes": 0,
+      "official_success_rate": 0.0,
+      "false_success_claims": 0,
+      "terminal_request_timeouts": 1,
+      "official_scores": [
+        0.0,
+        0.0
+      ],
+      "policy_wall_s": [
+        1200.3201992474496,
+        1006.6066887658089
+      ],
+      "trajectory": {
+        "counts": {
+          "scored": 3,
+          "truth_carried": 3,
+          "unknown": 2,
+          "decisive": 1,
+          "correct_decisive": 1,
+          "TP": 1
+        },
+        "confirmation_precision": 1.0,
+        "positive_confirmation_coverage": 0.3333333333333333,
+        "selective_accuracy": 1.0,
+        "unknown_rate": 0.6666666666666666,
+        "tracker_invocations": 2,
+        "appearance_fallbacks": 1,
+        "unknown_reasons": {
+          "no_seedable_preclose_view": 1,
+          "appearance_fallback": 1
+        }
+      },
+      "overall_grasp": {
+        "counts": {
+          "scored": 3,
+          "truth_carried": 3,
+          "unknown": 1,
+          "decisive": 2,
+          "correct_decisive": 2,
+          "TP": 2
+        },
+        "confirmation_precision": 1.0,
+        "positive_confirmation_coverage": 0.6666666666666666,
+        "selective_accuracy": 1.0,
+        "unknown_rate": 0.3333333333333333,
+        "tracker_invocations": null,
+        "appearance_fallbacks": null,
+        "unknown_reasons": {}
+      },
+      "explicit_lifts": 3,
+      "lifts_without_rgb": 0
+    },
+    {
+      "task": "stack_blocks",
+      "backend": "CoTracker3",
+      "completed_episodes": 2,
+      "valid_episodes": 2,
+      "official_successes": 0,
+      "official_success_rate": 0.0,
+      "false_success_claims": 0,
+      "terminal_request_timeouts": 0,
+      "official_scores": [
+        0.15,
+        0.0
+      ],
+      "policy_wall_s": [
+        1200.2310596797615,
+        1200.1889581158757
+      ],
+      "trajectory": {
+        "counts": {
+          "scored": 2,
+          "truth_carried": 2,
+          "decisive": 2,
+          "correct_decisive": 2,
+          "TP": 2,
+          "unscored": 1
+        },
+        "confirmation_precision": 1.0,
+        "positive_confirmation_coverage": 1.0,
+        "selective_accuracy": 1.0,
+        "unknown_rate": 0.0,
+        "tracker_invocations": 3,
+        "appearance_fallbacks": 0,
+        "unknown_reasons": {}
+      },
+      "overall_grasp": {
+        "counts": {
+          "scored": 2,
+          "truth_carried": 2,
+          "decisive": 2,
+          "correct_decisive": 2,
+          "TP": 2,
+          "unscored": 1
+        },
+        "confirmation_precision": 1.0,
+        "positive_confirmation_coverage": 1.0,
+        "selective_accuracy": 1.0,
+        "unknown_rate": 0.0,
+        "tracker_invocations": null,
+        "appearance_fallbacks": null,
+        "unknown_reasons": {}
+      },
+      "explicit_lifts": 3,
+      "lifts_without_rgb": 0
+    }
+  ],
+  "episodes": [
+    {
+      "case": "hang_mugs-l0",
+      "task": "hang_mugs",
+      "layout": 0,
+      "mode": "prior",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l0/hang_mugs-l0-s0/prior/bench/eval_result/RoboDojo/hang_mugs/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-hang_mugs_l0-s0-2091270-1796237882/_result.json",
+      "official_result_sha256": "99b780f4e1842dfa81b413ccd2e5302e5827cc349fea4edf978e1bd847986ed3",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 239,
+      "policy_wall_s": 1200.7192860655487,
+      "runtime_diagnostics": {
+        "status": "timeout",
+        "reason": "timeout",
+        "tool_turns": 53,
+        "openai_returncode": null,
+        "env_steps": 239,
+        "terminal_request_timeout": false,
+        "last_request_error": null
+      },
+      "model_requests": 64,
+      "model_wait_s": 937.94
+    },
+    {
+      "case": "hang_mugs-l0",
+      "task": "hang_mugs",
+      "layout": 0,
+      "mode": "simple",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l0/hang_mugs-l0-s0/simple/bench/eval_result/RoboDojo/hang_mugs/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-hang_mugs_l0-s0-1916029-1796236551/_result.json",
+      "official_result_sha256": "99b780f4e1842dfa81b413ccd2e5302e5827cc349fea4edf978e1bd847986ed3",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 135,
+      "policy_wall_s": 1208.4747026767582,
+      "runtime_diagnostics": {
+        "status": "timeout",
+        "reason": "timeout",
+        "tool_turns": 49,
+        "openai_returncode": null,
+        "env_steps": 135,
+        "terminal_request_timeout": false,
+        "last_request_error": "TimeoutError: Streaming request exceeded total request deadline"
+      },
+      "model_requests": 63,
+      "model_wait_s": 1006.6
+    },
+    {
+      "case": "hang_mugs-l2",
+      "task": "hang_mugs",
+      "layout": 2,
+      "mode": "prior",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l2/hang_mugs-l2-s0/prior/bench/eval_result/RoboDojo/hang_mugs/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-hang_mugs_l2-s0-1610770-1796234073/_result.json",
+      "official_result_sha256": "7046d2412d1e4cde0c60664ae5a70e1e0e9f31989a426b7893c00433afd7feb5",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 370,
+      "policy_wall_s": 1200.2958070393652,
+      "runtime_diagnostics": {
+        "status": "timeout",
+        "reason": "timeout",
+        "tool_turns": 45,
+        "openai_returncode": null,
+        "env_steps": 370,
+        "terminal_request_timeout": false,
+        "last_request_error": "TimeoutError: Streaming request exceeded total request deadline"
+      },
+      "model_requests": 58,
+      "model_wait_s": 816.65
+    },
+    {
+      "case": "hang_mugs-l2",
+      "task": "hang_mugs",
+      "layout": 2,
+      "mode": "simple",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l2/hang_mugs-l2-s0/simple/bench/eval_result/RoboDojo/hang_mugs/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-hang_mugs_l2-s0-1797144-1796235390/_result.json",
+      "official_result_sha256": "7046d2412d1e4cde0c60664ae5a70e1e0e9f31989a426b7893c00433afd7feb5",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 0,
+      "policy_wall_s": 380.2239750549197,
+      "runtime_diagnostics": {
+        "status": "completed",
+        "reason": null,
+        "tool_turns": 10,
+        "openai_returncode": 2,
+        "env_steps": 0,
+        "terminal_request_timeout": true,
+        "last_request_error": "TimeoutError: Streaming request exceeded total request deadline"
+      },
+      "model_requests": 14,
+      "model_wait_s": 296.73
+    },
+    {
+      "case": "insert_tubes-l0",
+      "task": "insert_tubes",
+      "layout": 0,
+      "mode": "prior",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/insert_tubes-l0/insert_tubes-l0-s0/prior/bench/eval_result/RoboDojo/insert_tubes/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-insert_tubes_l0-s0-1788981-1796235327/_result.json",
+      "official_result_sha256": "99b780f4e1842dfa81b413ccd2e5302e5827cc349fea4edf978e1bd847986ed3",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": {
+        "status": "stuck",
+        "summary": "Scene at end: blue rack empty at table center; three orange-capped tubes still lying loose (left ≈[-0.24,-0.05], front-center ≈[0.119,-0.171], right ≈[0.334,-0.057]); left arm parked near its earlier approach pose [-0.189,-0.115,0.90] and right arm hovering open directly above the front-center tube at [0.119,-0.171,0.783]; both grippers open, nothing held, no tube inserted. The task required inserting all three tubes one by one and homing both arms, but every grasp-closure command (set_gripper CLOSE and inline move_to CLOSE) was intercepted by the runtime's interaction controller before executing, while only the open-finger descents ran; after ~10 varied attempts this remained a hard stall, so zero of three insertions were achieved and the whole-task outcome is failure/stuck (not attempted further because the blocking condition did not change)."
+      },
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 241,
+      "policy_wall_s": 1080.2478102389723,
+      "runtime_diagnostics": {
+        "status": "completed",
+        "reason": null,
+        "tool_turns": 49,
+        "openai_returncode": 0,
+        "env_steps": 241,
+        "terminal_request_timeout": false,
+        "last_request_error": null
+      },
+      "model_requests": 61,
+      "model_wait_s": 885.86
+    },
+    {
+      "case": "insert_tubes-l0",
+      "task": "insert_tubes",
+      "layout": 0,
+      "mode": "simple",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/insert_tubes-l0/insert_tubes-l0-s0/simple/bench/eval_result/RoboDojo/insert_tubes/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-insert_tubes_l0-s0-1602177-1796234021/_result.json",
+      "official_result_sha256": "99b780f4e1842dfa81b413ccd2e5302e5827cc349fea4edf978e1bd847986ed3",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 236,
+      "policy_wall_s": 1200.0606894809753,
+      "runtime_diagnostics": {
+        "status": "timeout",
+        "reason": "timeout",
+        "tool_turns": 50,
+        "openai_returncode": null,
+        "env_steps": 236,
+        "terminal_request_timeout": false,
+        "last_request_error": "TimeoutError: Streaming request exceeded total request deadline"
+      },
+      "model_requests": 61,
+      "model_wait_s": 913.77
+    },
+    {
+      "case": "insert_tubes-l54",
+      "task": "insert_tubes",
+      "layout": 54,
+      "mode": "prior",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/insert_tubes-l54/insert_tubes-l54-s0/prior/bench/eval_result/RoboDojo/insert_tubes/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-insert_tubes_l54-s0-1859959-1796235924/_result.json",
+      "official_result_sha256": "a6c75fde1631482daa50208b9e076dd73324d3a9d235a846473808af21bf0951",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": {
+        "status": "failure",
+        "summary": "Episode ended with the call budget exhausted and zero tubes inserted. All three tubes remained lying on the table and the rack stayed empty. The right arm was repeatedly positioned over tube-2 (TCP reached within ~0.5 mm of the grasp point, wrist views showed the tube centred between the open fingers), but every attempt to close the gripper — via set_gripper(CLOSE) or an inline move_to(gripper=CLOSE) after a fresh open-finger approach — was refused by the interaction controller's \"approach_selected_contact_before_closing / approach_with_open_fingers_before_inline_close\" gate, which never released the close action despite many alternating retries on both arms; no grasp contact (Gripper.holding/opening < 1) was ever obtained, so no lift or insertion could be performed."
+      },
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 143,
+      "policy_wall_s": 1109.053139027208,
+      "runtime_diagnostics": {
+        "status": "call_budget",
+        "reason": "call budget exhausted (60)",
+        "tool_turns": 67,
+        "openai_returncode": 0,
+        "env_steps": 143,
+        "terminal_request_timeout": false,
+        "last_request_error": null
+      },
+      "model_requests": 79,
+      "model_wait_s": 938.22
+    },
+    {
+      "case": "insert_tubes-l54",
+      "task": "insert_tubes",
+      "layout": 54,
+      "mode": "simple",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/insert_tubes-l54/insert_tubes-l54-s0/simple/bench/eval_result/RoboDojo/insert_tubes/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-insert_tubes_l54-s0-1974486-1796237140/_result.json",
+      "official_result_sha256": "a6c75fde1631482daa50208b9e076dd73324d3a9d235a846473808af21bf0951",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 233,
+      "policy_wall_s": 1200.1260180268437,
+      "runtime_diagnostics": {
+        "status": "timeout",
+        "reason": "timeout",
+        "tool_turns": 35,
+        "openai_returncode": null,
+        "env_steps": 233,
+        "terminal_request_timeout": false,
+        "last_request_error": null
+      },
+      "model_requests": 45,
+      "model_wait_s": 915.64
+    },
+    {
+      "case": "press_by_number-l0",
+      "task": "press_by_number",
+      "layout": 0,
+      "mode": "prior",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/press_by_number-l0/press_by_number-l0-s0/prior/bench/eval_result/RoboDojo/press_by_number/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-press_by_number_l0-s0-1917413-1796236567/_result.json",
+      "official_result_sha256": "99b780f4e1842dfa81b413ccd2e5302e5827cc349fea4edf978e1bd847986ed3",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 289,
+      "policy_wall_s": 1200.1743638459593,
+      "runtime_diagnostics": {
+        "status": "timeout",
+        "reason": "timeout",
+        "tool_turns": 46,
+        "openai_returncode": null,
+        "env_steps": 289,
+        "terminal_request_timeout": false,
+        "last_request_error": "TimeoutError: Streaming request exceeded total request deadline"
+      },
+      "model_requests": 62,
+      "model_wait_s": 838.22
+    },
+    {
+      "case": "press_by_number-l0",
+      "task": "press_by_number",
+      "layout": 0,
+      "mode": "simple",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/press_by_number-l0/press_by_number-l0-s0/simple/bench/eval_result/RoboDojo/press_by_number/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-press_by_number_l0-s0-1779524-1796235239/_result.json",
+      "official_result_sha256": "99b780f4e1842dfa81b413ccd2e5302e5827cc349fea4edf978e1bd847986ed3",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 446,
+      "policy_wall_s": 1200.0686722695827,
+      "runtime_diagnostics": {
+        "status": "timeout",
+        "reason": "timeout",
+        "tool_turns": 46,
+        "openai_returncode": null,
+        "env_steps": 446,
+        "terminal_request_timeout": false,
+        "last_request_error": "TimeoutError: Streaming request exceeded total request deadline"
+      },
+      "model_requests": 61,
+      "model_wait_s": 886.54
+    },
+    {
+      "case": "press_by_number-l23",
+      "task": "press_by_number",
+      "layout": 23,
+      "mode": "prior",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/press_by_number-l23/press_by_number-l23-s0/prior/bench/eval_result/RoboDojo/press_by_number/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-press_by_number_l23-s0-2102703-1796237950/_result.json",
+      "official_result_sha256": "2ef4c052697e8add57a00d23b985fcfd41203c5544c7029307b95ef3e7a5f9e3",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 330,
+      "policy_wall_s": 1200.2081746943295,
+      "runtime_diagnostics": {
+        "status": "timeout",
+        "reason": "timeout",
+        "tool_turns": 52,
+        "openai_returncode": null,
+        "env_steps": 330,
+        "terminal_request_timeout": false,
+        "last_request_error": "TimeoutError: Streaming request exceeded total request deadline"
+      },
+      "model_requests": 69,
+      "model_wait_s": 916.8
+    },
+    {
+      "case": "press_by_number-l23",
+      "task": "press_by_number",
+      "layout": 23,
+      "mode": "simple",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/press_by_number-l23/press_by_number-l23-s0/simple/bench/eval_result/RoboDojo/press_by_number/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-press_by_number_l23-s0-2286821-1796239253/_result.json",
+      "official_result_sha256": "2ef4c052697e8add57a00d23b985fcfd41203c5544c7029307b95ef3e7a5f9e3",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 333,
+      "policy_wall_s": 1200.8338759001344,
+      "runtime_diagnostics": {
+        "status": "timeout",
+        "reason": "timeout",
+        "tool_turns": 66,
+        "openai_returncode": null,
+        "env_steps": 333,
+        "terminal_request_timeout": false,
+        "last_request_error": "TimeoutError: Streaming request exceeded total request deadline"
+      },
+      "model_requests": 85,
+      "model_wait_s": 874.06
+    },
+    {
+      "case": "stack_blocks-l23",
+      "task": "stack_blocks",
+      "layout": 23,
+      "mode": "prior",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/stack_blocks-l23/stack_blocks-l23-s0/prior/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-stack_blocks_l23-s0-1821570-1796235591/_result.json",
+      "official_result_sha256": "2ef4c052697e8add57a00d23b985fcfd41203c5544c7029307b95ef3e7a5f9e3",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 346,
+      "policy_wall_s": 1200.3201992474496,
+      "runtime_diagnostics": {
+        "status": "timeout",
+        "reason": "timeout",
+        "tool_turns": 53,
+        "openai_returncode": null,
+        "env_steps": 346,
+        "terminal_request_timeout": false,
+        "last_request_error": "TimeoutError: Streaming request exceeded total request deadline"
+      },
+      "model_requests": 64,
+      "model_wait_s": 948.3
+    },
+    {
+      "case": "stack_blocks-l23",
+      "task": "stack_blocks",
+      "layout": 23,
+      "mode": "simple",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.15,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/stack_blocks-l23/stack_blocks-l23-s0/simple/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-stack_blocks_l23-s0-1647264-1796234288/_result.json",
+      "official_result_sha256": "f73270dfcd4a925d1095c8986081d48d4352da6ea5e09882b5efbe2c4b3e4352",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 439,
+      "policy_wall_s": 1200.2310596797615,
+      "runtime_diagnostics": {
+        "status": "timeout",
+        "reason": "timeout",
+        "tool_turns": 48,
+        "openai_returncode": null,
+        "env_steps": 439,
+        "terminal_request_timeout": false,
+        "last_request_error": "TimeoutError: Streaming request exceeded total request deadline"
+      },
+      "model_requests": 59,
+      "model_wait_s": 777.88
+    },
+    {
+      "case": "stack_blocks-l46",
+      "task": "stack_blocks",
+      "layout": 46,
+      "mode": "prior",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/stack_blocks-l46/stack_blocks-l46-s0/prior/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-stack_blocks_l46-s0-1466454-1796233164/_result.json",
+      "official_result_sha256": "1b0d00ca86bcc59f0a6f220fad51e5893c683fb80490283a11540ece46817153",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 158,
+      "policy_wall_s": 1006.6066887658089,
+      "runtime_diagnostics": {
+        "status": "completed",
+        "reason": null,
+        "tool_turns": 28,
+        "openai_returncode": 2,
+        "env_steps": 158,
+        "terminal_request_timeout": true,
+        "last_request_error": "TimeoutError: Streaming request exceeded total request deadline"
+      },
+      "model_requests": 41,
+      "model_wait_s": 760.94
+    },
+    {
+      "case": "stack_blocks-l46",
+      "task": "stack_blocks",
+      "layout": 46,
+      "mode": "simple",
+      "valid_episode": true,
+      "official_result_valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/stack_blocks-l46-remainder/stack_blocks-l46-s0/simple/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-stack_blocks_l46-s0-1943259-1796236925/_result.json",
+      "official_result_sha256": "1b0d00ca86bcc59f0a6f220fad51e5893c683fb80490283a11540ece46817153",
+      "completion_basis": "official_full_task_predicate",
+      "reported_finish": null,
+      "false_success_claim": false,
+      "physically_verified_finish": false,
+      "native_steps": 249,
+      "policy_wall_s": 1200.1889581158757,
+      "runtime_diagnostics": {
+        "status": "timeout",
+        "reason": "timeout",
+        "tool_turns": 43,
+        "openai_returncode": null,
+        "env_steps": 249,
+        "terminal_request_timeout": false,
+        "last_request_error": "TimeoutError: Streaming request exceeded total request deadline"
+      },
+      "model_requests": 58,
+      "model_wait_s": 959.67
+    }
+  ],
+  "limitations": [
+    "Only two layouts per task; percentages are pilot counts, not stable population estimates.",
+    "Verification metrics cover only evaluator-adjudicable short-lift windows, not pointwise tracking, general 3D geometry, or all perception.",
+    "Motion truth concerns the spatially bound instance; it does not establish language-query object identity accuracy.",
+    "If observed motion windows contain no negatives, correct positive confirmations cannot establish a natural-failure false-positive rate.",
+    "Unknown and unscored coverage are reported separately; absent/ambiguous feedback is not silently scored correct.",
+    "Trajectory metrics treat appearance fallback as unknown and report overall grasp verification separately.",
+    "Different actions and object-motion prevalence may occur despite matching initial conditions and best-effort model seeds.",
+    "No claimed backend effect is supported for tasks with no tracker invocation."
+  ],
+  "runtime_status_counts": {
+    "timeout": 12,
+    "completed": 3,
+    "call_budget": 1
+  },
+  "terminal_request_timeouts": 2,
+  "production_source_integrity": [
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/press_by_number-l23/frozen/simple/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/press_by_number-l23/frozen/prior/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/stack_blocks-l46-remainder/frozen/simple/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/stack_blocks-l46-remainder/frozen/prior/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/stack_blocks-l23/frozen/simple/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/stack_blocks-l23/frozen/prior/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/stack_blocks-l46/frozen/simple/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/stack_blocks-l46/frozen/prior/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l2/frozen/simple/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l2/frozen/prior/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/insert_tubes-l54/frozen/simple/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/insert_tubes-l54/frozen/prior/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/insert_tubes-l0/frozen/simple/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/insert_tubes-l0/frozen/prior/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l0/frozen/simple/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l0/frozen/prior/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/press_by_number-l0/frozen/simple/source",
+      "files": 296,
+      "mismatches": []
+    },
+    {
+      "source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/press_by_number-l0/frozen/prior/source",
+      "files": 296,
+      "mismatches": []
+    }
+  ]
+}

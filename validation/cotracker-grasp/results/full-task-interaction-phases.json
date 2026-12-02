@@ -1,0 +1,803 @@
+[
+  {
+    "case": "press_by_number-l23",
+    "mode": "simple",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "preparation_unresolved": 1,
+      "prepared": 1,
+      "physical_action_observed": 42,
+      "features_observed": 2,
+      "missing_information_observation": 1,
+      "active_view": 1,
+      "active_view_information": 1,
+      "observation_unresolved_native_action_preserved": 1,
+      "grasp_selected": 1,
+      "contact_command_updated": 6
+    },
+    "result_states": {
+      "null": 1,
+      "not_verified": 56
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "left red button",
+        "target_xy": [
+          375,
+          562
+        ],
+        "reference": null,
+        "reference_xy": null,
+        "relation": "lift",
+        "source_feature": {
+          "kind": "point",
+          "description": "top surface of the first red button",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "point",
+          "description": "none",
+          "extent": null
+        },
+        "grasp_region": "cylindrical body of the left red button",
+        "keep_free": "top surface of the button",
+        "terminal_regrasp_lift_m": null,
+        "terminal_after_relation": false
+      }
+    }
+  },
+  {
+    "case": "press_by_number-l23",
+    "mode": "prior",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "prepared": 1,
+      "active_view": 3,
+      "active_view_information": 3,
+      "completion_observation": 2,
+      "features_observed": 4,
+      "missing_information_observation": 2,
+      "observation_unresolved_native_action_preserved": 2,
+      "grasp_selected": 2,
+      "contact_command_updated": 6,
+      "physical_action_observed": 30,
+      "observation_budget_unavailable": 1
+    },
+    "result_states": {
+      "not_verified": 56
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "first red button",
+        "reference": null,
+        "relation": "lift",
+        "source_feature": {
+          "kind": "point",
+          "description": "surface of the first red button",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "point",
+          "description": "none",
+          "extent": null
+        },
+        "grasp_region": "top surface of the first red button",
+        "keep_free": "the rest of the table and other buttons",
+        "terminal_regrasp_lift_m": null,
+        "target_xy": [
+          380,
+          540
+        ],
+        "reference_xy": null,
+        "terminal_after_relation": false
+      }
+    }
+  },
+  {
+    "case": "stack_blocks-l46",
+    "mode": "simple",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "prepared": 1,
+      "physical_action_observed": 17,
+      "active_view": 1,
+      "active_view_information": 1,
+      "completion_observation": 1,
+      "native_grasp_preserved": 1,
+      "contact_command_updated": 1,
+      "preclose_identity_reference": 1,
+      "identity_short_lift_before_transport": 1
+    },
+    "result_states": {
+      "not_verified": 25
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "purple block",
+        "target_xy": [
+          351,
+          442
+        ],
+        "reference": "white block",
+        "reference_xy": [
+          567,
+          430
+        ],
+        "relation": "place_on",
+        "source_feature": {
+          "kind": "plane",
+          "description": "bottom face of the second block",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "plane",
+          "description": "top face of the first block",
+          "extent": null
+        },
+        "grasp_region": "sides of the purple block",
+        "keep_free": "top face of the purple block",
+        "terminal_regrasp_lift_m": null,
+        "terminal_after_relation": false
+      }
+    }
+  },
+  {
+    "case": "stack_blocks-l23",
+    "mode": "simple",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "prepared": 1,
+      "physical_action_observed": 33,
+      "no_informative_reachable_view": 2,
+      "completion_observation": 1,
+      "native_grasp_preserved": 2,
+      "contact_command_updated": 2,
+      "preclose_identity_reference": 2,
+      "identity_short_lift_before_transport": 2,
+      "features_observed": 11,
+      "missing_information_observation": 3,
+      "identity_reobserved": 1,
+      "active_view": 2,
+      "active_view_information": 2,
+      "observation_unresolved_native_action_preserved": 3,
+      "contact_features_unresolved_native_action_preserved": 2,
+      "released_relation_unknown": 5
+    },
+    "result_states": {
+      "not_verified": 32,
+      "release_unverified": 42
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "wooden block",
+        "target_xy": [
+          650,
+          498
+        ],
+        "reference": "black block",
+        "reference_xy": [
+          397,
+          462
+        ],
+        "relation": "place_on",
+        "source_feature": {
+          "kind": "plane",
+          "description": "bottom face of the block",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "plane",
+          "description": "top face of the previously stacked block",
+          "extent": null
+        },
+        "grasp_region": "sides of the wooden block",
+        "keep_free": "top face of the wooden block",
+        "terminal_regrasp_lift_m": null,
+        "terminal_after_relation": false
+      }
+    }
+  },
+  {
+    "case": "stack_blocks-l23",
+    "mode": "prior",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "prepared": 1,
+      "physical_action_observed": 40,
+      "active_view": 1,
+      "active_view_information": 1,
+      "completion_observation": 1,
+      "native_grasp_preserved": 5,
+      "contact_command_updated": 5,
+      "preclose_identity_view_required": 5,
+      "observer_arm_occupied": 8,
+      "preclose_reference_unresolved_native_grasp_preserved": 5,
+      "identity_short_lift_before_transport": 1,
+      "identity_reobserved": 2,
+      "identity_unresolved_review_after_motion": 2,
+      "identity_unresolved_native_action_preserved": 1
+    },
+    "result_states": {
+      "not_verified": 60,
+      "release_unverified": 18
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "the white block",
+        "target_xy": [
+          281,
+          506
+        ],
+        "reference": "the wooden table surface",
+        "reference_xy": [
+          497,
+          375
+        ],
+        "relation": "place_on",
+        "source_feature": {
+          "kind": "plane",
+          "description": "bottom face of the first block",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "plane",
+          "description": "top surface of the table",
+          "extent": null
+        },
+        "grasp_region": "sides of the white block",
+        "keep_free": "top and bottom faces of the white block",
+        "terminal_regrasp_lift_m": null,
+        "terminal_after_relation": false
+      }
+    }
+  },
+  {
+    "case": "stack_blocks-l46",
+    "mode": "prior",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "preparation_unresolved": 1,
+      "native_selection_preserved_after_auxiliary_failure": 1,
+      "physical_action_observed": 17,
+      "native_grasp_preserved": 1,
+      "contact_command_updated": 2,
+      "preclose_identity_reference": 2,
+      "identity_short_lift_before_transport": 1,
+      "features_observed": 7,
+      "missing_information_observation": 3,
+      "no_informative_reachable_view": 1,
+      "observation_unresolved_native_action_preserved": 3,
+      "contact_features_unresolved_native_action_preserved": 1,
+      "active_view": 1,
+      "active_view_information": 1,
+      "released_relation_unknown": 5,
+      "placed_target_regrasp_measured": 1,
+      "observation_budget_unavailable": 1
+    },
+    "result_states": {
+      "null": 1,
+      "not_verified": 16,
+      "release_unverified": 32
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "the wooden block",
+        "reference": null,
+        "relation": "lift",
+        "keep_free": null,
+        "source_feature": {
+          "kind": "plane",
+          "description": "bottom face of the first block",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "plane",
+          "description": "top surface of the table",
+          "extent": null
+        }
+      }
+    }
+  },
+  {
+    "case": "hang_mugs-l2",
+    "mode": "simple",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "prepared": 1,
+      "no_informative_reachable_view": 1,
+      "completion_observation": 1
+    },
+    "result_states": {
+      "not_verified": 3
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "a ceramic mug with a handle",
+        "target_xy": [
+          230,
+          510
+        ],
+        "reference": "the wooden mug rack",
+        "reference_xy": [
+          480,
+          160
+        ],
+        "relation": "pass_through",
+        "source_feature": {
+          "kind": "axis",
+          "description": "The handle of the mug, with an axis originating at the active tip (the end furthest from the mug body) and directed into the body.",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "opening",
+          "description": "A hook or slot on the mug rack designed to receive a mug handle.",
+          "extent": null
+        },
+        "grasp_region": "the rim of the mug",
+        "keep_free": "the handle of the mug",
+        "terminal_regrasp_lift_m": null,
+        "terminal_after_relation": false
+      }
+    }
+  },
+  {
+    "case": "hang_mugs-l2",
+    "mode": "prior",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "prepared": 1,
+      "physical_action_observed": 33,
+      "no_informative_reachable_view": 3,
+      "completion_observation": 1,
+      "features_observed": 14,
+      "missing_information_observation": 11,
+      "active_view": 3,
+      "active_view_information": 3,
+      "observation_unresolved_native_action_preserved": 11,
+      "native_grasp_preserved": 11,
+      "contact_command_updated": 11,
+      "preclose_identity_view_required": 7,
+      "preclose_reference_unresolved_native_grasp_preserved": 7,
+      "observation_budget_unavailable": 13
+    },
+    "result_states": {
+      "not_verified": 129
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "white mug with red handle",
+        "target_xy": [
+          210,
+          380
+        ],
+        "reference": "wooden mug rack",
+        "reference_xy": [
+          450,
+          150
+        ],
+        "relation": "pass_through",
+        "source_feature": {
+          "kind": "axis",
+          "description": "handle axis of the mug",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "opening",
+          "description": "hook or slot on the mug rack",
+          "extent": null
+        },
+        "grasp_region": "body of the white mug with red handle",
+        "keep_free": "handle of the white mug with red handle",
+        "terminal_regrasp_lift_m": null,
+        "terminal_after_relation": false
+      }
+    }
+  },
+  {
+    "case": "insert_tubes-l54",
+    "mode": "simple",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "prepared": 1,
+      "active_view": 3,
+      "active_view_information": 3,
+      "completion_observation": 1,
+      "physical_action_observed": 17,
+      "features_observed": 4,
+      "missing_information_observation": 2,
+      "observation_unresolved_native_action_preserved": 2,
+      "native_grasp_preserved": 2,
+      "contact_command_updated": 2,
+      "preclose_identity_view_required": 1,
+      "observation_budget_unavailable": 1,
+      "preclose_reference_unresolved_native_grasp_preserved": 1
+    },
+    "result_states": {
+      "not_verified": 40
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "test tube with orange cap lying on the table to the right of the rack",
+        "target_xy": [
+          630,
+          510
+        ],
+        "reference": "blue test tube rack",
+        "reference_xy": [
+          490,
+          380
+        ],
+        "relation": "pass_through",
+        "source_feature": {
+          "kind": "axis",
+          "description": "longitudinal axis of the tube originating at the active tip and directed into the body",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "opening",
+          "description": "slot or hole in the rack designed to receive a tube",
+          "extent": null
+        },
+        "grasp_region": "cylindrical body of the test tube below the orange cap",
+        "keep_free": "orange cap and open top end of the tube",
+        "terminal_regrasp_lift_m": null,
+        "terminal_after_relation": false
+      }
+    }
+  },
+  {
+    "case": "insert_tubes-l54",
+    "mode": "prior",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "prepared": 1,
+      "active_view": 1,
+      "active_view_information": 1,
+      "completion_observation": 1,
+      "physical_action_observed": 30
+    },
+    "result_states": {
+      "not_verified": 34
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "the test tube with an orange cap lying on the table to the right of the rack",
+        "target_xy": [
+          630,
+          510
+        ],
+        "reference": "the blue and white test tube rack",
+        "reference_xy": [
+          480,
+          390
+        ],
+        "relation": "pass_through",
+        "source_feature": {
+          "kind": "axis",
+          "description": "longitudinal axis of the tube originating at its active tip and directed into the body",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "opening",
+          "description": "slot or hole in the rack designed to receive a tube",
+          "extent": null
+        },
+        "grasp_region": "the cylindrical body of the test tube",
+        "keep_free": "the open top end of the test tube",
+        "terminal_regrasp_lift_m": null,
+        "terminal_after_relation": false
+      }
+    }
+  },
+  {
+    "case": "insert_tubes-l0",
+    "mode": "simple",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "preparation_unresolved": 1,
+      "native_selection_preserved_after_auxiliary_failure": 1,
+      "physical_action_observed": 16,
+      "active_view": 1,
+      "active_view_information": 1,
+      "completion_observation": 1,
+      "native_grasp_preserved": 1,
+      "contact_command_updated": 1,
+      "preclose_identity_view_required": 1,
+      "no_informative_reachable_view": 13,
+      "preclose_reference_unresolved_native_grasp_preserved": 1,
+      "inline_closure_completed": 1,
+      "identity_short_lift_before_transport": 1,
+      "identity_reobserved": 14,
+      "identity_unresolved_review_after_motion": 14,
+      "observation_already_attempted": 2,
+      "features_observed": 9
+    },
+    "result_states": {
+      "null": 1,
+      "not_verified": 78
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "the white test tube with orange cap on the right side of the table",
+        "reference": null,
+        "relation": "pass_through",
+        "keep_free": null,
+        "source_feature": {
+          "kind": "axis",
+          "description": "longitudinal axis of the tube originating at its active tip and directed into the body"
+        },
+        "destination_feature": {
+          "kind": "opening",
+          "description": "slot or hole in the rack designed to receive a tube"
+        }
+      }
+    }
+  },
+  {
+    "case": "insert_tubes-l0",
+    "mode": "prior",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "prepared": 1,
+      "active_view": 1,
+      "active_view_information": 1,
+      "completion_observation": 1,
+      "physical_action_observed": 31
+    },
+    "result_states": {
+      "not_verified": 35
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "white tube with orange cap on the left",
+        "target_xy": [
+          321,
+          456
+        ],
+        "reference": "blue test tube rack in the center",
+        "reference_xy": [
+          498,
+          370
+        ],
+        "relation": "pass_through",
+        "source_feature": {
+          "kind": "axis",
+          "description": "longitudinal axis of the tube originating at its active tip and directed into the body",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "opening",
+          "description": "slot or hole in the rack designed to receive a tube",
+          "extent": null
+        },
+        "grasp_region": "cylindrical body of the white tube",
+        "keep_free": "orange cap and open end of the tube",
+        "terminal_regrasp_lift_m": null,
+        "terminal_after_relation": false
+      }
+    }
+  },
+  {
+    "case": "hang_mugs-l0",
+    "mode": "simple",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "preparation_unresolved": 1,
+      "native_selection_preserved_after_auxiliary_failure": 1,
+      "active_view": 1,
+      "active_view_information": 1,
+      "completion_observation": 1,
+      "physical_action_observed": 11,
+      "native_grasp_preserved": 1,
+      "contact_command_updated": 1,
+      "preclose_identity_view_required": 1,
+      "no_informative_reachable_view": 6,
+      "preclose_reference_unresolved_native_grasp_preserved": 1,
+      "identity_short_lift_before_transport": 1,
+      "identity_reobserved": 7,
+      "identity_unresolved_review_after_motion": 7,
+      "features_observed": 2,
+      "observation_already_attempted": 3,
+      "identity_unresolved_native_action_preserved": 1
+    },
+    "result_states": {
+      "null": 1,
+      "not_verified": 43,
+      "release_unverified": 3
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "yellow mug lying on its side",
+        "reference": null,
+        "relation": "pass_through",
+        "keep_free": null,
+        "source_feature": {
+          "kind": "axis",
+          "description": "handle axis"
+        },
+        "destination_feature": {
+          "kind": "opening",
+          "description": "rack hook opening"
+        }
+      }
+    }
+  },
+  {
+    "case": "hang_mugs-l0",
+    "mode": "prior",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "prepared": 1,
+      "active_view": 2,
+      "active_view_information": 2,
+      "completion_observation": 1,
+      "physical_action_observed": 21,
+      "features_observed": 2,
+      "missing_information_observation": 1,
+      "observation_unresolved_native_action_preserved": 1,
+      "grasp_selected": 1,
+      "contact_command_updated": 1,
+      "preclose_identity_view_required": 1,
+      "no_informative_reachable_view": 1,
+      "preclose_reference_unresolved_native_grasp_preserved": 1
+    },
+    "result_states": {
+      "not_verified": 36
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "yellow mug",
+        "target_xy": [
+          706,
+          513
+        ],
+        "reference": "wooden rack hook",
+        "reference_xy": [
+          628,
+          142
+        ],
+        "relation": "pass_through",
+        "source_feature": {
+          "kind": "axis",
+          "description": "handle axis",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "opening",
+          "description": "rack hook opening",
+          "extent": null
+        },
+        "grasp_region": "body of the yellow mug",
+        "keep_free": "handle loop",
+        "terminal_regrasp_lift_m": null,
+        "terminal_after_relation": false
+      }
+    }
+  },
+  {
+    "case": "press_by_number-l0",
+    "mode": "simple",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "prepared": 1,
+      "physical_action_observed": 51,
+      "features_observed": 2,
+      "missing_information_observation": 1,
+      "active_view": 3,
+      "active_view_information": 3,
+      "observation_unresolved_native_action_preserved": 1,
+      "grasp_selected": 1,
+      "contact_command_updated": 1,
+      "completion_observation": 2
+    },
+    "result_states": {
+      "not_verified": 66
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "red button on the left",
+        "target_xy": [
+          375,
+          562
+        ],
+        "reference": null,
+        "reference_xy": null,
+        "relation": "lift",
+        "source_feature": {
+          "kind": "point",
+          "description": "surface of the first red button",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "point",
+          "description": "none",
+          "extent": null
+        },
+        "grasp_region": "top surface of the red button",
+        "keep_free": "the blue button and the number cards",
+        "terminal_regrasp_lift_m": null,
+        "terminal_after_relation": false
+      }
+    }
+  },
+  {
+    "case": "press_by_number-l0",
+    "mode": "prior",
+    "interactions": [
+      "interaction_1"
+    ],
+    "phases": {
+      "preparation_unresolved": 1,
+      "completion_observation_unavailable": 1,
+      "prepared": 1,
+      "physical_action_observed": 38,
+      "features_observed": 2,
+      "missing_information_observation": 1,
+      "active_view": 1,
+      "active_view_information": 1,
+      "observation_unresolved_native_action_preserved": 1,
+      "grasp_selected": 1,
+      "contact_command_updated": 2
+    },
+    "result_states": {
+      "null": 2,
+      "not_verified": 48
+    },
+    "descriptions": {
+      "interaction_1": {
+        "target": "red button with magenta line",
+        "target_xy": [
+          375,
+          546
+        ],
+        "reference": null,
+        "reference_xy": null,
+        "relation": "lift",
+        "source_feature": {
+          "kind": "point",
+          "description": "surface of the first red button",
+          "extent": null
+        },
+        "destination_feature": {
+          "kind": "point",
+          "description": "none",
+          "extent": null
+        },
+        "grasp_region": "top surface of the red button",
+        "keep_free": "magenta line on the red button",
+        "terminal_regrasp_lift_m": null,
+        "terminal_after_relation": false
+      }
+    }
+  }
+]
