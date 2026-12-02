@@ -20,6 +20,7 @@
       "correctly_confirmed_and_stopped": false,
       "finish_attempts": 0,
       "completion_reviews": [],
+      "audit_image_delivery": [],
       "camera_retention": null,
       "explicit_lifts": [],
       "selected_motion": []
@@ -44,6 +45,7 @@
       "correctly_confirmed_and_stopped": false,
       "finish_attempts": 0,
       "completion_reviews": [],
+      "audit_image_delivery": [],
       "camera_retention": null,
       "explicit_lifts": [],
       "selected_motion": []
@@ -68,6 +70,7 @@
       "correctly_confirmed_and_stopped": false,
       "finish_attempts": 0,
       "completion_reviews": [],
+      "audit_image_delivery": [],
       "camera_retention": null,
       "explicit_lifts": [],
       "selected_motion": []
@@ -107,6 +110,44 @@
             ],
             "reason": "Selection: obs-13-image-1 shows the light-grain textured block between open fingers before close. One CLOSE at contact: obs-11 positions TCP at block sides (z=0.7824, opening 1.0), obs-12 issues a single grip(CLOSE) returning holding=true, opening=0.253, width 0.0299m. Lift ~6cm no XY/orientation change: obs-13 reports tcp_delta [0.00006,-0.0002,0.0592]m with orientation error 0.1deg. Same object follows: obs-13-image-3 shows the light-grain block grasped and elevated above the surface versus obs-13-image-1, and cotracker flow gives carry_fraction 1.0 over 60 surviving points with increasing lift_mm to ~59mm; obs-13-image-2 confirms purple and white blocks undisturbed on the table. No place, insert, release or second grasp occurred."
           }
+        }
+      ],
+      "audit_image_delivery": [
+        {
+          "request": 15,
+          "sequence": 13,
+          "motion_epoch": 5,
+          "attached_images": [
+            {
+              "id": "obs-13-image-0",
+              "camera": "cam_head",
+              "motion_epoch": 5,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-13-image-1",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 5,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-13-image-2",
+              "camera": "cam_head",
+              "motion_epoch": 5,
+              "current_eligible": true,
+              "from_pending": true
+            },
+            {
+              "id": "obs-13-image-3",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 5,
+              "current_eligible": true,
+              "from_pending": true
+            }
+          ],
+          "missing_reference_ids": []
         }
       ],
       "camera_retention": null,

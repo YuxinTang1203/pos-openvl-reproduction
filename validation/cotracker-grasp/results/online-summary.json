@@ -1,0 +1,109 @@
+{
+  "episodes": [
+    {
+      "study": "online-standard-r2",
+      "case": "tube",
+      "mode": "prior",
+      "physical_grasp_success": false,
+      "policy_status": "timeout",
+      "reported_finish": null,
+      "tracker_invoked": false
+    },
+    {
+      "study": "online-standard-r2",
+      "case": "tube",
+      "mode": "simple",
+      "physical_grasp_success": false,
+      "policy_status": "timeout",
+      "reported_finish": null,
+      "tracker_invoked": false
+    },
+    {
+      "study": "online-standard-r2",
+      "case": "wood",
+      "mode": "prior",
+      "physical_grasp_success": false,
+      "policy_status": "timeout",
+      "reported_finish": null,
+      "tracker_invoked": false
+    },
+    {
+      "study": "online-standard-r2",
+      "case": "wood",
+      "mode": "simple",
+      "physical_grasp_success": true,
+      "policy_status": "timeout",
+      "reported_finish": null,
+      "tracker_invoked": true
+    },
+    {
+      "study": "online-pregrasp-r3",
+      "case": "wood",
+      "mode": "prior",
+      "physical_grasp_success": true,
+      "policy_status": "timeout",
+      "reported_finish": null,
+      "tracker_invoked": true
+    },
+    {
+      "study": "online-pregrasp-r3",
+      "case": "wood",
+      "mode": "simple",
+      "physical_grasp_success": true,
+      "policy_status": "timeout",
+      "reported_finish": null,
+      "tracker_invoked": false
+    },
+    {
+      "study": "online-camera-scope-r4",
+      "case": "wood",
+      "mode": "simple",
+      "physical_grasp_success": true,
+      "policy_status": "timeout",
+      "reported_finish": null,
+      "tracker_invoked": true
+    },
+    {
+      "study": "online-budget600-r2",
+      "case": "wood",
+      "mode": "simple",
+      "physical_grasp_success": true,
+      "policy_status": "timeout",
+      "reported_finish": null,
+      "tracker_invoked": true
+    },
+    {
+      "study": "online-delivery-control-r5",
+      "case": "wood",
+      "mode": "simple",
+      "physical_grasp_success": true,
+      "policy_status": "timeout",
+      "reported_finish": null,
+      "tracker_invoked": false
+    },
+    {
+      "study": "online-delivery-retain-r5",
+      "case": "wood",
+      "mode": "simple",
+      "physical_grasp_success": true,
+      "policy_status": "timeout",
+      "reported_finish": null,
+      "tracker_invoked": true
+    }
+  ],
+  "valid_episodes": 10,
+  "normal_finishes": 0,
+  "delivery_control": {
+    "source_sha256_equal": true,
+    "settings_equal": true,
+    "gpu": {
+      "wood": "GPU-a9a67648-1f93-ff7b-cee8-63daad9f5c0f"
+    },
+    "budget_s": 600
+  },
+  "limitations": [
+    "All runs are grasp-only probes, not complete benchmark tasks.",
+    "Retained-image online pilot did not exercise reattachment in its completed Sentinel calls; correctness of that input repair is established by exact archived-request replay only.",
+    "No task-success or general accuracy gain is established."
+  ]
+}

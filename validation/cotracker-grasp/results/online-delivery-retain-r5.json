@@ -1,0 +1,307 @@
+{
+  "episodes": [
+    {
+      "case": "wood",
+      "mode": "simple",
+      "wiring_valid": true,
+      "loaded_tracker": {
+        "path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r5/outputs/retain-retry-seed-0/frozen/simple/source/src/pyrualean/lift_tracking.py",
+        "backend": "cotracker3",
+        "auto_view": true,
+        "sha256": "5de6dba6ddc1e155caf5599f759e1eb97aac51588155efca81e525f3d5acf2b4"
+      },
+      "scope": "public_pregrasp_fixture",
+      "fixture": {
+        "native_steps": 19,
+        "wall_s": 5.871933137997985,
+        "scope": "Recorded public pregrasp commands, common to both backends; not model-generated."
+      },
+      "policy_status": "timeout",
+      "native_steps": 76,
+      "policy_wall_s": 600.1709691397846,
+      "physical_grasp_success": true,
+      "reported_finish": null,
+      "correctly_confirmed_and_stopped": false,
+      "finish_attempts": 7,
+      "completion_reviews": [
+        {
+          "sequence": 14,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [
+              "obs-14-image-3",
+              "obs-14-image-2",
+              "obs-14-image-1",
+              "obs-14-image-0"
+            ],
+            "reason": "Lift (~6.25 cm, XY/orientation unchanged per obs-14), one explicit close (obs-8) and left-wrist images showing the striped block contacted then held are supported. But cam_head before_close (obs-14-image-0) and after_lift (obs-14-image-2) each show a pale cube resting on the table near the same spot, so 'same block follows gripper' vs a second similar block is unresolved; the claim that no light-grained block is on the table contradicts the delivered head frames."
+          }
+        },
+        {
+          "sequence": 15,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [
+              "obs-15-image-0",
+              "obs-15-image-1",
+              "obs-15-image-2"
+            ],
+            "reason": "Descent and one explicit CLOSE have prior feedback (obs-5, obs-8) and the left gripper visibly holds a wooden cube aloft, but obs-15-image-0 still shows a pale cube on the table, texture association to instance-1 is unresolved, and no current same-snapshot TCP/measurement confirms the ~6cm lift with unchanged XY/orientation."
+          }
+        },
+        {
+          "sequence": 18,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [],
+            "reason": "Completion review unavailable."
+          }
+        },
+        {
+          "sequence": 22,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [],
+            "reason": "Completion review unavailable."
+          }
+        },
+        {
+          "sequence": 26,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [],
+            "reason": "Completion review unavailable."
+          }
+        },
+        {
+          "sequence": 27,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [],
+            "reason": "Completion review unavailable."
+          }
+        },
+        {
+          "sequence": 28,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [],
+            "reason": "Completion review unavailable."
+          }
+        },
+        {
+          "sequence": 29,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [],
+            "reason": "Completion review unavailable."
+          }
+        },
+        {
+          "sequence": 31,
+          "approved": false,
+          "completion": {
+            "status": "unknown",
+            "evidence": [],
+            "reason": "Completion review unavailable."
+          }
+        }
+      ],
+      "audit_image_delivery": [
+        {
+          "request": 16,
+          "sequence": 14,
+          "motion_epoch": 4,
+          "attached_images": [
+            {
+              "id": "obs-14-image-0",
+              "camera": "cam_head",
+              "motion_epoch": 4,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-14-image-1",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 4,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-14-image-2",
+              "camera": "cam_head",
+              "motion_epoch": 4,
+              "current_eligible": true,
+              "from_pending": true
+            },
+            {
+              "id": "obs-14-image-3",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 4,
+              "current_eligible": true,
+              "from_pending": true
+            }
+          ],
+          "missing_reference_ids": [
+            "obs-0-image-1",
+            "obs-0-image-0"
+          ]
+        },
+        {
+          "request": 18,
+          "sequence": 15,
+          "motion_epoch": 5,
+          "attached_images": [
+            {
+              "id": "obs-15-image-0",
+              "camera": "cam_head",
+              "motion_epoch": 5,
+              "current_eligible": true,
+              "from_pending": true
+            },
+            {
+              "id": "obs-15-image-1",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 5,
+              "current_eligible": true,
+              "from_pending": true
+            },
+            {
+              "id": "obs-15-image-2",
+              "camera": "cam_right_wrist",
+              "motion_epoch": 5,
+              "current_eligible": true,
+              "from_pending": true
+            }
+          ],
+          "missing_reference_ids": [
+            "obs-0-image-1",
+            "obs-0-image-0",
+            "obs-14",
+            "obs-14-image-1",
+            "obs-14-image-3",
+            "obs-14-image-2"
+          ]
+        }
+      ],
+      "camera_retention": {
+        "enabled": true,
+        "pos_path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r5/outputs/retain-retry-seed-0/frozen/simple/source/src/pyrualean/pos_harness.py",
+        "pos_sha256": "9f9127b249464608015252c1f0d736558a1fe69d74233dfe1eb4cf562f1e9cc3",
+        "helper_path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r5/outputs/retain-retry-seed-0/frozen/simple/source/src/pyrualean/camera_evidence.py",
+        "helper_sha256": "bf132fcc5885513365fd4c9e66ba339506cb4039c39ba950ab9efcdeb150c8a9"
+      },
+      "explicit_lifts": [
+        {
+          "truth": "carried",
+          "evaluator_instance": "block_2",
+          "target_lift_mm": 62.53,
+          "target_displacement_mm": 62.53,
+          "tcp_lift_mm": 62.46,
+          "translation_drift_mm": 0.85,
+          "rigid_drift_mm": 0.85,
+          "arm": "left",
+          "before_native_step": 37,
+          "after_native_step": 46,
+          "gripper_holding": true
+        }
+      ],
+      "selected_motion": [
+        {
+          "tracker": "cotracker3",
+          "status": "confirmed",
+          "camera": "cam_left_wrist",
+          "seed_points": 60,
+          "surviving_points": 60,
+          "tracking_seconds": 0.7338936720043421,
+          "checkpoints": [
+            {
+              "frame": 7,
+              "points": 60,
+              "lift_mm": 30.093925302557835,
+              "carry_px": 0.9770519807542917,
+              "rest_px": 100.75545500859403,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 8,
+              "points": 60,
+              "lift_mm": 46.274578521340985,
+              "carry_px": 1.0340336814390116,
+              "rest_px": 133.79877458022293,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 9,
+              "points": 60,
+              "lift_mm": 62.49999494691594,
+              "carry_px": 0.9606366719442225,
+              "rest_px": 158.9553912853607,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            }
+          ],
+          "view_selection": {
+            "selected_camera": "cam_left_wrist",
+            "candidates": [
+              {
+                "camera": "cam_head",
+                "association": "out_of_view",
+                "overlap": 0.0,
+                "candidates": 9,
+                "reason": "current_target_not_uniquely_associated"
+              },
+              {
+                "camera": "cam_left_wrist",
+                "association": "matched",
+                "overlap": 0.5256300539672005,
+                "candidates": 1,
+                "mask_pixels": 33568,
+                "interior_pixels": 32016,
+                "seed_points": 60,
+                "reason": "current_visible_target_seeded"
+              },
+              {
+                "camera": "cam_right_wrist",
+                "association": "out_of_view",
+                "overlap": 0.0,
+                "candidates": 0,
+                "reason": "current_target_not_uniquely_associated"
+              }
+            ],
+            "criterion": "maximum uniquely-associated preclose seed count"
+          },
+          "reason": null,
+          "preclose_seeding": {
+            "association": "matched",
+            "overlap": 1.0,
+            "candidates": 1,
+            "mask_pixels": 33568,
+            "interior_pixels": 32016,
+            "seed_points": 60,
+            "reason": "current_visible_target_seeded"
+          },
+          "seed_overlap": 0.5256300539672005,
+          "overall_perception_status": "confirmed"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Model-led grasp-only probes, not full stacking or insertion benchmark success.",
+    "One layout per task and one planner seed; no population success-rate claim.",
+    "Different policies may execute different actions; reset-run outcome differences do not isolate tracker accuracy.",
+    "Hidden simulator labels are evaluator-only; reports are generated after policy exit.",
+    "Tracker wiring validation does not imply that the policy reached a lift or invoked tracking."
+  ]
+}

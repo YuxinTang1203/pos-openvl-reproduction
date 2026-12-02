@@ -39,6 +39,46 @@
           }
         }
       ],
+      "audit_image_delivery": [
+        {
+          "request": 11,
+          "sequence": 9,
+          "motion_epoch": 3,
+          "attached_images": [
+            {
+              "id": "obs-9-image-0",
+              "camera": "cam_head",
+              "motion_epoch": 3,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-9-image-1",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 3,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-9-image-2",
+              "camera": "cam_head",
+              "motion_epoch": 3,
+              "current_eligible": true,
+              "from_pending": true
+            },
+            {
+              "id": "obs-9-image-3",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 3,
+              "current_eligible": true,
+              "from_pending": true
+            }
+          ],
+          "missing_reference_ids": [
+            "obs-0-image-1"
+          ]
+        }
+      ],
       "camera_retention": null,
       "explicit_lifts": [
         {
@@ -155,6 +195,44 @@
             "evidence": [],
             "reason": "Completion review unavailable."
           }
+        }
+      ],
+      "audit_image_delivery": [
+        {
+          "request": 6,
+          "sequence": 4,
+          "motion_epoch": 3,
+          "attached_images": [
+            {
+              "id": "obs-4-image-0",
+              "camera": "cam_head",
+              "motion_epoch": 3,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-4-image-1",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 3,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-4-image-2",
+              "camera": "cam_head",
+              "motion_epoch": 3,
+              "current_eligible": true,
+              "from_pending": true
+            },
+            {
+              "id": "obs-4-image-3",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 3,
+              "current_eligible": true,
+              "from_pending": true
+            }
+          ],
+          "missing_reference_ids": []
         }
       ],
       "camera_retention": null,

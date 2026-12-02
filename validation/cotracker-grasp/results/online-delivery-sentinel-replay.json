@@ -1,0 +1,27 @@
+{
+  "scope": "Exact archived request image-selection replay; no model call or physical-truth inference.",
+  "request": 17,
+  "role": "pos_sentinel",
+  "motion_epoch": 4,
+  "max_images": 4,
+  "archive_sha256": "294feed0717c195ff2224a5e26403c3f51544c0e32f5228c21454873859a97b7",
+  "original_attached": [
+    "obs-11-image-0"
+  ],
+  "retained_attached": [
+    {
+      "id": "obs-10-image-3",
+      "camera": "cam_left_wrist",
+      "motion_epoch": 4,
+      "current_eligible": true,
+      "sha256": "a0775c42282f3adf255328ed5160ab2dd031650858f9d99b54bf00ccd4441eb8"
+    },
+    {
+      "id": "obs-11-image-0",
+      "camera": "cam_head",
+      "motion_epoch": 4,
+      "current_eligible": true,
+      "sha256": "77e442936b5df0c4e45eddd171d93f91e8ee0c4dcbfe709f8e63d537aa29429f"
+    }
+  ]
+}

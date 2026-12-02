@@ -1,0 +1,5 @@
+{
+  "reference": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r3",
+  "scope": "CoTracker3 fixed, current per-camera evidence retention off/on, common public pregrasp setup and 600s budget. No automatic success or review bypass.",
+  "helper_sha256": "bf132fcc5885513365fd4c9e66ba339506cb4039c39ba950ab9efcdeb150c8a9"
+}

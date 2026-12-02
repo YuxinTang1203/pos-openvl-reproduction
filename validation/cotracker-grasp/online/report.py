@@ -8,6 +8,31 @@ def records(path):
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
+def audit_delivery(episode):
+    rows = []
+    for call in records(episode / 'harness_model_calls.jsonl'):
+        if call.get('role') != 'pos_sentinel':
+            continue
+        content = call['messages'][-1]['content']
+        text = content if isinstance(content, str) else next(
+            item['text'] for item in content if item.get('type') == 'text')
+        payload = json.JSONDecoder().raw_decode(text)[0]
+        available = {e['id']: e for e in payload['available_evidence']}
+        pending = {e['id'] for e in payload['new_evidence']}
+        delivery = payload['evidence_delivery']
+        images = []
+        for ref in delivery['attached_image_ids']:
+            item = available[ref]
+            images.append(dict(id=ref, camera=item.get('openvl_source', {}).get('camera'),
+                               motion_epoch=item.get('motion_epoch'),
+                               current_eligible=item.get('current_eligible'),
+                               from_pending=ref in pending))
+        rows.append(dict(request=call['request'], sequence=delivery['sequence'],
+                         motion_epoch=payload['motion_epoch'], attached_images=images,
+                         missing_reference_ids=delivery['not_provided_reference_ids']))
+    return rows
+
+
 def summarize(root):
     rows = []
     for path in sorted(root.glob('*-s*/*/scored.json')):
@@ -45,6 +70,7 @@ def summarize(root):
             finish_attempts=sum(e.get('type') == 'tool' and e.get('tool') == 'finish'
                                 for e in records(episode / 'openai_events.jsonl')),
             completion_reviews=reviews,
+            audit_image_delivery=audit_delivery(episode),
             camera_retention=json.loads(camera_proof.read_text()) if camera_proof.exists() else None,
             explicit_lifts=identity.get('explicit_lifts', []),
             selected_motion=motions,
