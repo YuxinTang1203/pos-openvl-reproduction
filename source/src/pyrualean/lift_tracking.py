@@ -126,7 +126,12 @@ def selected_motion(primitives, target, arm, observations, *, camera=None, motio
     view, masks, robot = sam3_grasp.observe(primitives, observations[0], camera, target.query)
     if robot is None:
         return report
-    masks = sam3_grasp.clean_masks(masks, robot)
+    if backend == "cotracker3" or os.environ.get("PYRUA_PRECLOSE_SEEDING") == "1":
+        # Keep the visible part; overlap with a conservative robot capsule must
+        # not erase the whole independently segmented target.
+        masks = [np.asarray(mask, dtype=bool) & ~robot for mask in masks]
+    else:
+        masks = sam3_grasp.clean_masks(masks, robot)
     index, _, overlap = sam3_grasp.associate(sam3_grasp.expected_region(view, target.surface, robot), masks)
     report["seed_overlap"] = overlap
     if index is None or overlap < .40:
@@ -141,8 +146,15 @@ def selected_motion(primitives, target, arm, observations, *, camera=None, motio
     surface = np.column_stack((xy[valid_surface], np.full(valid_surface.sum(), target.top_z)))
     if len(surface) < 20:
         return report
-    interior = cv2.erode(seed_mask.astype(np.uint8), np.ones((5, 5), np.uint8))
-    seeds = cv2.goodFeaturesToTrack(images[0], 60, .008, 4, mask=interior)
+    if backend == "cotracker3" or os.environ.get("PYRUA_PRECLOSE_SEEDING") == "1":
+        from .preclose_tracking import seed_current_target
+        # seed_mask came from the fresh pre-close segmentation and the identity
+        # association above, including the independent-camera transfer guard.
+        seeds, report["preclose_seeding"] = seed_current_target(
+            rgb_frames[0], [seed_mask], seed_mask, robot)
+    else:
+        interior = cv2.erode(seed_mask.astype(np.uint8), np.ones((5, 5), np.uint8))
+        seeds = cv2.goodFeaturesToTrack(images[0], 60, .008, 4, mask=interior)
     if seeds is not None and len(seeds) >= 5:
         if backend == "cotracker3":
             from .cotracker_tracking import track_clip

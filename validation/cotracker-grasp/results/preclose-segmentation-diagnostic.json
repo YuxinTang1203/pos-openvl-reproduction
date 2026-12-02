@@ -1,0 +1,89 @@
+{
+  "device": "cpu",
+  "rows": [
+    {
+      "id": "normal",
+      "label": "carried",
+      "association": {
+        "association": "no_match",
+        "overlap": 0.0,
+        "candidates": 12,
+        "reason": "current_target_not_uniquely_associated",
+        "robot_source": "geometric_fallback",
+        "prior_pixels": 390,
+        "visible_prior_pixels": 56,
+        "geometric_visible_prior_pixels": 56,
+        "segmentation_seconds": 53.33723137155175,
+        "input_rgb_sha256": "74e8a850f77dc33b5ada8ae156867e766369c4d6436b324df29e16962fe7c5bf"
+      },
+      "frames": 13,
+      "seeds": 0,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "reason": "current_target_not_uniquely_associated"
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "reason": "current_target_not_uniquely_associated"
+        }
+      }
+    },
+    {
+      "id": "open_gripper_control",
+      "label": "stationary",
+      "association": {
+        "association": "no_match",
+        "overlap": 0.0,
+        "candidates": 24,
+        "reason": "current_target_not_uniquely_associated",
+        "robot_source": "geometric_fallback",
+        "prior_pixels": 390,
+        "visible_prior_pixels": 56,
+        "geometric_visible_prior_pixels": 56,
+        "segmentation_seconds": 53.56586047820747,
+        "input_rgb_sha256": "1a084333455198b513c987e4cc247e93f583086f21ccf515c27918d6aef33c36"
+      },
+      "frames": 10,
+      "seeds": 0,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "reason": "current_target_not_uniquely_associated"
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "reason": "current_target_not_uniquely_associated"
+        }
+      }
+    },
+    {
+      "id": "release_during_lift",
+      "label": "dropped",
+      "association": {
+        "association": "no_match",
+        "overlap": 0.0,
+        "candidates": 35,
+        "reason": "current_target_not_uniquely_associated",
+        "robot_source": "geometric_fallback",
+        "prior_pixels": 390,
+        "visible_prior_pixels": 57,
+        "geometric_visible_prior_pixels": 57,
+        "segmentation_seconds": 53.421511171385646,
+        "input_rgb_sha256": "901fd23e2ae186b279745d3beea1231a924d0f5121508072904d17583dbe7d18"
+      },
+      "frames": 18,
+      "seeds": 0,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "reason": "current_target_not_uniquely_associated"
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "reason": "current_target_not_uniquely_associated"
+        }
+      }
+    }
+  ]
+}

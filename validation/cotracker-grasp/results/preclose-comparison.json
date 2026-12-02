@@ -1,0 +1,95 @@
+{
+  "device": "cpu",
+  "rows": [
+    {
+      "id": "normal",
+      "label": "carried",
+      "frames": 13,
+      "gate": {
+        "association": "matched",
+        "overlap": 0.9285714285714286,
+        "candidates": 12,
+        "mask_pixels": 52,
+        "interior_pixels": 0,
+        "seed_points": 0,
+        "reason": "insufficient_visible_preclose_points",
+        "raw_candidate_pixels": 323,
+        "excluded_robot_pixels": 271
+      },
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "reason": "insufficient_visible_preclose_points",
+          "tracker_invoked": false
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "reason": "insufficient_visible_preclose_points",
+          "tracker_invoked": false
+        }
+      },
+      "segmentation_sha256": "d1c8663fde72366a3725fffcaa2e2707ee2ee6b02cd249bda5b050cb4150e320",
+      "current_rgb_sha256": "74e8a850f77dc33b5ada8ae156867e766369c4d6436b324df29e16962fe7c5bf"
+    },
+    {
+      "id": "open_gripper_control",
+      "label": "stationary",
+      "frames": 10,
+      "gate": {
+        "association": "matched",
+        "overlap": 0.9464285714285714,
+        "candidates": 24,
+        "mask_pixels": 53,
+        "interior_pixels": 0,
+        "seed_points": 0,
+        "reason": "insufficient_visible_preclose_points",
+        "raw_candidate_pixels": 327,
+        "excluded_robot_pixels": 274
+      },
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "reason": "insufficient_visible_preclose_points",
+          "tracker_invoked": false
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "reason": "insufficient_visible_preclose_points",
+          "tracker_invoked": false
+        }
+      },
+      "segmentation_sha256": "fcbd25dea38534d4fb578bc126c404c4533da57a54f2912bb99f204314fc874e",
+      "current_rgb_sha256": "1a084333455198b513c987e4cc247e93f583086f21ccf515c27918d6aef33c36"
+    },
+    {
+      "id": "release_during_lift",
+      "label": "dropped",
+      "frames": 18,
+      "gate": {
+        "association": "matched",
+        "overlap": 0.9298245614035088,
+        "candidates": 35,
+        "mask_pixels": 53,
+        "interior_pixels": 0,
+        "seed_points": 0,
+        "reason": "insufficient_visible_preclose_points",
+        "raw_candidate_pixels": 322,
+        "excluded_robot_pixels": 269
+      },
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "reason": "insufficient_visible_preclose_points",
+          "tracker_invoked": false
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "reason": "insufficient_visible_preclose_points",
+          "tracker_invoked": false
+        }
+      },
+      "segmentation_sha256": "04e7be1a887f12cf3c2e98cbd8af634bb091f59525cceadbad759f471fd97e5d",
+      "current_rgb_sha256": "901fd23e2ae186b279745d3beea1231a924d0f5121508072904d17583dbe7d18"
+    }
+  ]
+}
