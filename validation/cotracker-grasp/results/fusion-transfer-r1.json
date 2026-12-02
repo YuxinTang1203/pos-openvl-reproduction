@@ -1,0 +1,879 @@
+{
+  "protocol": {
+    "tasks": {
+      "stack_blocks": 0,
+      "insert_tubes": 54
+    },
+    "modes": [
+      "fusion",
+      "tracker",
+      "tracker_dino"
+    ],
+    "eval_seed": 0,
+    "budget_s": 5400,
+    "max_turns": 100,
+    "model": "qwen3.8-flash",
+    "reasoning_effort": "high",
+    "archived_source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/openvl-outcome-multitask-20261119/source",
+    "archived_deploy_sha256": "15ab496e6e49c436d728b32d6f0c18c81ca399f300aea1df01ff62c444bcbf67",
+    "archived_source_file_count": 258,
+    "source_integrity": true,
+    "overlay_modified_originals": [
+      "src/pyrualean/ablation_v17.py"
+    ]
+  },
+  "overlay_sha256": {
+    "ablation_v17.py": "e0bb4ca0566307798e8c6d057f830f718438f2b1aa9339cfcb904ecfd1db358b",
+    "cotracker_tracking.py": "ce6e11608fcf3f72cd3497b2a6b414c6b6385ab749eb8a58e23c3a9852f68e80",
+    "fusion_motion.py": "6a1de81b5361f660f20176820e7155f56471efb8e2692535e5021bb3c496dcb9",
+    "fusion_tracking_observer.py": "544a2e9763096c48205c76e29ba237ae3af6d6c755fd7a1d280a912de8379e82",
+    "fusion_dino_reseed.py": "ccf718130d4452c0eb00d2c0cddae76b06f9bc122bc3b012c003757e765616bf"
+  },
+  "runs": [
+    {
+      "task": "insert_tubes",
+      "layout": 54,
+      "mode": "fusion",
+      "gpu_uuid": "GPU-fd77b082-814d-4fd4-41b5-7cdaf53a6b11",
+      "process_returncode": 0,
+      "valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/fusion-transfer-r1/runs/insert_tubes-l54/fusion/bench/eval_result/RoboDojo/insert_tubes/PyRUA_Paired/arx_x5/0_ckpt_name=no-checkpoint,action_type=joint/fusion-track-insert_tubes-l54-fusion/_result.json",
+      "status": "completed",
+      "policy_wall_s": 3302.494413657114,
+      "native_steps": 499,
+      "model_tool_feedback_with_tracking": 0,
+      "tracking_events": [],
+      "official_sha256": "a6c75fde1631482daa50208b9e076dd73324d3a9d235a846473808af21bf0951",
+      "official_detail": {
+        "layout_id": 54,
+        "success": false,
+        "score": 0.0
+      },
+      "model_finish": null,
+      "original_instruction": "Insert the three tubes into the rack one by one.",
+      "native_close_aperture_reports": {
+        "True": 3,
+        "False": 4
+      },
+      "tool_turns": 45
+    },
+    {
+      "task": "insert_tubes",
+      "layout": 54,
+      "mode": "tracker",
+      "gpu_uuid": "GPU-8243dcba-720a-499e-5ddf-a53cbb512d70",
+      "process_returncode": 0,
+      "valid": true,
+      "official_success": false,
+      "official_score": 0.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/fusion-transfer-r1/runs/insert_tubes-l54/tracker/bench/eval_result/RoboDojo/insert_tubes/PyRUA_Paired/arx_x5/0_ckpt_name=no-checkpoint,action_type=joint/fusion-track-insert_tubes-l54-tracker/_result.json",
+      "status": "completed",
+      "policy_wall_s": 2897.8099409695715,
+      "native_steps": 484,
+      "model_tool_feedback_with_tracking": 3,
+      "tracking_events": [
+        {
+          "event": "enabled",
+          "backbone": "CoTracker3",
+          "dinov2": false
+        },
+        {
+          "event": "bound_close",
+          "arm": "left",
+          "source_frame": 54,
+          "settled_frame": 65,
+          "native_holding": true
+        },
+        {
+          "event": "lift_verification",
+          "arm": "left",
+          "camera": "cam_left_wrist",
+          "localized_xyz_m": [
+            -0.2973,
+            -0.1383,
+            0.7771
+          ],
+          "source_query": "white test tube with orange cap",
+          "source_frame": 54,
+          "closure_frame": 65,
+          "delivery_frame": 75,
+          "status": "confirmed",
+          "seed_points": 60,
+          "surviving_points": 60,
+          "checkpoints": [
+            {
+              "frame": 7,
+              "points": 60,
+              "lift_mm": 33.915007530574414,
+              "carry_px": 1.758521358375991,
+              "rest_px": 65.72317495774155,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 8,
+              "points": 60,
+              "lift_mm": 52.11309068624037,
+              "carry_px": 1.6356665419758234,
+              "rest_px": 85.47294617378151,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            }
+          ],
+          "tracking_seconds": 13.901059979572892,
+          "seed_frame": 60,
+          "seed_camera": "cam_left_wrist",
+          "seed_source": "current_sam3_association",
+          "measured_frame": 68
+        },
+        {
+          "event": "delivered",
+          "frame": 75,
+          "reports": 1
+        },
+        {
+          "event": "no_bound_mask_at_close",
+          "frame": 139,
+          "arm": "right"
+        },
+        {
+          "event": "no_bound_mask_at_close",
+          "frame": 223,
+          "arm": "right"
+        },
+        {
+          "event": "bound_close",
+          "arm": "left",
+          "source_frame": 301,
+          "settled_frame": 333,
+          "native_holding": true
+        },
+        {
+          "event": "lift_verification",
+          "arm": "left",
+          "camera": "cam_head",
+          "localized_xyz_m": [
+            -0.2039,
+            -0.0067,
+            0.7811
+          ],
+          "source_query": null,
+          "source_frame": 301,
+          "closure_frame": 333,
+          "delivery_frame": 341,
+          "status": "unknown",
+          "seed_points": 6,
+          "surviving_points": 4,
+          "checkpoints": [],
+          "tracking_seconds": 41.20124661177397,
+          "seed_frame": 301,
+          "seed_camera": "cam_head",
+          "seed_source": "original_sam3_mask",
+          "measured_frame": 336
+        },
+        {
+          "event": "delivered",
+          "frame": 341,
+          "reports": 1
+        },
+        {
+          "event": "no_bound_mask_at_close",
+          "frame": 345,
+          "arm": "left"
+        },
+        {
+          "event": "no_bound_mask_at_close",
+          "frame": 378,
+          "arm": "left"
+        },
+        {
+          "event": "bound_close",
+          "arm": "left",
+          "source_frame": 378,
+          "settled_frame": 429,
+          "native_holding": true
+        },
+        {
+          "event": "lift_verification",
+          "arm": "left",
+          "camera": "cam_head",
+          "localized_xyz_m": [
+            -0.1996,
+            0.0267,
+            0.7911
+          ],
+          "source_query": null,
+          "source_frame": 378,
+          "closure_frame": 429,
+          "delivery_frame": 437,
+          "status": "unknown",
+          "reason": "insufficient_seed_points",
+          "seed_source": "original_sam3_mask",
+          "measured_frame": 432
+        },
+        {
+          "event": "delivered",
+          "frame": 456,
+          "reports": 1
+        }
+      ],
+      "official_sha256": "a6c75fde1631482daa50208b9e076dd73324d3a9d235a846473808af21bf0951",
+      "official_detail": {
+        "layout_id": 54,
+        "success": false,
+        "score": 0.0
+      },
+      "model_finish": {
+        "status": "failure",
+        "summary": "Inserted two of the three tubes upright into rack holes (left arm seated one at (-0.035,0.023), right arm one at (0.035,0.011), each grasped lying, lifted, and released at seating depth z≈0.868). The third tube ended leaning across the rack top rather than standing in a hole, and with the native-action budget nearly exhausted (step 484/500) a further re-grasp/insert cycle was not feasible, so both arms were left homed with open grippers. The task's required outcome (all three tubes inserted one by one) is therefore not fully met."
+      },
+      "original_instruction": "Insert the three tubes into the rack one by one.",
+      "native_close_aperture_reports": {
+        "True": 5,
+        "False": 2
+      },
+      "tool_turns": 42
+    },
+    {
+      "task": "insert_tubes",
+      "layout": 54,
+      "mode": "tracker_dino",
+      "gpu_uuid": "GPU-02cec457-47cc-7d3c-b353-7b9e118ca7f8",
+      "process_returncode": 0,
+      "valid": true,
+      "official_success": false,
+      "official_score": 0.4,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/fusion-transfer-r1/runs/insert_tubes-l54/tracker_dino/bench/eval_result/RoboDojo/insert_tubes/PyRUA_Paired/arx_x5/0_ckpt_name=no-checkpoint,action_type=joint/fusion-track-insert_tubes-l54-tracker_dino/_result.json",
+      "status": "completed",
+      "policy_wall_s": 2279.5569999162108,
+      "native_steps": 489,
+      "model_tool_feedback_with_tracking": 1,
+      "tracking_events": [
+        {
+          "event": "enabled",
+          "backbone": "CoTracker3",
+          "dinov2": true
+        },
+        {
+          "event": "bound_close",
+          "arm": "left",
+          "source_frame": 0,
+          "settled_frame": 26,
+          "native_holding": true
+        },
+        {
+          "event": "lift_verification",
+          "arm": "left",
+          "camera": "cam_head",
+          "localized_xyz_m": [
+            -0.2958,
+            -0.1373,
+            0.7751
+          ],
+          "source_query": null,
+          "source_frame": 0,
+          "closure_frame": 26,
+          "delivery_frame": 33,
+          "status": "unknown",
+          "reason": "insufficient_seed_points",
+          "seed_source": "original_sam3_mask",
+          "dinov2": [
+            {
+              "reason": "insufficient_source_mask_interior",
+              "camera": "cam_left_wrist"
+            },
+            {
+              "reason": "insufficient_source_mask_interior",
+              "camera": "cam_head"
+            }
+          ],
+          "measured_frame": 28
+        },
+        {
+          "event": "delivered",
+          "frame": 33,
+          "reports": 1
+        },
+        {
+          "event": "no_bound_mask_at_close",
+          "frame": 149,
+          "arm": "right"
+        },
+        {
+          "event": "no_bound_mask_at_close",
+          "frame": 270,
+          "arm": "right"
+        },
+        {
+          "event": "no_bound_mask_at_close",
+          "frame": 395,
+          "arm": "right"
+        },
+        {
+          "event": "no_bound_mask_at_close",
+          "frame": 409,
+          "arm": "right"
+        }
+      ],
+      "official_sha256": "9925e724d2931a9653578c30ed39e2764c2a86aac1390b5bb44ef017962834e2",
+      "official_detail": {
+        "layout_id": 54,
+        "success": false,
+        "score": 0.4
+      },
+      "model_finish": {
+        "status": "failure",
+        "summary": "Inserted two of the three tubes upright into rack holes one by one (left arm: tube 1, right arm: tube 2, both verified standing in the rack). The third tube could not be seated: its insertion descents were blocked near the rack (arm stopped short at z 0.856–0.908), and after re-grasping it it was released resting tilted on the rack top, so the required three insertions were not achieved before the step budget was exhausted; both arms were returned home with grippers open."
+      },
+      "original_instruction": "Insert the three tubes into the rack one by one.",
+      "native_close_aperture_reports": {
+        "True": 4,
+        "False": 1
+      },
+      "tool_turns": 43
+    },
+    {
+      "task": "stack_blocks",
+      "layout": 0,
+      "mode": "fusion",
+      "gpu_uuid": "GPU-02cec457-47cc-7d3c-b353-7b9e118ca7f8",
+      "process_returncode": 0,
+      "valid": true,
+      "official_success": true,
+      "official_score": 1.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/fusion-transfer-r1/runs/stack_blocks-l0/fusion/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Paired/arx_x5/0_ckpt_name=no-checkpoint,action_type=joint/fusion-track-stack_blocks-l0-fusion/_result.json",
+      "status": "completed",
+      "policy_wall_s": 714.8262638635933,
+      "native_steps": 173,
+      "tracking_events": [],
+      "official_sha256": "117b7aac5c033705b64fc53e97b00912e1fec4f50cff9869aee75b750b3529a6",
+      "official_detail": {
+        "layout_id": 0,
+        "success": true,
+        "score": 1.0
+      },
+      "model_finish": null,
+      "original_instruction": "Stack the three blocks with different textures.",
+      "native_close_aperture_reports": {
+        "True": 2
+      },
+      "tool_turns": 15,
+      "model_tool_feedback_with_tracking": 0
+    },
+    {
+      "task": "stack_blocks",
+      "layout": 0,
+      "mode": "tracker",
+      "gpu_uuid": "GPU-a9a67648-1f93-ff7b-cee8-63daad9f5c0f",
+      "process_returncode": 0,
+      "valid": true,
+      "official_success": true,
+      "official_score": 1.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/fusion-transfer-r1/runs/stack_blocks-l0/tracker/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Paired/arx_x5/0_ckpt_name=no-checkpoint,action_type=joint/fusion-track-stack_blocks-l0-tracker/_result.json",
+      "status": "completed",
+      "policy_wall_s": 805.7145292442292,
+      "native_steps": 176,
+      "model_tool_feedback_with_tracking": 2,
+      "tracking_events": [
+        {
+          "event": "enabled",
+          "backbone": "CoTracker3",
+          "dinov2": false
+        },
+        {
+          "event": "bound_close",
+          "arm": "right",
+          "source_frame": 25,
+          "settled_frame": 49,
+          "native_holding": true
+        },
+        {
+          "event": "lift_verification",
+          "arm": "right",
+          "camera": "cam_head",
+          "localized_xyz_m": [
+            0.3218,
+            -0.0544,
+            0.7821
+          ],
+          "source_query": "the light wood-grain cube block",
+          "source_frame": 25,
+          "closure_frame": 49,
+          "delivery_frame": 73,
+          "status": "confirmed",
+          "seed_points": 60,
+          "surviving_points": 60,
+          "checkpoints": [
+            {
+              "frame": 13,
+              "points": 60,
+              "lift_mm": 33.88959046094564,
+              "carry_px": 1.215227585470818,
+              "rest_px": 166.8640817601656,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 14,
+              "points": 60,
+              "lift_mm": 38.23771019130895,
+              "carry_px": 1.3017823241867543,
+              "rest_px": 173.63525572707226,
+              "carry_fraction": 0.9833333333333333,
+              "rest_fraction": 0.0
+            }
+          ],
+          "tracking_seconds": 13.505063420161605,
+          "seed_frame": 44,
+          "seed_camera": "cam_right_wrist",
+          "seed_source": "current_sam3_association",
+          "measured_frame": 58
+        },
+        {
+          "event": "delivered",
+          "frame": 73,
+          "reports": 1
+        },
+        {
+          "event": "bound_close",
+          "arm": "right",
+          "source_frame": 126,
+          "settled_frame": 138,
+          "native_holding": true
+        },
+        {
+          "event": "lift_verification",
+          "arm": "right",
+          "camera": "cam_head",
+          "localized_xyz_m": [
+            0.3774,
+            -0.1684,
+            0.7821
+          ],
+          "source_query": "the white cube block",
+          "source_frame": 126,
+          "closure_frame": 138,
+          "delivery_frame": 145,
+          "status": "confirmed",
+          "seed_points": 60,
+          "surviving_points": 60,
+          "checkpoints": [
+            {
+              "frame": 7,
+              "points": 60,
+              "lift_mm": 34.80925946580105,
+              "carry_px": 1.9852730700963437,
+              "rest_px": 94.10349466292803,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 8,
+              "points": 60,
+              "lift_mm": 53.48915119343056,
+              "carry_px": 1.8735393145074701,
+              "rest_px": 121.69290174896517,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            }
+          ],
+          "tracking_seconds": 13.544388834387064,
+          "seed_frame": 133,
+          "seed_camera": "cam_right_wrist",
+          "seed_source": "current_sam3_association",
+          "measured_frame": 141
+        },
+        {
+          "event": "delivered",
+          "frame": 145,
+          "reports": 1
+        }
+      ],
+      "official_sha256": "117b7aac5c033705b64fc53e97b00912e1fec4f50cff9869aee75b750b3529a6",
+      "official_detail": {
+        "layout_id": 0,
+        "success": true,
+        "score": 1.0
+      },
+      "model_finish": null,
+      "original_instruction": "Stack the three blocks with different textures.",
+      "native_close_aperture_reports": {
+        "True": 2
+      },
+      "tool_turns": 14
+    },
+    {
+      "task": "stack_blocks",
+      "layout": 0,
+      "mode": "tracker_dino",
+      "gpu_uuid": "GPU-a9a67648-1f93-ff7b-cee8-63daad9f5c0f",
+      "process_returncode": 0,
+      "valid": true,
+      "official_success": true,
+      "official_score": 1.0,
+      "official_result": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/fusion-transfer-r1/runs/stack_blocks-l0/tracker_dino/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Paired/arx_x5/0_ckpt_name=no-checkpoint,action_type=joint/fusion-track-stack_blocks-l0-tracker_dino/_result.json",
+      "status": "completed",
+      "policy_wall_s": 953.2553411927074,
+      "native_steps": 169,
+      "model_tool_feedback_with_tracking": 3,
+      "tracking_events": [
+        {
+          "event": "enabled",
+          "backbone": "CoTracker3",
+          "dinov2": true
+        },
+        {
+          "event": "bound_close",
+          "arm": "right",
+          "source_frame": 13,
+          "settled_frame": 31,
+          "native_holding": true
+        },
+        {
+          "event": "lift_verification",
+          "arm": "right",
+          "camera": "cam_head",
+          "localized_xyz_m": [
+            0.2436,
+            -0.2273,
+            0.7811
+          ],
+          "source_query": "the purple block",
+          "source_frame": 13,
+          "closure_frame": 31,
+          "delivery_frame": 37,
+          "status": "unknown",
+          "reason": "insufficient_seed_points",
+          "seed_source": "original_sam3_mask",
+          "dinov2": [
+            {
+              "reason": "insufficient_unique_dinov2_matches",
+              "matches": 0,
+              "camera": "cam_right_wrist"
+            },
+            {
+              "reason": "insufficient_unique_dinov2_matches",
+              "matches": 0,
+              "camera": "cam_head"
+            }
+          ],
+          "measured_frame": 33
+        },
+        {
+          "event": "delivered",
+          "frame": 61,
+          "reports": 1
+        },
+        {
+          "event": "bound_close",
+          "arm": "right",
+          "source_frame": 65,
+          "settled_frame": 75,
+          "native_holding": true
+        },
+        {
+          "event": "lift_verification",
+          "arm": "right",
+          "camera": "cam_right_wrist",
+          "localized_xyz_m": [
+            0.3297,
+            -0.0324,
+            0.7821
+          ],
+          "source_query": "the tan block",
+          "source_frame": 65,
+          "closure_frame": 75,
+          "delivery_frame": 81,
+          "status": "confirmed",
+          "seed_points": 60,
+          "surviving_points": 59,
+          "checkpoints": [
+            {
+              "frame": 7,
+              "points": 59,
+              "lift_mm": 34.1841125232869,
+              "carry_px": 2.7096191252778823,
+              "rest_px": 99.08838962152826,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 8,
+              "points": 59,
+              "lift_mm": 52.844500145732496,
+              "carry_px": 2.654749451753517,
+              "rest_px": 130.78701877965014,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            }
+          ],
+          "tracking_seconds": 13.411068426445127,
+          "seed_frame": 70,
+          "seed_camera": "cam_right_wrist",
+          "seed_source": "current_sam3_association",
+          "measured_frame": 78
+        },
+        {
+          "event": "delivered",
+          "frame": 81,
+          "reports": 1
+        },
+        {
+          "event": "bound_close",
+          "arm": "right",
+          "source_frame": 126,
+          "settled_frame": 137,
+          "native_holding": true
+        },
+        {
+          "event": "lift_verification",
+          "arm": "right",
+          "camera": "cam_right_wrist",
+          "localized_xyz_m": [
+            0.378,
+            -0.1697,
+            0.7821
+          ],
+          "source_query": "the white block",
+          "source_frame": 126,
+          "closure_frame": 137,
+          "delivery_frame": 143,
+          "status": "confirmed",
+          "seed_points": 60,
+          "surviving_points": 60,
+          "checkpoints": [
+            {
+              "frame": 6,
+              "points": 60,
+              "lift_mm": 17.019457850530717,
+              "carry_px": 3.7919275726594455,
+              "rest_px": 53.28738657799347,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 7,
+              "points": 60,
+              "lift_mm": 35.76251272341891,
+              "carry_px": 3.865398314544356,
+              "rest_px": 94.42882910292984,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            }
+          ],
+          "tracking_seconds": 13.328137617558241,
+          "seed_frame": 132,
+          "seed_camera": "cam_right_wrist",
+          "seed_source": "current_sam3_association",
+          "measured_frame": 139
+        },
+        {
+          "event": "delivered",
+          "frame": 143,
+          "reports": 1
+        }
+      ],
+      "official_sha256": "117b7aac5c033705b64fc53e97b00912e1fec4f50cff9869aee75b750b3529a6",
+      "official_detail": {
+        "layout_id": 0,
+        "success": true,
+        "score": 1.0
+      },
+      "model_finish": null,
+      "original_instruction": "Stack the three blocks with different textures.",
+      "native_close_aperture_reports": {
+        "True": 3
+      },
+      "tool_turns": 15
+    }
+  ],
+  "offline_cross_view": {
+    "rows": [
+      {
+        "condition": "normal",
+        "motion": {
+          "status": "unknown",
+          "seed_points": 11,
+          "surviving_points": 0,
+          "checkpoints": [],
+          "tracking_seconds": 37.2037327606231,
+          "seed_frame": 0,
+          "seed_camera": "cam_head",
+          "seed_source": "original_sam3_mask",
+          "dinov2": [
+            {
+              "reason": "insufficient_unique_dinov2_matches",
+              "matches": 0,
+              "camera": "cam_left_wrist"
+            },
+            {
+              "reason": "insufficient_unique_dinov2_matches",
+              "matches": 1,
+              "camera": "cam_head"
+            }
+          ],
+          "measured_frame": 36
+        },
+        "dino_probe": {
+          "reason": "insufficient_unique_dinov2_matches",
+          "matches": 1
+        },
+        "dino_points": 0,
+        "dino_seconds": 2.5104629807174206,
+        "wall_s": 50.28108201175928
+      },
+      {
+        "condition": "open_gripper_control",
+        "motion": {
+          "status": "unknown",
+          "seed_points": 13,
+          "surviving_points": 1,
+          "checkpoints": [],
+          "tracking_seconds": 33.922742342576385,
+          "seed_frame": 0,
+          "seed_camera": "cam_head",
+          "seed_source": "original_sam3_mask",
+          "dinov2": [
+            {
+              "reason": "insufficient_unique_dinov2_matches",
+              "matches": 0,
+              "camera": "cam_left_wrist"
+            },
+            {
+              "reason": "insufficient_unique_dinov2_matches",
+              "matches": 3,
+              "camera": "cam_head"
+            }
+          ],
+          "measured_frame": 33
+        },
+        "dino_probe": {
+          "reason": "insufficient_unique_dinov2_matches",
+          "matches": 3
+        },
+        "dino_points": 0,
+        "dino_seconds": 2.4434555135667324,
+        "wall_s": 41.865869311615825
+      },
+      {
+        "condition": "release_during_lift",
+        "motion": {
+          "status": "unknown",
+          "seed_points": 11,
+          "surviving_points": 4,
+          "checkpoints": [],
+          "tracking_seconds": 41.54670052975416,
+          "seed_frame": 0,
+          "seed_camera": "cam_head",
+          "seed_source": "original_sam3_mask",
+          "dinov2": [
+            {
+              "reason": "insufficient_unique_dinov2_matches",
+              "matches": 0,
+              "camera": "cam_left_wrist"
+            },
+            {
+              "reason": "insufficient_unique_dinov2_matches",
+              "matches": 1,
+              "camera": "cam_head"
+            }
+          ],
+          "measured_frame": 41
+        },
+        "dino_probe": {
+          "reason": "insufficient_unique_dinov2_matches",
+          "matches": 1
+        },
+        "dino_points": 0,
+        "dino_seconds": 2.420611295849085,
+        "wall_s": 49.40085174329579
+      }
+    ],
+    "labels": {
+      "samples": [
+        {
+          "id": "normal",
+          "packet": "normal/clip.npz",
+          "packet_sha256": "c6d1abc9bbf62e915ad3885934311e560076a68e172a8e43cc3ba772762ccda9",
+          "condition": "normal",
+          "label": "carried",
+          "carried": [
+            "block_2"
+          ],
+          "details": {
+            "block_0": {
+              "rise_m": 0.0,
+              "peak_rise_m": 0.0,
+              "rigid_drift_m": 0.06964658545580221
+            },
+            "block_1": {
+              "rise_m": 0.0,
+              "peak_rise_m": 0.0,
+              "rigid_drift_m": 0.06976925707773772
+            },
+            "block_2": {
+              "rise_m": 0.06984895467758179,
+              "peak_rise_m": 0.06994098424911499,
+              "rigid_drift_m": 0.00014574097871386445
+            }
+          },
+          "tcp_lift_m": 0.06972890516407382
+        },
+        {
+          "id": "open_gripper_control",
+          "packet": "open_gripper_control/clip.npz",
+          "packet_sha256": "086499d1a48079d2ae89485bb320101c704de574c306f4116aa5bc35d87a0197",
+          "condition": "open_gripper_control",
+          "label": "stationary",
+          "carried": [],
+          "details": {
+            "block_0": {
+              "rise_m": 0.0,
+              "peak_rise_m": 0.0,
+              "rigid_drift_m": 0.06983604761202875
+            },
+            "block_1": {
+              "rise_m": 0.0,
+              "peak_rise_m": 0.0,
+              "rigid_drift_m": 0.0699101627478154
+            },
+            "block_2": {
+              "rise_m": 0.0,
+              "peak_rise_m": 0.0,
+              "rigid_drift_m": 0.06989251480241473
+            }
+          },
+          "tcp_lift_m": 0.06989209764878512
+        },
+        {
+          "id": "release_during_lift",
+          "packet": "release_during_lift/clip.npz",
+          "packet_sha256": "8d5a9f120a03886fae92718c54f8fb84f7859aa659e2715afccf686a90bc2640",
+          "condition": "release_during_lift",
+          "label": "dropped",
+          "carried": [],
+          "details": {
+            "block_0": {
+              "rise_m": 0.0,
+              "peak_rise_m": 0.0,
+              "rigid_drift_m": 0.06986773720215768
+            },
+            "block_1": {
+              "rise_m": 0.0,
+              "peak_rise_m": 0.0,
+              "rigid_drift_m": 0.06994708785228194
+            },
+            "block_2": {
+              "rise_m": 7.748603820800781e-07,
+              "peak_rise_m": 0.043702125549316406,
+              "rigid_drift_m": 0.07037896627612887
+            }
+          },
+          "tcp_lift_m": 0.06991562790505124
+        }
+      ]
+    }
+  }
+}
