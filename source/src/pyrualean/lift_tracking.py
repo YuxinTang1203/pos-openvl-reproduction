@@ -93,7 +93,47 @@ def appearance_motion(primitives, target, observations, camera, source_mask, sur
             "checkpoints": checks, "carry_appearance_conflict": contradiction}
 
 
+def choose_preclose_view(primitives, target, arm, observation):
+    """Choose from current evidence only; no post-action image or label is read."""
+    from .preclose_tracking import seed_current_target
+    other = "right" if arm == "left" else "left"
+    candidates = []
+    chosen, best_count = None, 0
+    for camera in ("cam_head", f"cam_{arm}_wrist", f"cam_{other}_wrist"):
+        rgb = (tools._camera(observation, camera) or {}).get("color")
+        if rgb is None:
+            candidates.append(dict(camera=camera, reason="missing_preclose_image"))
+            continue
+        try:
+            view, masks, robot = sam3_grasp.observe(primitives, observation, camera, target.query)
+            if view is None or robot is None:
+                candidates.append(dict(camera=camera, reason="missing_calibration_or_robot_state"))
+                continue
+            expected = sam3_grasp.expected_region(view, target.surface, robot)
+            seeds, gate = seed_current_target(rgb, masks, expected, robot)
+            candidates.append(dict(camera=camera, **gate))
+            if seeds is not None and len(seeds) > best_count:
+                chosen, best_count = camera, len(seeds)
+        except (OSError, RuntimeError, ValueError, cv2.error) as exc:
+            candidates.append(dict(camera=camera, reason=type(exc).__name__))
+    return chosen, dict(selected_camera=chosen, candidates=candidates,
+                        criterion="maximum uniquely-associated preclose seed count")
+
+
 def selected_motion(primitives, target, arm, observations, *, camera=None, motion_start=0):
+    if camera is None and os.environ.get("PYRUA_LIFT_VIEW") == "auto" and target is not None and observations:
+        chosen, selection = choose_preclose_view(primitives, target, arm, observations[0])
+        if chosen is None:
+            return dict(status="unknown", reason="no_seedable_preclose_view", view_selection=selection)
+        report = _selected_motion_camera(primitives, target, arm, observations,
+                                         camera=chosen, motion_start=motion_start)
+        report["view_selection"] = selection
+        return report
+    return _selected_motion_camera(primitives, target, arm, observations,
+                                   camera=camera, motion_start=motion_start)
+
+
+def _selected_motion_camera(primitives, target, arm, observations, *, camera=None, motion_start=0):
     """Track only points seeded on the pre-close instance mask."""
     backend = os.environ.get("PYRUA_LIFT_TRACKER", "lk")
     camera = camera or ("cam_head" if backend == "cotracker3" else f"cam_{arm}_wrist")
@@ -113,7 +153,7 @@ def selected_motion(primitives, target, arm, observations, *, camera=None, motio
     report = {"status": "unknown", "camera": camera, "frames": len(images), "tracker": backend}
     if backend not in ("lk", "cotracker3"):
         return {**report, "reason": "unsupported_tracker"}
-    if backend == "cotracker3" and len(aligned) != len(observations):
+    if (backend == "cotracker3" or os.environ.get("PYRUA_LIFT_VIEW") == "auto") and len(aligned) != len(observations):
         return {**report, "reason": "missing_clip_frame"}
     if len(images) < 3 or aligned[0] is not observations[0]:
         return report
@@ -126,7 +166,7 @@ def selected_motion(primitives, target, arm, observations, *, camera=None, motio
     view, masks, robot = sam3_grasp.observe(primitives, observations[0], camera, target.query)
     if robot is None:
         return report
-    if backend == "cotracker3" or os.environ.get("PYRUA_PRECLOSE_SEEDING") == "1":
+    if backend == "cotracker3" or os.environ.get("PYRUA_PRECLOSE_SEEDING") == "1" or os.environ.get("PYRUA_LIFT_VIEW") == "auto":
         # Keep the visible part; overlap with a conservative robot capsule must
         # not erase the whole independently segmented target.
         masks = [np.asarray(mask, dtype=bool) & ~robot for mask in masks]
@@ -146,7 +186,7 @@ def selected_motion(primitives, target, arm, observations, *, camera=None, motio
     surface = np.column_stack((xy[valid_surface], np.full(valid_surface.sum(), target.top_z)))
     if len(surface) < 20:
         return report
-    if backend == "cotracker3" or os.environ.get("PYRUA_PRECLOSE_SEEDING") == "1":
+    if backend == "cotracker3" or os.environ.get("PYRUA_PRECLOSE_SEEDING") == "1" or os.environ.get("PYRUA_LIFT_VIEW") == "auto":
         from .preclose_tracking import seed_current_target
         # seed_mask came from the fresh pre-close segmentation and the identity
         # association above, including the independent-camera transfer guard.

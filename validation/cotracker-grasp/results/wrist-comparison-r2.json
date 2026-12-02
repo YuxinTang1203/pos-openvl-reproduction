@@ -1,0 +1,866 @@
+{
+  "rows": [
+    {
+      "id": "normal",
+      "label": "carried",
+      "selected_camera": "cam_left_wrist",
+      "views": [
+        {
+          "camera": "cam_head",
+          "gate": {
+            "association": "matched",
+            "overlap": 0.9310344827586207,
+            "candidates": 16,
+            "mask_pixels": 54,
+            "interior_pixels": 0,
+            "seed_points": 0,
+            "reason": "insufficient_visible_preclose_points",
+            "expected_pixels": 402,
+            "visible_expected_pixels": 58,
+            "segmentation_s": 0.9812194798141718,
+            "camera": "cam_head"
+          },
+          "models": {
+            "lk": {
+              "status": "unknown",
+              "reason": "insufficient_visible_preclose_points",
+              "tracker_invoked": false
+            },
+            "cotracker3": {
+              "status": "unknown",
+              "reason": "insufficient_visible_preclose_points",
+              "tracker_invoked": false
+            }
+          },
+          "rgb_sha256": "f49c91f2b40367625f30c0baeff014d061ca6b1fd872e584c024ba72f3fc2cbc"
+        },
+        {
+          "camera": "cam_left_wrist",
+          "gate": {
+            "association": "matched",
+            "overlap": 0.40780949389453847,
+            "candidates": 1,
+            "mask_pixels": 33510,
+            "interior_pixels": 31956,
+            "seed_points": 60,
+            "reason": "current_visible_target_seeded",
+            "expected_pixels": 38201,
+            "visible_expected_pixels": 38201,
+            "segmentation_s": 0.41789582185447216,
+            "camera": "cam_left_wrist"
+          },
+          "models": {
+            "lk": {
+              "status": "unknown",
+              "checkpoints": [],
+              "seed_points": 60,
+              "surviving_points": 4,
+              "motion_reference_frame": 5,
+              "flow_trace": [
+                {
+                  "frame": 1,
+                  "valid_points": 56
+                },
+                {
+                  "frame": 2,
+                  "valid_points": 41
+                },
+                {
+                  "frame": 3,
+                  "valid_points": 5
+                },
+                {
+                  "frame": 4,
+                  "valid_points": 4
+                }
+              ],
+              "seconds": 0.010060392320156097,
+              "tracker_invoked": true
+            },
+            "cotracker3": {
+              "status": "confirmed",
+              "checkpoints": [
+                {
+                  "frame": 6,
+                  "points": 60,
+                  "lift_mm": 15.412926706942942,
+                  "carry_px": 0.8917982520320558,
+                  "rest_px": 52.805432608680775,
+                  "carry_fraction": 1.0,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 7,
+                  "points": 60,
+                  "lift_mm": 32.39298815117741,
+                  "carry_px": 0.6950584282007997,
+                  "rest_px": 94.65999205175714,
+                  "carry_fraction": 1.0,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 8,
+                  "points": 60,
+                  "lift_mm": 49.819289749610476,
+                  "carry_px": 0.7432885649835599,
+                  "rest_px": 124.84923931673919,
+                  "carry_fraction": 1.0,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 9,
+                  "points": 60,
+                  "lift_mm": 67.29441974213313,
+                  "carry_px": 0.5666782237154497,
+                  "rest_px": 147.5828597716812,
+                  "carry_fraction": 1.0,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 10,
+                  "points": 60,
+                  "lift_mm": 69.29873812908738,
+                  "carry_px": 0.8121649069031316,
+                  "rest_px": 151.74237350311012,
+                  "carry_fraction": 1.0,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 11,
+                  "points": 60,
+                  "lift_mm": 69.82072018709606,
+                  "carry_px": 0.7915813237625686,
+                  "rest_px": 151.88692321481125,
+                  "carry_fraction": 1.0,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 12,
+                  "points": 60,
+                  "lift_mm": 69.72890516407382,
+                  "carry_px": 0.786910060720593,
+                  "rest_px": 151.9812860603258,
+                  "carry_fraction": 1.0,
+                  "rest_fraction": 0.0
+                }
+              ],
+              "seed_points": 60,
+              "surviving_points": 60,
+              "motion_reference_frame": 5,
+              "flow_trace": [
+                {
+                  "frame": 1,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 2,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 3,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 4,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 5,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 6,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 7,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 8,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 9,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 10,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 11,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 12,
+                  "valid_points": 60
+                }
+              ],
+              "seconds": 1.0180848855525255,
+              "tracker_invoked": true
+            }
+          },
+          "rgb_sha256": "e0b6acb70384468e1b6ab7239e6c43888fef98d130bbc4ac73963257105e88d4"
+        },
+        {
+          "camera": "cam_right_wrist",
+          "gate": {
+            "association": "no_match",
+            "overlap": 0.0,
+            "candidates": 0,
+            "reason": "current_target_not_uniquely_associated",
+            "expected_pixels": 0,
+            "visible_expected_pixels": 0,
+            "segmentation_s": 0.408413415774703,
+            "camera": "cam_right_wrist"
+          },
+          "models": {
+            "lk": {
+              "status": "unknown",
+              "reason": "current_target_not_uniquely_associated",
+              "tracker_invoked": false
+            },
+            "cotracker3": {
+              "status": "unknown",
+              "reason": "current_target_not_uniquely_associated",
+              "tracker_invoked": false
+            }
+          },
+          "rgb_sha256": "6689e6b5f95e9030ea9cff23e6a375afa6a4ce1e7db95f658909b8ffb1204dd8"
+        }
+      ]
+    },
+    {
+      "id": "open_gripper_control",
+      "label": "stationary",
+      "selected_camera": "cam_left_wrist",
+      "views": [
+        {
+          "camera": "cam_head",
+          "gate": {
+            "association": "matched",
+            "overlap": 0.9482758620689655,
+            "candidates": 33,
+            "mask_pixels": 55,
+            "interior_pixels": 0,
+            "seed_points": 0,
+            "reason": "insufficient_visible_preclose_points",
+            "expected_pixels": 402,
+            "visible_expected_pixels": 58,
+            "segmentation_s": 0.40967009775340557,
+            "camera": "cam_head"
+          },
+          "models": {
+            "lk": {
+              "status": "unknown",
+              "reason": "insufficient_visible_preclose_points",
+              "tracker_invoked": false
+            },
+            "cotracker3": {
+              "status": "unknown",
+              "reason": "insufficient_visible_preclose_points",
+              "tracker_invoked": false
+            }
+          },
+          "rgb_sha256": "9c686ea8cc132dc786772ae6830652ca25216ae1475ac53a4d3a2be378ea29f7"
+        },
+        {
+          "camera": "cam_left_wrist",
+          "gate": {
+            "association": "matched",
+            "overlap": 0.4082370510099819,
+            "candidates": 1,
+            "mask_pixels": 33467,
+            "interior_pixels": 31923,
+            "seed_points": 60,
+            "reason": "current_visible_target_seeded",
+            "expected_pixels": 38201,
+            "visible_expected_pixels": 38201,
+            "segmentation_s": 0.40313391014933586,
+            "camera": "cam_left_wrist"
+          },
+          "models": {
+            "lk": {
+              "status": "stationary",
+              "checkpoints": [
+                {
+                  "frame": 3,
+                  "points": 38,
+                  "lift_mm": 15.564810915389526,
+                  "carry_px": 56.1710752979719,
+                  "rest_px": 1.6518652087911698,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 1.0
+                },
+                {
+                  "frame": 4,
+                  "points": 35,
+                  "lift_mm": 32.57515729621608,
+                  "carry_px": 99.06395040352186,
+                  "rest_px": 2.2373361115501638,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.9714285714285714
+                },
+                {
+                  "frame": 5,
+                  "points": 34,
+                  "lift_mm": 49.9952802471505,
+                  "carry_px": 130.2799504222453,
+                  "rest_px": 2.635315825327651,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.9117647058823529
+                },
+                {
+                  "frame": 6,
+                  "points": 34,
+                  "lift_mm": 67.46670685404233,
+                  "carry_px": 153.07412841366596,
+                  "rest_px": 2.716638751988138,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.8823529411764706
+                },
+                {
+                  "frame": 7,
+                  "points": 34,
+                  "lift_mm": 69.40377234316686,
+                  "carry_px": 156.20891391116976,
+                  "rest_px": 2.661291183195383,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.8823529411764706
+                },
+                {
+                  "frame": 8,
+                  "points": 34,
+                  "lift_mm": 69.89999603688435,
+                  "carry_px": 156.45215755290076,
+                  "rest_px": 2.634045719225678,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.8529411764705882
+                },
+                {
+                  "frame": 9,
+                  "points": 34,
+                  "lift_mm": 69.89209764878512,
+                  "carry_px": 156.49480437947392,
+                  "rest_px": 2.5937102521903554,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.8235294117647058
+                }
+              ],
+              "seed_points": 60,
+              "surviving_points": 34,
+              "motion_reference_frame": 2,
+              "flow_trace": [
+                {
+                  "frame": 1,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 2,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 3,
+                  "valid_points": 38
+                },
+                {
+                  "frame": 4,
+                  "valid_points": 35
+                },
+                {
+                  "frame": 5,
+                  "valid_points": 34
+                },
+                {
+                  "frame": 6,
+                  "valid_points": 34
+                },
+                {
+                  "frame": 7,
+                  "valid_points": 34
+                },
+                {
+                  "frame": 8,
+                  "valid_points": 34
+                },
+                {
+                  "frame": 9,
+                  "valid_points": 34
+                }
+              ],
+              "seconds": 0.027018429711461067,
+              "tracker_invoked": true
+            },
+            "cotracker3": {
+              "status": "stationary",
+              "checkpoints": [
+                {
+                  "frame": 3,
+                  "points": 60,
+                  "lift_mm": 15.564810915389526,
+                  "carry_px": 53.1096943625345,
+                  "rest_px": 1.1716076758247949,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 1.0
+                },
+                {
+                  "frame": 4,
+                  "points": 60,
+                  "lift_mm": 32.57515729621608,
+                  "carry_px": 94.8702479985391,
+                  "rest_px": 1.5432723077411963,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.9833333333333333
+                },
+                {
+                  "frame": 5,
+                  "points": 60,
+                  "lift_mm": 49.9952802471505,
+                  "carry_px": 124.40989163218802,
+                  "rest_px": 1.5581255413631885,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.9833333333333333
+                },
+                {
+                  "frame": 6,
+                  "points": 60,
+                  "lift_mm": 67.46670685404233,
+                  "carry_px": 146.06496581749465,
+                  "rest_px": 1.9558688684573133,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.9833333333333333
+                },
+                {
+                  "frame": 7,
+                  "points": 60,
+                  "lift_mm": 69.40377234316686,
+                  "carry_px": 148.9915085781644,
+                  "rest_px": 1.9104684140605497,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.9833333333333333
+                },
+                {
+                  "frame": 8,
+                  "points": 60,
+                  "lift_mm": 69.89999603688435,
+                  "carry_px": 149.27205247413065,
+                  "rest_px": 1.915695793975389,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.9833333333333333
+                },
+                {
+                  "frame": 9,
+                  "points": 60,
+                  "lift_mm": 69.89209764878512,
+                  "carry_px": 149.20793629950995,
+                  "rest_px": 1.8840540395462309,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.9833333333333333
+                }
+              ],
+              "seed_points": 60,
+              "surviving_points": 60,
+              "motion_reference_frame": 2,
+              "flow_trace": [
+                {
+                  "frame": 1,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 2,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 3,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 4,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 5,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 6,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 7,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 8,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 9,
+                  "valid_points": 60
+                }
+              ],
+              "seconds": 0.10162032395601273,
+              "tracker_invoked": true
+            }
+          },
+          "rgb_sha256": "8411ada7d07295b0a6fa86133d1ea2021df7cb74ff324447a95d4e0877b0c637"
+        },
+        {
+          "camera": "cam_right_wrist",
+          "gate": {
+            "association": "no_match",
+            "overlap": 0.0,
+            "candidates": 0,
+            "reason": "current_target_not_uniquely_associated",
+            "expected_pixels": 0,
+            "visible_expected_pixels": 0,
+            "segmentation_s": 0.4113627541810274,
+            "camera": "cam_right_wrist"
+          },
+          "models": {
+            "lk": {
+              "status": "unknown",
+              "reason": "current_target_not_uniquely_associated",
+              "tracker_invoked": false
+            },
+            "cotracker3": {
+              "status": "unknown",
+              "reason": "current_target_not_uniquely_associated",
+              "tracker_invoked": false
+            }
+          },
+          "rgb_sha256": "9290dcbc86c87e58aebd7b5284dcc9111c5e979c58aab0e7dbb91877af5cdc25"
+        }
+      ]
+    },
+    {
+      "id": "release_during_lift",
+      "label": "dropped",
+      "selected_camera": "cam_left_wrist",
+      "views": [
+        {
+          "camera": "cam_head",
+          "gate": {
+            "association": "matched",
+            "overlap": 0.9322033898305084,
+            "candidates": 36,
+            "mask_pixels": 55,
+            "interior_pixels": 0,
+            "seed_points": 0,
+            "reason": "insufficient_visible_preclose_points",
+            "expected_pixels": 402,
+            "visible_expected_pixels": 59,
+            "segmentation_s": 0.42333302833139896,
+            "camera": "cam_head"
+          },
+          "models": {
+            "lk": {
+              "status": "unknown",
+              "reason": "insufficient_visible_preclose_points",
+              "tracker_invoked": false
+            },
+            "cotracker3": {
+              "status": "unknown",
+              "reason": "insufficient_visible_preclose_points",
+              "tracker_invoked": false
+            }
+          },
+          "rgb_sha256": "b4a5bcf1217fc2a7474e3130206a94e123bddcc2991ea203a7ee892e9ca339d1"
+        },
+        {
+          "camera": "cam_left_wrist",
+          "gate": {
+            "association": "matched",
+            "overlap": 0.4079626395620352,
+            "candidates": 1,
+            "mask_pixels": 33553,
+            "interior_pixels": 31997,
+            "seed_points": 60,
+            "reason": "current_visible_target_seeded",
+            "expected_pixels": 38201,
+            "visible_expected_pixels": 38201,
+            "segmentation_s": 0.41835316456854343,
+            "camera": "cam_left_wrist"
+          },
+          "models": {
+            "lk": {
+              "status": "unknown",
+              "checkpoints": [
+                {
+                  "frame": 7,
+                  "points": 5,
+                  "lift_mm": 24.624458260210645,
+                  "carry_px": 0.46934084881286336,
+                  "rest_px": 77.11868696959294,
+                  "carry_fraction": 1.0,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 8,
+                  "points": 5,
+                  "lift_mm": 37.89268298970016,
+                  "carry_px": 0.49329931947894123,
+                  "rest_px": 103.4471558408131,
+                  "carry_fraction": 1.0,
+                  "rest_fraction": 0.0
+                }
+              ],
+              "seed_points": 60,
+              "surviving_points": 3,
+              "motion_reference_frame": 5,
+              "flow_trace": [
+                {
+                  "frame": 1,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 2,
+                  "valid_points": 42
+                },
+                {
+                  "frame": 3,
+                  "valid_points": 6
+                },
+                {
+                  "frame": 4,
+                  "valid_points": 6
+                },
+                {
+                  "frame": 5,
+                  "valid_points": 6
+                },
+                {
+                  "frame": 6,
+                  "valid_points": 6
+                },
+                {
+                  "frame": 7,
+                  "valid_points": 5
+                },
+                {
+                  "frame": 8,
+                  "valid_points": 5
+                },
+                {
+                  "frame": 9,
+                  "valid_points": 3
+                }
+              ],
+              "seconds": 0.02081817202270031,
+              "tracker_invoked": true
+            },
+            "cotracker3": {
+              "status": "unknown",
+              "checkpoints": [
+                {
+                  "frame": 7,
+                  "points": 60,
+                  "lift_mm": 24.624458260210645,
+                  "carry_px": 0.6140037855134174,
+                  "rest_px": 77.6215724335469,
+                  "carry_fraction": 1.0,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 8,
+                  "points": 60,
+                  "lift_mm": 37.89268298970016,
+                  "carry_px": 0.8097328191870555,
+                  "rest_px": 103.8796672677704,
+                  "carry_fraction": 1.0,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 9,
+                  "points": 60,
+                  "lift_mm": 37.67232175981672,
+                  "carry_px": 15.898401483673492,
+                  "rest_px": 118.99614824401229,
+                  "carry_fraction": 0.016666666666666666,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 10,
+                  "points": 60,
+                  "lift_mm": 37.88204989219723,
+                  "carry_px": 41.40843635172277,
+                  "rest_px": 65.71132572138757,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 11,
+                  "points": 60,
+                  "lift_mm": 37.88689989891392,
+                  "carry_px": 117.94651458105918,
+                  "rest_px": 15.543969977520481,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.016666666666666666
+                },
+                {
+                  "frame": 12,
+                  "points": 60,
+                  "lift_mm": 37.89245767928606,
+                  "carry_px": 137.97244346166485,
+                  "rest_px": 33.45087565025054,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 13,
+                  "points": 60,
+                  "lift_mm": 52.160813529818384,
+                  "carry_px": 154.64265031112689,
+                  "rest_px": 29.703858743970073,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.0
+                },
+                {
+                  "frame": 14,
+                  "points": 60,
+                  "lift_mm": 67.7627594594049,
+                  "carry_px": 169.5045049163009,
+                  "rest_px": 26.93955947643607,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.016666666666666666
+                },
+                {
+                  "frame": 15,
+                  "points": 60,
+                  "lift_mm": 69.48142494915133,
+                  "carry_px": 171.4648177961938,
+                  "rest_px": 26.332168839032988,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.016666666666666666
+                },
+                {
+                  "frame": 16,
+                  "points": 60,
+                  "lift_mm": 69.9226567436303,
+                  "carry_px": 171.3638331566666,
+                  "rest_px": 26.06075380544449,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.016666666666666666
+                },
+                {
+                  "frame": 17,
+                  "points": 60,
+                  "lift_mm": 69.91562790505124,
+                  "carry_px": 171.21431602092522,
+                  "rest_px": 25.800924493704542,
+                  "carry_fraction": 0.0,
+                  "rest_fraction": 0.016666666666666666
+                }
+              ],
+              "seed_points": 60,
+              "surviving_points": 60,
+              "motion_reference_frame": 5,
+              "flow_trace": [
+                {
+                  "frame": 1,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 2,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 3,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 4,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 5,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 6,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 7,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 8,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 9,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 10,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 11,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 12,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 13,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 14,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 15,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 16,
+                  "valid_points": 60
+                },
+                {
+                  "frame": 17,
+                  "valid_points": 60
+                }
+              ],
+              "seconds": 0.20165389403700829,
+              "tracker_invoked": true
+            }
+          },
+          "rgb_sha256": "f58dadb52d5761476012bfda2fffbb249839ec131a134068674770fd690e30d7"
+        },
+        {
+          "camera": "cam_right_wrist",
+          "gate": {
+            "association": "no_match",
+            "overlap": 0.0,
+            "candidates": 0,
+            "reason": "current_target_not_uniquely_associated",
+            "expected_pixels": 0,
+            "visible_expected_pixels": 0,
+            "segmentation_s": 0.40644026920199394,
+            "camera": "cam_right_wrist"
+          },
+          "models": {
+            "lk": {
+              "status": "unknown",
+              "reason": "current_target_not_uniquely_associated",
+              "tracker_invoked": false
+            },
+            "cotracker3": {
+              "status": "unknown",
+              "reason": "current_target_not_uniquely_associated",
+              "tracker_invoked": false
+            }
+          },
+          "rgb_sha256": "87885117317cc2facfa607b7cc715bdb566c5d5475d03cf562a0523cb556823e"
+        }
+      ]
+    }
+  ],
+  "selection": "maximum pre-close seed count among uniquely associated views",
+  "scope": "Fixed-action simulation diagnostic, not PoS online A/B."
+}

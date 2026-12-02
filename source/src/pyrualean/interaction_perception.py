@@ -240,17 +240,23 @@ class InteractionPerception:
         previous = getattr(self.primitives, "contact_frame", None)
         cotracker = os.environ.get("PYRUA_LIFT_TRACKER", "lk") == "cotracker3"
         camera = "cam_head" if cotracker else f"cam_{arm}_wrist"
-        limit = 65 if cotracker else 12
+        auto_view = os.environ.get("PYRUA_LIFT_VIEW") == "auto"
+        other = "right" if arm == "left" else "left"
+        cameras = ("cam_head", f"cam_{arm}_wrist", f"cam_{other}_wrist") if auto_view else (camera,)
+        limit = 65 if cotracker or auto_view else 12
 
         def capture(obs):
             if previous is not None:
                 previous(obs)
-            image = tools._camera(obs, camera)
-            if image is not None or cotracker:
-                if cotracker and image is not None:
-                    image = {**image, "color": np.array(image["color"], copy=True)}
-                frame = {"image_state": tools._shown(obs),
-                         "vision": {camera: image} if image is not None else {}}
+            vision = {}
+            for name in cameras:
+                image = tools._camera(obs, name)
+                if image is not None:
+                    if cotracker or auto_view:
+                        image = {**image, "color": np.array(image["color"], copy=True)}
+                    vision[name] = image
+            if vision or cotracker or auto_view:
+                frame = {"image_state": tools._shown(obs), "vision": vision}
                 if len(frames) < limit:
                     frames.append(frame)
                 else:

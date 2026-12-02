@@ -5,6 +5,7 @@ from datetime import datetime,timezone
 import xml.etree.ElementTree as ET
 
 p=argparse.ArgumentParser();p.add_argument('--uuid',required=True);p.add_argument('--out',type=Path,required=True)
+p.add_argument('--authorization-text',default='User: 等 1 卡 跑完 就可以跑了')
 p.add_argument('command',nargs=argparse.REMAINDER);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
 lockdir=Path('/tmp')/f'perception-gpu-locks-{os.getuid()}';lockdir.mkdir(exist_ok=True,mode=0o700)
 start=time.monotonic()
@@ -24,7 +25,7 @@ while True:
   available=all(x['uid']==os.getuid() and x['type']=='G' for x in rows)
   state=dict(state='admitted' if available else 'waiting_for_gpu',time=datetime.now(timezone.utc).isoformat(),
    uuid=a.uuid,processes=rows,user=pwd.getpwuid(os.getuid()).pw_name,
-   authorization='User: 等 1 卡 跑完 就可以跑了',waited_s=round(time.monotonic()-start))
+   authorization=a.authorization_text,waited_s=round(time.monotonic()-start))
   (a.out/'status.json').write_text(json.dumps(state,indent=2))
   if available:
    (a.out/'admission.xml').write_text(xml)

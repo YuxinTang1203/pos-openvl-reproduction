@@ -73,3 +73,57 @@ def test_motion_hook_captures_selected_camera_and_restores_previous_callback(mon
     assert primitives.contact_frame is prior and camera in frames[0]['vision']
     if backend == 'cotracker3':
         assert frames[0]['vision'][camera]['color'][0, 0, 0] == 0  # no reused buffer
+
+
+def test_auto_view_uses_only_preclose_seed_support(monkeypatch):
+    from types import SimpleNamespace
+    from pyrualean import preclose_tracking, sam3_grasp
+    first={'vision':{c:{'color':np.full((8,8,3),i,np.uint8)}
+                     for i,c in enumerate(('cam_head','cam_left_wrist','cam_right_wrist'))}}
+    calls=[]
+    def observe(p,obs,c,q):
+        assert obs is first
+        calls.append(c)
+        return object(),[np.ones((8,8),bool)],np.zeros((8,8),bool)
+    monkeypatch.setattr(sam3_grasp,'observe',observe)
+    monkeypatch.setattr(sam3_grasp,'expected_region',lambda *a:np.ones((8,8),bool))
+    def seeds(rgb,*a):
+        count=(0,30,10)[int(rgb[0,0,0])]
+        return (None if count==0 else np.zeros((count,1,2))),dict(seed_points=count)
+    monkeypatch.setattr(preclose_tracking,'seed_current_target',seeds)
+    selected,report=lift_tracking.choose_preclose_view(None,SimpleNamespace(query='target',surface=None),'left',first)
+    assert selected=='cam_left_wrist' and len(calls)==3
+    assert report['criterion']=='maximum uniquely-associated preclose seed count'
+
+
+def test_explicit_camera_overrides_auto_selection(monkeypatch):
+    monkeypatch.setenv('PYRUA_LIFT_VIEW','auto')
+    monkeypatch.setattr(lift_tracking,'choose_preclose_view',lambda *a:pytest.fail('explicit camera must bypass selector'))
+    monkeypatch.setattr(lift_tracking,'_selected_motion_camera',lambda *a,**k:dict(camera=k['camera']))
+    assert lift_tracking.selected_motion(None,object(),'left',[object()],camera='cam_head')['camera']=='cam_head'
+
+
+def test_auto_capture_preserves_all_three_views_and_copies_buffers(monkeypatch):
+    from types import SimpleNamespace
+    from pyrualean.interaction_perception import InteractionPerception
+    monkeypatch.setenv('PYRUA_LIFT_VIEW','auto')
+    monkeypatch.setenv('PYRUA_LIFT_TRACKER','lk')
+    instance=object.__new__(InteractionPerception);instance.primitives=SimpleNamespace(contact_frame=None)
+    arrays={c:np.full((8,8,3),i,np.uint8) for i,c in enumerate(('cam_head','cam_left_wrist','cam_right_wrist'))}
+    def move():
+        instance.primitives.contact_frame(dict(state={},vision={c:dict(color=x) for c,x in arrays.items()}))
+        for x in arrays.values():x[:]=99
+    _,frames=instance.capture_move('left',move,(),{})
+    assert len(frames)==1 and set(frames[0]['vision'])==set(arrays)
+    assert [frames[0]['vision'][c]['color'][0,0,0] for c in arrays]==[0,1,2]
+    assert instance.primitives.contact_frame is None
+
+
+def test_auto_lk_rejects_missing_middle_camera_pose(monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setenv('PYRUA_LIFT_VIEW','auto');monkeypatch.setenv('PYRUA_LIFT_TRACKER','lk')
+    obs=[dict(state={'left_arm_joint_state':np.zeros(6),'valid':i!=1},
+              vision={'cam_head':dict(color=np.zeros((16,16,3),np.uint8))}) for i in range(3)]
+    monkeypatch.setattr(lift_tracking.tools,'_view',lambda camera,state:object() if state['valid'] else None)
+    r=lift_tracking.selected_motion(None,None,'left',obs,camera='cam_head')
+    assert r['status']=='unknown' and r['reason']=='missing_clip_frame'

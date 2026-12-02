@@ -1,0 +1,55 @@
+{
+  "scope": "One layout, three controlled interventions, synchronized triple RGB. Native verifier replay, not complete PoS A/B.",
+  "packets": [
+    {
+      "id": "normal",
+      "frames": 37,
+      "cameras": [
+        "cam_head",
+        "cam_left_wrist",
+        "cam_right_wrist"
+      ],
+      "sha256": "61bb3fbf3ceda3151d2c81c456c46f508f233c5694ec7336ee89689c8a2d6fac"
+    },
+    {
+      "id": "open_gripper_control",
+      "frames": 34,
+      "cameras": [
+        "cam_head",
+        "cam_left_wrist",
+        "cam_right_wrist"
+      ],
+      "sha256": "461a90d5f1ccffcb62ca4a568419c492e6e588a0531b9574e25f5294a841018f"
+    },
+    {
+      "id": "release_during_lift",
+      "frames": 42,
+      "cameras": [
+        "cam_head",
+        "cam_left_wrist",
+        "cam_right_wrist"
+      ],
+      "sha256": "00095286c7cb5498ea4111fc9edf0c7be29359da084612902aafde9e6aba2ccd"
+    }
+  ],
+  "data_root": "/Users/tt/.codex/worktrees/cotracker-grasp/pos-openvl-reproduction/outputs/cotracker-grasp/wrist-sim-r2",
+  "sam_weights": "/home/hdd/tangyuxin/projects/model-weights/sam3.pt",
+  "cotracker_weights": "scaled_online.pth",
+  "view_selection": "Preclose current mask association and seed count only; no labels or future tracking outputs.",
+  "rendering": "checkForHydraRenderComplete=1000; renderer/waitIdle=true; hydraEngine/waitIdle=true",
+  "executed_remote_source_sha256": {
+    "source/src/pyrualean/lift_tracking.py": "8ec8e958d81f42f548cb10554b90b06ea8345051db967915fd831884c7da1a5f",
+    "source/src/pyrualean/interaction_perception.py": "5997636ac58ec1158cecb67841512bbc0aeeddf7688ed8f0325c9b6cd147c4de",
+    "validation/cotracker-grasp/collect_sim.py": "8540b875be7fdfbb7be2c77d32a11e641ccf9bb3e300092273a919142ae55f30",
+    "validation/cotracker-grasp/compare_wrist.py": "1264af6b8db777c3d7a1d28462a570b89003dfcf6f09bbe7c9cc19544a64490f",
+    "validation/cotracker-grasp/replay_native_wrist.py": "07a259e604285c2af64fb515e357955b703d4e4de313fa0cb8c0e3ed2d44f7f2"
+  },
+  "final_local_source_sha256": {
+    "source/src/pyrualean/lift_tracking.py": "5de6dba6ddc1e155caf5599f759e1eb97aac51588155efca81e525f3d5acf2b4",
+    "source/src/pyrualean/interaction_perception.py": "5997636ac58ec1158cecb67841512bbc0aeeddf7688ed8f0325c9b6cd147c4de",
+    "validation/cotracker-grasp/collect_sim.py": "8540b875be7fdfbb7be2c77d32a11e641ccf9bb3e300092273a919142ae55f30",
+    "validation/cotracker-grasp/compare_wrist.py": "1264af6b8db777c3d7a1d28462a570b89003dfcf6f09bbe7c9cc19544a64490f",
+    "validation/cotracker-grasp/replay_native_wrist.py": "07a259e604285c2af64fb515e357955b703d4e4de313fa0cb8c0e3ed2d44f7f2"
+  },
+  "post_replay_change": "Final local source additionally rejects missing frames for LK auto-view; tested separately. Complete replay inputs are unaffected."
+}

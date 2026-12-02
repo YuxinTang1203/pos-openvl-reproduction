@@ -10,7 +10,10 @@ from pyrualean.hosts import robodojo_kinematics as kin,robodojo_sight as sight
 def evaluate(packet, checkpoint, device):
     with np.load(packet) as p:
         video=p['rgb'];mask=p['mask'];poses=[kin.fk(str(p['arm']),q) for q in p['joints']]
-        view=sight.View(p['K'],p['camera_pose'],video.shape[1:3]);top=float(p['top_z']);start=int(p['motion_start'])
+        camera_poses=p['camera_pose'];top=float(p['top_z']);start=int(p['motion_start'])
+        if camera_poses.ndim==2:camera_poses=np.repeat(camera_poses[None],len(video),axis=0)
+        if len(camera_poses)!=len(video):raise ValueError('Camera/frame alignment mismatch')
+        views=[sight.View(p['K'],pose,video.shape[1:3]) for pose in camera_poses]
     gray=[cv2.cvtColor(x,cv2.COLOR_RGB2GRAY) for x in video]
     seeds=cv2.goodFeaturesToTrack(gray[0],60,.008,4,mask=cv2.erode(mask.astype(np.uint8),np.ones((5,5),np.uint8)))
     results={}
@@ -23,7 +26,7 @@ def evaluate(packet, checkpoint, device):
             if backend=='cotracker3':
                 tracks,visible=track_clip(video,seeds[:,0],checkpoint=checkpoint,device=device)
                 kwargs=dict(tracks=tracks,visibility=visible)
-            r=lift_tracking.point_motion([view]*len(video),gray,poses,seeds,top,motion_start=start,**kwargs)
+            r=lift_tracking.point_motion(views,gray,poses,seeds,top,motion_start=start,**kwargs)
             r.pop('active_anchor',None)
         except (ValueError,RuntimeError,ImportError,OSError,cv2.error) as exc:
             r=dict(status='unknown',reason=str(exc))

@@ -1,0 +1,10 @@
+{
+  "state": "complete",
+  "time": "2026-12-02T15:01:41.042075+00:00",
+  "uuid": "GPU-a9a67648-1f93-ff7b-cee8-63daad9f5c0f",
+  "processes": [],
+  "user": "tangyuxin",
+  "authorization": "User: 3457\u90fd\u53ef\u4ee5\u7528\u554a\uff1b\u5c31\u7528gpu\u5427\u3002Current: \u7ee7\u7eed\u505a\u5427\uff0c\u8865\u8155\u90e8\u89c6\u89d2\u3002",
+  "waited_s": 1,
+  "exit_code": 0
+}

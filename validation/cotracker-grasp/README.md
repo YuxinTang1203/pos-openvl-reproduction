@@ -1,6 +1,6 @@
 # CoTracker3 抓取验证实验
 
-最新状态：三段预闭合重新分割均已关联到目标，但排除机器人和边界后没有可选内部点，两种跟踪器都未调用；详见文末“预闭合重新关联（第二轮）”。下文保留初版验证记录。
+最新状态：同步腕部实验已完成。左腕提供 60 个目标内部点，正常抓取中 CoTracker3 确认随动而 LK 为 unknown；两个受控负例均未误确认。原生验证入口回放复现同样结果；详见文末“同步腕部视角（第三轮）”。完整 PoS 在线 A/B 尚未执行。
 
 分支 `codex/cotracker-grasp`，基于提交 `1506d9f`。使用独立工作树，不包含主工作目录未提交的 perception-loop / completion 修复。
 
@@ -81,3 +81,43 @@ export PYRUA_COTRACKER_DEVICE=cuda
 1 卡当时由其他用户计算进程和导航任务占用，本轮没有申请 GPU 或叠加计算。CPU 实验只在当前进程里关闭上游 CUDA 位置编码预计算、将 decoder 坐标缓存分配到 CPU、跳过 CPU 不支持的 pin_memory；未修改共享 SAM3 源码、权重或网络计算结构。最初三次 CPU 兼容尝试失败并保留输出目录，没有把它们记作测量失败样本。真实 CPU 分割完成后三段各有 12 / 24 / 35 个目标候选，供最终冻结回放复用。
 
 相关测试 **32 passed**，覆盖当前检测缺失时不得套用历史掩码、候选歧义拒绝、机器人/边界像素排除、保留剩余可见材料，以及无纹理区域不得凭空生成点。
+
+## 同步腕部视角（第三轮）
+
+已补采同一固定动作的三种受控条件，每帧同时保存头部、左腕、右腕 RGB，两个机械臂的实测关节与夹爪开度，以及三个相机的逐帧位姿和内参。移动腕部相机使用每帧位姿计算两种运动假设，不能复用首帧外参。头部继续作为同批数据对照。
+
+物理 GPU 4 在既有授权范围内，经 UUID、进程属主和合作锁复查后使用；未叠加其他用户计算。首轮 r1 因多视角内参打包变量错误只生成了头部包，保留为基础设施失败，不计入结果；修正后采集 r2，并显式启用 `checkForHydraRenderComplete=1000`、`renderer/waitIdle=true`、`hydraEngine/waitIdle=true`，避免渲染滞后一帧。SSH 中途断线后先检查现有任务，后续使用持久日志保留作业，未重复运行同一输出目录。
+
+三段有效多视角包分别为 37 / 34 / 42 帧（含接近上下文）。实际验证使用从预闭合开始的 13 / 10 / 18 帧。当前目标由原 SAM 掩码估计的公开三维表面投影提供先验，当前帧用同一 SAM3 权重重新分割；两种跟踪器共享同一个选定区域、角点、标定和最终运动判据。隐藏物体位姿只进入独立事后标签。
+
+头部仍为 0 个内部角点；左腕在三段中均有 **60 个**内部角点；右腕的默认视角无法关联目标。预闭合时仅按“唯一关联成功后的可选点数量”选视角，三个条件都选左腕。选择不读取标签、未来图像或跟踪结果。
+
+| 条件 / 真值 | LK（左腕） | CoTracker3（左腕） |
+|---|---|---|
+| normal / carried | unknown，剩 4 点 | confirmed，60 点持续可见 |
+| open_gripper_control / stationary | stationary，剩 34 点 | stationary，60 点持续可见 |
+| release_during_lift / dropped | unknown，剩 3 点 | unknown，60 点持续可见但不支持夹持 |
+
+正常样本 CoTracker3 最后一帧的随夹爪运动投影误差中位数为 **0.79 px**，静止假设为 **151.98 px**；随动支持率 1.0。释放样本的末帧随动支持率为 0，所以没有将“仍能跟踪到物体”误解释为“仍被夹持”。但该结果只返回 unknown，尚未显式识别 dropped。
+
+随后使用同一批同步观测，实际调用原生 `selected_motion` 入口（含当前目标关联、自动视角选择和原外观后备检查）回放，结果与表格一致。见 `results/wrist-native-r2.json`。这是原生验证入口回放，**不是完整 PoS 在线任务或成功率 A/B**。三段来自同一布局，每种条件只有一次；负例包含显式开夹爪干预，不能外推自然滑移检测或泛化成功率。
+
+### 实验开关
+
+```bash
+export PYRUA_LIFT_TRACKER=cotracker3
+export PYRUA_LIFT_VIEW=auto
+export PYRUA_COTRACKER_CHECKPOINT=/absolute/path/to/scaled_online.pth
+export PYRUA_COTRACKER_DEVICE=cuda
+```
+
+需启用已有 `interaction_perception`。`PYRUA_LIFT_VIEW=auto` 让采样钩子保留三路图像，并只基于预闭合帧决定使用哪个视角；没有可选视角时返回 unknown，不自动移动机械臂。显式指定 `camera` 时尊重调用者选择。仅设 `PYRUA_LIFT_TRACKER=lk` 且不设 auto 时，原默认 LK 行为保持不变。对照 LK 自动视角可设 `PYRUA_LIFT_TRACKER=lk` 和 `PYRUA_LIFT_VIEW=auto`。
+
+### 结果和文件
+
+- `results/wrist-comparison-r2.json`：逐条件、逐相机门控与跟踪诊断；`results/wrist-native-r2.json`：实际原生入口结果。
+- `results/wrist-labels-r2.json`：独立物理标签；`results/wrist-protocol-r2.json`：输入包哈希和代码哈希。
+- 本机 `outputs/cotracker-grasp/wrist-sim-r2/`：多视角原始包和真值；`outputs/cotracker-grasp/wrist-comparison-r2/`：分割、种子和选定视角短片段。
+- 本机 `outputs/cotracker-grasp/wrist-previews-r2/`：三视角同步视频和截图。
+
+相关检查 **38 passed**，覆盖逐帧相机位姿对齐、拒绝错位数据、视角选择仅使用预闭合证据、显式视角覆盖、三路图像缓冲复制、原默认路径兼容和既有运动判据。默认主流程未切换；当前结果支持继续做完整 PoS 对照，尚不支持合并为默认方案。
