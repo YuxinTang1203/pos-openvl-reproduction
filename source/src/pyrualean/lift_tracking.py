@@ -1,4 +1,6 @@
 """Follow selected RGB points through the lift and compare two rigid-motion hypotheses."""
+import os
+import time
 import cv2
 import numpy as np
 
@@ -93,8 +95,9 @@ def appearance_motion(primitives, target, observations, camera, source_mask, sur
 
 def selected_motion(primitives, target, arm, observations, *, camera=None, motion_start=0):
     """Track only points seeded on the pre-close instance mask."""
-    camera = camera or f"cam_{arm}_wrist"
-    views, images, poses, aligned = [], [], [], []
+    backend = os.environ.get("PYRUA_LIFT_TRACKER", "lk")
+    camera = camera or ("cam_head" if backend == "cotracker3" else f"cam_{arm}_wrist")
+    views, images, poses, aligned, rgb_frames = [], [], [], [], []
     for obs in observations:
         shown = tools._shown(obs)
         view = tools._view(camera, shown)
@@ -104,9 +107,14 @@ def selected_motion(primitives, target, arm, observations, *, camera=None, motio
             continue
         aligned.append(obs)
         views.append(view)
-        images.append(cv2.cvtColor(np.asarray(color)[..., :3], cv2.COLOR_RGB2GRAY))
+        rgb_frames.append(np.asarray(color)[..., :3])
+        images.append(cv2.cvtColor(rgb_frames[-1], cv2.COLOR_RGB2GRAY))
         poses.append(kin.fk(arm, joints))
-    report = {"status": "unknown", "camera": camera, "frames": len(images)}
+    report = {"status": "unknown", "camera": camera, "frames": len(images), "tracker": backend}
+    if backend not in ("lk", "cotracker3"):
+        return {**report, "reason": "unsupported_tracker"}
+    if backend == "cotracker3" and len(aligned) != len(observations):
+        return {**report, "reason": "missing_clip_frame"}
     if len(images) < 3 or aligned[0] is not observations[0]:
         return report
     if not 0 <= motion_start < len(observations):
@@ -136,19 +144,38 @@ def selected_motion(primitives, target, arm, observations, *, camera=None, motio
     interior = cv2.erode(seed_mask.astype(np.uint8), np.ones((5, 5), np.uint8))
     seeds = cv2.goodFeaturesToTrack(images[0], 60, .008, 4, mask=interior)
     if seeds is not None and len(seeds) >= 5:
-        report.update(point_motion(views, images, poses, seeds, target.top_z, motion_start=motion_start))
+        if backend == "cotracker3":
+            from .cotracker_tracking import track_clip
+            started = time.perf_counter()
+            try:
+                tracks, visibility = track_clip(np.stack(rgb_frames), seeds[:, 0])
+                report.update(point_motion(views, images, poses, seeds, target.top_z,
+                                          motion_start=motion_start, tracks=tracks, visibility=visibility))
+            except (ImportError, OSError, RuntimeError, ValueError) as exc:
+                return {**report, "reason": "cotracker_unavailable", "error": str(exc)[:300]}
+            finally:
+                report["tracking_seconds"] = time.perf_counter() - started
+        else:
+            report.update(point_motion(views, images, poses, seeds, target.top_z, motion_start=motion_start))
     if report["status"] == "unknown":
         check = appearance_motion(primitives, target, aligned, camera, seed_mask, surface, poses)
         report.update(appearance=check, status=check["status"])
     return report
 
 
-def point_motion(views, images, poses, seeds, top_z, *, motion_start=0):
+def point_motion(views, images, poses, seeds, top_z, *, motion_start=0, tracks=None, visibility=None):
     if not 0 <= motion_start < len(images):
         raise ValueError('Motion reference must be an observed frame')
+    if tracks is not None:
+        tracks = np.asarray(tracks, dtype=np.float32)
+        visibility = np.asarray(visibility, dtype=bool)
+        if tracks.shape != (len(images), len(seeds), 2) or visibility.shape != tracks.shape[:2]:
+            raise ValueError('Tracks must preserve frame and seed alignment')
     pixels = seeds[:, 0]
     xy, valid = views[0].on_plane(pixels[:, 1], pixels[:, 0], top_z)
     world = np.column_stack((xy, np.full(len(xy), top_z)))
+    if tracks is not None:
+        valid &= visibility[0] & np.isfinite(tracks[0]).all(axis=1)
     previous = seeds
     checkpoints = []
     flow_trace = []
@@ -157,15 +184,22 @@ def point_motion(views, images, poses, seeds, top_z, *, motion_start=0):
     active_anchor = None
     for i, image in enumerate(images[1:], 1):
         # Use free image tracking, without initializing the flow at either hypothesis.
-        options = dict(winSize=(19, 19), maxLevel=3)
-        tracked, found, error = cv2.calcOpticalFlowPyrLK(images[i - 1], image, previous, None, **options)
-        if tracked is None:
-            break
-        back, reverse, _ = cv2.calcOpticalFlowPyrLK(image, images[i - 1], tracked, None, **options)
-        if back is None:
-            break
-        valid &= (found.ravel().astype(bool) & reverse.ravel().astype(bool) & (error.ravel() <= 20)
-                  & (np.linalg.norm((back - previous)[:, 0], axis=1) < 1.5))
+        if tracks is not None:
+            tracked = tracks[i, :, None, :]
+            # Loss of visibility invalidates that point for this proof. Reappearance
+            # cannot silently re-establish the original selected identity.
+            valid &= visibility[i] & np.isfinite(tracks[i]).all(axis=1)
+            valid &= (tracks[i] >= 0).all(axis=1) & (tracks[i] < [image.shape[1], image.shape[0]]).all(axis=1)
+        else:
+            options = dict(winSize=(19, 19), maxLevel=3)
+            tracked, found, error = cv2.calcOpticalFlowPyrLK(images[i - 1], image, previous, None, **options)
+            if tracked is None:
+                break
+            back, reverse, _ = cv2.calcOpticalFlowPyrLK(image, images[i - 1], tracked, None, **options)
+            if back is None:
+                break
+            valid &= (found.ravel().astype(bool) & reverse.ravel().astype(bool) & (error.ravel() <= 20)
+                      & (np.linalg.norm((back - previous)[:, 0], axis=1) < 1.5))
         flow_trace.append({'frame': i, 'valid_points': int(valid.sum())})
         previous = tracked
         if valid.sum() < 5:

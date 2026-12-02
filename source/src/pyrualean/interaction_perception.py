@@ -1,4 +1,5 @@
 """Bind RGB instances to executed grasps and measure their response to a lift."""
+import os
 from collections import deque
 from dataclasses import dataclass, replace
 from functools import wraps
@@ -237,15 +238,20 @@ class InteractionPerception:
     def capture_move(self, arm, move, args, kwargs):
         frames = []
         previous = getattr(self.primitives, "contact_frame", None)
-        camera = f"cam_{arm}_wrist"
+        cotracker = os.environ.get("PYRUA_LIFT_TRACKER", "lk") == "cotracker3"
+        camera = "cam_head" if cotracker else f"cam_{arm}_wrist"
+        limit = 65 if cotracker else 12
 
         def capture(obs):
             if previous is not None:
                 previous(obs)
             image = tools._camera(obs, camera)
-            if image is not None:
-                frame = {"image_state": tools._shown(obs), "vision": {camera: image}}
-                if len(frames) < 12:
+            if image is not None or cotracker:
+                if cotracker and image is not None:
+                    image = {**image, "color": np.array(image["color"], copy=True)}
+                frame = {"image_state": tools._shown(obs),
+                         "vision": {camera: image} if image is not None else {}}
+                if len(frames) < limit:
                     frames.append(frame)
                 else:
                     frames[-1] = frame
