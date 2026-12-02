@@ -16,6 +16,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--episode',type=Path,required=True)
     parser.add_argument('--out',type=Path,required=True)
+    parser.add_argument('--plan',type=Path)
     args=parser.parse_args()
     # Predeclared prompts, same images/checkpoint/threshold. No simulator labels.
     prompts=[
@@ -24,6 +25,10 @@ def main():
         'test tube',
     ]
     names=['014_cam_head.before_close_110.png','015_cam_right_wrist.before_close_110.png']
+    if args.plan:
+        plan=json.loads(args.plan.read_text())
+        prompts,names=plan['prompts'],plan['images']
+    else:plan=dict(prompts=prompts,images=names)
     args.out.mkdir(parents=True,exist_ok=True)
     model=LocalSam3()
     rows=[]
@@ -42,7 +47,7 @@ def main():
             rows.append(dict(image=str(image),image_sha256=hashlib.sha256(image.read_bytes()).hexdigest(),
                 prompt=prompt,min_score=.2,wall_s=time.monotonic()-start,candidates=masks))
     result=dict(scope='exploratory fixed-image query sensitivity; not object identity accuracy or online task improvement',
-        checkpoint=os.environ.get('SAM3_CHECKPOINT_PATH'),rows=rows)
+        checkpoint=os.environ.get('SAM3_CHECKPOINT_PATH'),plan=plan,rows=rows)
     (args.out/'results.json').write_text(json.dumps(result,indent=2)+'\n')
 
 

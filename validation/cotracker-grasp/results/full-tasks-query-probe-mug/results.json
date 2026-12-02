@@ -1,0 +1,111 @@
+{
+  "scope": "exploratory fixed-image query sensitivity; not object identity accuracy or online task improvement",
+  "checkpoint": "/home/hdd/tangyuxin/projects/model-weights/sam3.pt",
+  "plan": {
+    "prompts": [
+      "yellow mug lying on its side",
+      "yellow mug",
+      "mug"
+    ],
+    "images": [
+      "010_cam_head.before_close_43.png",
+      "011_cam_left_wrist.before_close_43.png"
+    ]
+  },
+  "rows": [
+    {
+      "image": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l0/hang_mugs-l0-s0/simple/images/010_cam_head.before_close_43.png",
+      "image_sha256": "be90630772eb302621af25be8e91d144f1fb72f0facc65313b66798bb1fc432a",
+      "prompt": "yellow mug lying on its side",
+      "min_score": 0.2,
+      "wall_s": 0.8624065108597279,
+      "candidates": [
+        {
+          "score": 0.26953125,
+          "box": [
+            371.2705383300781,
+            186.7254638671875,
+            416.7241516113281,
+            230.99647521972656
+          ],
+          "area": 906,
+          "mask": "010_cam_head.before_close_43-q0-c0.png"
+        },
+        {
+          "score": 0.2255859375,
+          "box": [
+            193.8116455078125,
+            185.0434112548828,
+            226.67019653320312,
+            225.30345153808594
+          ],
+          "area": 901,
+          "mask": "010_cam_head.before_close_43-q0-c1.png"
+        }
+      ]
+    },
+    {
+      "image": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l0/hang_mugs-l0-s0/simple/images/010_cam_head.before_close_43.png",
+      "image_sha256": "be90630772eb302621af25be8e91d144f1fb72f0facc65313b66798bb1fc432a",
+      "prompt": "yellow mug",
+      "min_score": 0.2,
+      "wall_s": 0.2466261200606823,
+      "candidates": [
+        {
+          "score": 0.8046875,
+          "box": [
+            371.1177978515625,
+            187.12335205078125,
+            416.6859130859375,
+            230.71051025390625
+          ],
+          "area": 908,
+          "mask": "010_cam_head.before_close_43-q1-c0.png"
+        },
+        {
+          "score": 0.734375,
+          "box": [
+            193.69078063964844,
+            185.1515655517578,
+            226.67625427246094,
+            225.20668029785156
+          ],
+          "area": 904,
+          "mask": "010_cam_head.before_close_43-q1-c1.png"
+        }
+      ]
+    },
+    {
+      "image": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l0/hang_mugs-l0-s0/simple/images/010_cam_head.before_close_43.png",
+      "image_sha256": "be90630772eb302621af25be8e91d144f1fb72f0facc65313b66798bb1fc432a",
+      "prompt": "mug",
+      "min_score": 0.2,
+      "wall_s": 0.2604419905692339,
+      "candidates": []
+    },
+    {
+      "image": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l0/hang_mugs-l0-s0/simple/images/011_cam_left_wrist.before_close_43.png",
+      "image_sha256": "fd9d0b07ec162b374fdd5b89b409fcdbbae02a220b57c1cb7af0d47da5cbf571",
+      "prompt": "yellow mug lying on its side",
+      "min_score": 0.2,
+      "wall_s": 0.3626703154295683,
+      "candidates": []
+    },
+    {
+      "image": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l0/hang_mugs-l0-s0/simple/images/011_cam_left_wrist.before_close_43.png",
+      "image_sha256": "fd9d0b07ec162b374fdd5b89b409fcdbbae02a220b57c1cb7af0d47da5cbf571",
+      "prompt": "yellow mug",
+      "min_score": 0.2,
+      "wall_s": 0.24343272857367992,
+      "candidates": []
+    },
+    {
+      "image": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l0/hang_mugs-l0-s0/simple/images/011_cam_left_wrist.before_close_43.png",
+      "image_sha256": "fd9d0b07ec162b374fdd5b89b409fcdbbae02a220b57c1cb7af0d47da5cbf571",
+      "prompt": "mug",
+      "min_score": 0.2,
+      "wall_s": 0.2537806276232004,
+      "candidates": []
+    }
+  ]
+}

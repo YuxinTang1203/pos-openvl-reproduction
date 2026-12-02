@@ -1,0 +1,11 @@
+{
+  "prompts": [
+    "yellow mug lying on its side",
+    "yellow mug",
+    "mug"
+  ],
+  "images": [
+    "010_cam_head.before_close_43.png",
+    "011_cam_left_wrist.before_close_43.png"
+  ]
+}

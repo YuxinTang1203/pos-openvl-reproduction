@@ -1,0 +1,76 @@
+{
+  "scope": "Post-exit failure diagnostics; frozen policies never receive evaluator data",
+  "notes": [
+    {
+      "case": "insert_tubes-l54",
+      "mode": "prior",
+      "source_files": [
+        "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/insert_tubes-l54/insert_tubes-l54-s0/prior/observation_phases/events.jsonl",
+        "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/insert_tubes-l54/insert_tubes-l54-s0/prior/calls.jsonl"
+      ],
+      "estimated_target": {
+        "instance_id": "instance-1",
+        "query": "the test tube with an orange cap lying on the table to the right of the rack",
+        "center_xyz_m": [
+          0.1954,
+          -0.1119,
+          0.7761
+        ],
+        "top_z_m": 0.7871
+      },
+      "contact_registration_count": 0,
+      "right_target_near_approach_count": 12,
+      "minimum_commanded_tcp_z_m": 0.84,
+      "controller_contact_trigger_max_z_m": 0.8121,
+      "interpretation": "Public geometry and commanded TCP never enter the near-contact height condition. Does not independently prove the estimated geometry or physical grasp pose is correct."
+    },
+    {
+      "case": "hang_mugs-l0",
+      "mode": "simple",
+      "source_files": [
+        "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l0/hang_mugs-l0-s0/simple/scored.json",
+        "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/full-tasks-r1/outputs/hang_mugs-l0/hang_mugs-l0-s0/simple/bench/native-feedback-truth.jsonl"
+      ],
+      "source_step": 0,
+      "preclose_step": 43,
+      "evaluator_instance": "mug0",
+      "preclose_displacement_mm": [
+        15.040874481201172,
+        -24.844941683113575,
+        3.4522414207458496
+      ],
+      "lift_truth": "carried",
+      "lift_mm": 40.25,
+      "prediction": "unknown",
+      "reason": "no_seedable_preclose_view",
+      "view_selection": {
+        "selected_camera": null,
+        "candidates": [
+          {
+            "camera": "cam_head",
+            "association": "out_of_view",
+            "overlap": 0.0,
+            "candidates": 2,
+            "reason": "current_target_not_uniquely_associated"
+          },
+          {
+            "camera": "cam_left_wrist",
+            "association": "out_of_view",
+            "overlap": 0.0,
+            "candidates": 0,
+            "reason": "current_target_not_uniquely_associated"
+          },
+          {
+            "camera": "cam_right_wrist",
+            "association": "out_of_view",
+            "overlap": 0.0,
+            "candidates": 1,
+            "reason": "current_target_not_uniquely_associated"
+          }
+        ],
+        "criterion": "maximum uniquely-associated preclose seed count"
+      },
+      "interpretation": "Post-exit evaluator shows about 29 mm movement before closure. Projection/association is a bottleneck; this alone does not identify the sole cause of abstention."
+    }
+  ]
+}

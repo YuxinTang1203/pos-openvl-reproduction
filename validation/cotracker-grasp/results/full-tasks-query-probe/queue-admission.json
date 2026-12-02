@@ -1,0 +1,78 @@
+{
+  "time": 1796238226.5439007,
+  "planned_pairs": 8,
+  "planned_episodes": 16,
+  "planned_operations": 9,
+  "finished_pairs": 5,
+  "finished_operations": 6,
+  "active": {
+    "insert_tubes-l54": {
+      "gpu": "GPU-fd77b082-814d-4fd4-41b5-7cdaf53a6b11",
+      "case": "insert_tubes-l54",
+      "first_mode": "prior"
+    },
+    "hang_mugs-l0": {
+      "gpu": "GPU-a9a67648-1f93-ff7b-cee8-63daad9f5c0f",
+      "case": "hang_mugs-l0",
+      "first_mode": "simple"
+    },
+    "press_by_number-l23": {
+      "gpu": "GPU-8243dcba-720a-499e-5ddf-a53cbb512d70",
+      "case": "press_by_number-l23",
+      "first_mode": "prior"
+    }
+  },
+  "completed": [
+    {
+      "case": "stack_blocks-l46",
+      "first_mode": "prior",
+      "gpu": "GPU-02cec457-47cc-7d3c-b353-7b9e118ca7f8",
+      "adopted": true,
+      "exit_code": 1,
+      "key": "stack_blocks-l46"
+    },
+    {
+      "key": "hang_mugs-l2",
+      "case": "hang_mugs-l2",
+      "first_mode": "prior",
+      "gpu": "GPU-fd77b082-814d-4fd4-41b5-7cdaf53a6b11",
+      "adopted": true,
+      "exit_code": 0
+    },
+    {
+      "key": "insert_tubes-l0",
+      "case": "insert_tubes-l0",
+      "first_mode": "simple",
+      "gpu": "GPU-a9a67648-1f93-ff7b-cee8-63daad9f5c0f",
+      "adopted": true,
+      "exit_code": 0
+    },
+    {
+      "key": "stack_blocks-l23",
+      "case": "stack_blocks-l23",
+      "first_mode": "simple",
+      "gpu": "GPU-02cec457-47cc-7d3c-b353-7b9e118ca7f8",
+      "adopted": true,
+      "exit_code": 0
+    },
+    {
+      "key": "press_by_number-l0",
+      "case": "press_by_number-l0",
+      "first_mode": "simple",
+      "gpu": "GPU-8243dcba-720a-499e-5ddf-a53cbb512d70",
+      "exit_code": 0,
+      "wall_s": 2642.09890460968
+    },
+    {
+      "key": "stack_blocks-l46-remainder",
+      "case": "stack_blocks-l46",
+      "first_mode": "simple",
+      "only_mode": "simple",
+      "pinned_gpu": "GPU-02cec457-47cc-7d3c-b353-7b9e118ca7f8",
+      "gpu": "GPU-02cec457-47cc-7d3c-b353-7b9e118ca7f8",
+      "exit_code": 0,
+      "wall_s": 1306.6304123401642
+    }
+  ],
+  "reserved_for_recovery": []
+}

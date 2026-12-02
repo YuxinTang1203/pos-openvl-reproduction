@@ -18,7 +18,8 @@ def runtime_diagnostics(episode):
     last=requests[-1] if requests else {}
     terminal_timeout=bool(result.get('openai_returncode') not in (None,0) and
         last.get('ok') is False and 'TimeoutError' in str(last.get('error','')))
-    return dict(openai_returncode=result.get('openai_returncode'),
+    return dict(status=result.get('status'),reason=result.get('reason'),tool_turns=result.get('tool_turns'),
+        openai_returncode=result.get('openai_returncode'),
         env_steps=result.get('env_steps'),terminal_request_timeout=terminal_timeout,
         last_request_error=last.get('error') if last.get('ok') is False else None)
 
