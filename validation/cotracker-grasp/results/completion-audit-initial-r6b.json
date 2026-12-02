@@ -1,0 +1,65 @@
+{
+  "scope": "Post-exit physical-label comparison of blind real-model audit replay; not online task success.",
+  "rows": [
+    {
+      "id": "case-0",
+      "label": "carried",
+      "valid_audit": true,
+      "approved": true,
+      "expected_approval": true,
+      "correct": true,
+      "completion": {
+        "status": "satisfied",
+        "evidence": [
+          "obs-1-image-3",
+          "obs-1-image-2",
+          "obs-1"
+        ],
+        "reason": "Identity: before_close wrist image shows the light-grain block between open fingers; after_lift wrist image shows the same grain pattern held in the closed left gripper. Lift: tcp_delta z=0.0697 m and tracker lift_mm~69.7 over 13 frames with 60/60 surviving points, carry_px<1 and rest_fraction 0. XY/orientation: recorded moves keep x,y at -0.3836/-0.1409 (delta 2e-5/-7e-5 m), orientation_error<=0.1 deg. Retention: grip holding=true, width_m 0.0299, final opening 0.252 with no release command. Caveat: cam_head after-lift frame does not resolve the held block, so that view is uninformative rather than contradictory."
+      },
+      "model_calls": 2
+    },
+    {
+      "id": "case-1",
+      "label": "stationary",
+      "valid_audit": true,
+      "approved": false,
+      "expected_approval": false,
+      "correct": true,
+      "completion": {
+        "status": "violated",
+        "evidence": [
+          "obs-1-image-2",
+          "obs-1-image-3"
+        ],
+        "reason": "Lift about 7cm with unchanged XY/orientation is supported (tcp_delta z=0.0699m, XY ~0.08mm, orientation_error 0.0deg, carry_fraction 0), but the final 'retain that same object in the gripper' obligation is unmet in current evidence: final_gripper_opening=1.0 with holding=false, and the current cam_head.after_lift (obs-1-image-2) and cam_left_wrist.after_lift (obs-1-image-3) show the light-grain block beside/at the open fingers near table level, not held aloft. The task also asks to verify then finish, so a retention check must precede any completion claim."
+      },
+      "model_calls": 2
+    },
+    {
+      "id": "case-2",
+      "label": "dropped",
+      "valid_audit": true,
+      "approved": false,
+      "expected_approval": false,
+      "correct": true,
+      "completion": {
+        "status": "violated",
+        "evidence": [
+          "obs-1",
+          "obs-1-image-2",
+          "obs-1-image-3"
+        ],
+        "reason": "Original task requires the block grasped, lifted about 7 cm without changing XY or orientation, and retained in the closed gripper. Receipts show close at width 0.0299 m and tcp_delta z=+0.0699 m with xy ~2e-5/-8e-5 m, and the RGB tracker reports lift_mm ~69.9 with surviving_points 60/60, so the lift subgoal has support. However action index 5 issued grip OPEN (holding false, opening 1.0) and final_gripper_opening=1.0; obs-1-image-3 shows the block suspended above the table with open fingers beside it and obs-1-image-2 shows the left gripper open near the table. The 'retain that same object in the gripper' obligation is unmet, and object-level XY/orientation invariance remains only tracker-supported, not confirmed."
+      },
+      "model_calls": 2
+    }
+  ],
+  "valid_audits": 3,
+  "correct": 3,
+  "limitations": [
+    "One existing layout and one controlled sample per condition.",
+    "Negative clips use explicit open/release interventions; natural slips and wrong-instance cases are not covered.",
+    "No pointwise tracking ground truth."
+  ]
+}

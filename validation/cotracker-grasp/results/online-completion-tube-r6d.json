@@ -1,0 +1,277 @@
+{
+  "episodes": [
+    {
+      "case": "tube",
+      "mode": "simple",
+      "wiring_valid": true,
+      "loaded_tracker": {
+        "path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r6d/outputs/positive-seed-0/frozen/simple/source/src/pyrualean/lift_tracking.py",
+        "backend": "cotracker3",
+        "auto_view": true,
+        "sha256": "5de6dba6ddc1e155caf5599f759e1eb97aac51588155efca81e525f3d5acf2b4"
+      },
+      "scope": "standard_reset_grasp_only",
+      "fixture": null,
+      "policy_status": "completed",
+      "native_steps": 41,
+      "policy_wall_s": 232.36209429614246,
+      "physical_grasp_success": true,
+      "reported_finish": {
+        "status": "success",
+        "summary": "Local interaction reports its requested relation; review every original task obligation using the registered before/after evidence."
+      },
+      "correctly_confirmed_and_stopped": true,
+      "finish_attempts": 0,
+      "completion_reviews": [
+        {
+          "sequence": 9,
+          "approved": true,
+          "completion": {
+            "status": "satisfied",
+            "evidence": [
+              "obs-9-image-0",
+              "obs-9-image-1",
+              "obs-9-image-2",
+              "obs-9-image-3"
+            ],
+            "reason": "Before-close wrist view (obs-9-image-1) shows the upright white tube with orange cap between open fingers at contact; obs-8 records one explicit CLOSE (opening 0.229, holding True). obs-9 move_pose raised TCP 0.0623 m in Z with XY change ~3e-5 m and orientation held at pitch 90/yaw -19.5, matching 'about 6 cm without changing XY or orientation'. Current outcome images confirm the same instance followed: obs-9-image-3 shows it grasped between closed fingers elevated above the wood, and obs-9-image-2 shows it suspended near the left gripper while the remaining tubes still rest on the table (rack relation intact). Cotracker receipt gives carry_fraction 0.97, rest_fraction 0.0, separated=True, competing_instances=False, and a verifier confirmation at step 41. Cam_head/right-wrist 'no_preclose_identity' is informative-only, not contrary evidence. No release or second grasp occurred."
+          }
+        }
+      ],
+      "audit_image_delivery": [
+        {
+          "request": 2,
+          "sequence": 0,
+          "motion_epoch": 0,
+          "attached_images": [
+            {
+              "id": "obs-0-image-0",
+              "camera": null,
+              "motion_epoch": 0,
+              "current_eligible": true,
+              "from_pending": true
+            },
+            {
+              "id": "obs-0-image-1",
+              "camera": null,
+              "motion_epoch": 0,
+              "current_eligible": true,
+              "from_pending": true
+            },
+            {
+              "id": "obs-0-image-2",
+              "camera": null,
+              "motion_epoch": 0,
+              "current_eligible": true,
+              "from_pending": true
+            }
+          ],
+          "missing_reference_ids": []
+        },
+        {
+          "request": 13,
+          "sequence": 8,
+          "motion_epoch": 4,
+          "attached_images": [
+            {
+              "id": "obs-2-image-0",
+              "camera": "cam_head",
+              "motion_epoch": 0,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-6-image-0",
+              "camera": "cam_head",
+              "motion_epoch": 2,
+              "current_eligible": false,
+              "from_pending": true
+            }
+          ],
+          "missing_reference_ids": [
+            "obs-0-image-0",
+            "obs-0-image-1",
+            "obs-0-image-2"
+          ]
+        },
+        {
+          "request": 16,
+          "sequence": 9,
+          "motion_epoch": 5,
+          "attached_images": [
+            {
+              "id": "obs-9-image-0",
+              "camera": "cam_head",
+              "motion_epoch": 5,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-9-image-1",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 5,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-9-image-2",
+              "camera": "cam_head",
+              "motion_epoch": 5,
+              "current_eligible": true,
+              "from_pending": true
+            },
+            {
+              "id": "obs-9-image-3",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 5,
+              "current_eligible": true,
+              "from_pending": true
+            }
+          ],
+          "missing_reference_ids": [
+            "obs-0-image-0",
+            "obs-6-image-0",
+            "obs-0-image-1",
+            "obs-0-image-2",
+            "obs-4"
+          ]
+        }
+      ],
+      "camera_retention": {
+        "enabled": true,
+        "pos_path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r6d/outputs/positive-seed-0/frozen/simple/source/src/pyrualean/pos_harness.py",
+        "pos_sha256": "9f9127b249464608015252c1f0d736558a1fe69d74233dfe1eb4cf562f1e9cc3",
+        "helper_path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r6d/outputs/positive-seed-0/frozen/simple/source/src/pyrualean/camera_evidence.py",
+        "helper_sha256": "bf132fcc5885513365fd4c9e66ba339506cb4039c39ba950ab9efcdeb150c8a9"
+      },
+      "completion_coherence": {
+        "enabled": true,
+        "progress_sha256": "cf46b83aae7c88e1cd5c15719147d19e16367bb1d2fd65d8610a37efcd999e48",
+        "helper_sha256": "b2012d4fc91147fa75181f961ddd1f68ef7ca3229d26050998dba4cb44680055"
+      },
+      "completion_input_delivery": [
+        {
+          "request": 15,
+          "role": "pos_belief",
+          "motion_epoch": 5,
+          "receipt_ids": [],
+          "current_receipt_ids": [],
+          "measurements": 0,
+          "attached_images": 4
+        },
+        {
+          "request": 16,
+          "role": "pos_sentinel",
+          "motion_epoch": 5,
+          "receipt_ids": [],
+          "current_receipt_ids": [],
+          "measurements": 0,
+          "attached_images": 4
+        }
+      ],
+      "explicit_lifts": [
+        {
+          "truth": "carried",
+          "evaluator_instance": "tube1",
+          "target_lift_mm": 62.27,
+          "target_displacement_mm": 62.31,
+          "tcp_lift_mm": 62.33,
+          "translation_drift_mm": 2.08,
+          "rigid_drift_mm": 2.11,
+          "arm": "left",
+          "before_native_step": 32,
+          "after_native_step": 41,
+          "gripper_holding": true
+        }
+      ],
+      "selected_motion": [
+        {
+          "tracker": "cotracker3",
+          "status": "confirmed",
+          "camera": "cam_left_wrist",
+          "seed_points": 60,
+          "surviving_points": 59,
+          "tracking_seconds": 0.7295990362763405,
+          "checkpoints": [
+            {
+              "frame": 7,
+              "points": 59,
+              "lift_mm": 29.889641285716916,
+              "carry_px": 0.4266308259850506,
+              "rest_px": 24.2622982458576,
+              "carry_fraction": 0.9322033898305084,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 8,
+              "points": 59,
+              "lift_mm": 46.08132918216068,
+              "carry_px": 0.46479426137823826,
+              "rest_px": 32.551670268198954,
+              "carry_fraction": 0.9491525423728814,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 9,
+              "points": 59,
+              "lift_mm": 62.311418422075214,
+              "carry_px": 0.442555066462326,
+              "rest_px": 38.89002288690083,
+              "carry_fraction": 0.9661016949152542,
+              "rest_fraction": 0.0
+            }
+          ],
+          "view_selection": {
+            "selected_camera": "cam_left_wrist",
+            "candidates": [
+              {
+                "camera": "cam_head",
+                "association": "out_of_view",
+                "overlap": 0.0,
+                "candidates": 4,
+                "reason": "current_target_not_uniquely_associated"
+              },
+              {
+                "camera": "cam_left_wrist",
+                "association": "matched",
+                "overlap": 0.8009894590294352,
+                "candidates": 2,
+                "mask_pixels": 67336,
+                "interior_pixels": 64921,
+                "seed_points": 60,
+                "reason": "current_visible_target_seeded"
+              },
+              {
+                "camera": "cam_right_wrist",
+                "association": "out_of_view",
+                "overlap": 0.0,
+                "candidates": 1,
+                "reason": "current_target_not_uniquely_associated"
+              }
+            ],
+            "criterion": "maximum uniquely-associated preclose seed count"
+          },
+          "reason": null,
+          "preclose_seeding": {
+            "association": "matched",
+            "overlap": 1.0,
+            "candidates": 1,
+            "mask_pixels": 67336,
+            "interior_pixels": 64921,
+            "seed_points": 60,
+            "reason": "current_visible_target_seeded"
+          },
+          "seed_overlap": 0.8009894590294352,
+          "overall_perception_status": "confirmed"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Model-led grasp-only probes, not full stacking or insertion benchmark success.",
+    "One layout per task and one planner seed; no population success-rate claim.",
+    "Different policies may execute different actions; reset-run outcome differences do not isolate tracker accuracy.",
+    "Hidden simulator labels are evaluator-only; reports are generated after policy exit.",
+    "Tracker wiring validation does not imply that the policy reached a lift or invoked tracking."
+  ]
+}

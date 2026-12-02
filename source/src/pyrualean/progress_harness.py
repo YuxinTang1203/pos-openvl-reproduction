@@ -5,6 +5,7 @@ pick/place primitive, no oracle scene predicates, no extra model allowance.
 """
 import copy
 import json
+import os
 from .pos_v4 import ScheduledPoSHarness
 from .pos_harness import validate_options as validate_pos
 
@@ -26,6 +27,14 @@ def validate_options(config):
  validate_pos({**config,'kind':'pos'})
 
 class ProgressHarness(ScheduledPoSHarness):
+ def _protocol_issues(self,value,role):
+  issues=super()._protocol_issues(value,role)
+  if (not issues and role=='pos_sentinel' and self.finish_requested
+      and os.environ.get('PYRUA_COHERENT_COMPLETION')=='1'):
+   from .completion_evidence import consistency_issues
+   issues+=consistency_issues(value,getattr(self,'_completion_candidate',{}))
+  return issues
+
  def __init__(self,kit,config,task,initial_images=()):
   validate_options(config)
   super().__init__(kit,{**config,'kind':'pos_schedule'},task,initial_images)
@@ -231,6 +240,13 @@ class ProgressHarness(ScheduledPoSHarness):
   result=self.schedule.decide(sequence=self.sequence,epoch=self.motion_epoch,gap=gap,
     important=self.important_event,error=self.error_event,finish=self.finish_requested,
     **kw)
+  if (self.finish_requested and result['due']
+      and os.environ.get('PYRUA_COHERENT_COMPLETION')=='1'):
+   # Allow the existing bounded repair+audit to use the original round cap.
+   # The runtime still enforces the unchanged total and planner reserves.
+   result['allowance_s']=max(result['allowance_s'],max(0.,min(
+    kw['auxiliary']-kw['spent'],kw['round_limit'],kw['remaining'])))
+   result['reason']='completion_consistency_repair_capacity'
   self._log('schedule_decision',sequence=self.sequence,motion_epoch=self.motion_epoch,
             auxiliary_spent_s=kw['spent'],**result)
   return result
@@ -241,6 +257,12 @@ class ProgressHarness(ScheduledPoSHarness):
   def feedback_call(**kw):
    nonlocal completion
    if final:kw['payload']=self._completion_payload(kw['payload'])
+   if final and os.environ.get('PYRUA_COHERENT_COMPLETION')=='1':
+    from .completion_evidence import PROMPT,review_context
+    kw['payload']['completion_evidence']=review_context(self.evidence,self.motion_epoch,
+     set(kw['payload'].get('evidence_delivery',{}).get('attached_image_ids',[])))
+    kw['prompt']+='\n'+PROMPT
+    if kw['role']=='pos_sentinel':self._completion_candidate=copy.deepcopy(kw['payload'].get('candidate',{}))
    kw['payload']={**kw['payload'],'task_progress':{'active':self.active,'subgoals':self.goals,'last_failure':self.last_failure,'claims_are_ground_truth':False}}
    kw['prompt']+='\nKeep fields within the declared schema limits (gap target <=240 characters). Task-progress claims are executor reports; independently check original task obligations against public outcome evidence.'
    if final:kw['prompt']+='\nFINAL AUDIT: verify the ENTIRE ORIGINAL TASK, not just the active subgoal. Preserve incomplete or unobserved obligations. Partial placement or executor claims do not establish task completion.'

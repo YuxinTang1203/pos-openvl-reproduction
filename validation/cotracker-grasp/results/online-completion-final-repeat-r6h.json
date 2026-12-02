@@ -1,0 +1,281 @@
+{
+  "episodes": [
+    {
+      "case": "wood",
+      "mode": "simple",
+      "wiring_valid": true,
+      "loaded_tracker": {
+        "path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r6h/outputs/positive-seed-0/frozen/simple/source/src/pyrualean/lift_tracking.py",
+        "backend": "cotracker3",
+        "auto_view": true,
+        "sha256": "5de6dba6ddc1e155caf5599f759e1eb97aac51588155efca81e525f3d5acf2b4"
+      },
+      "scope": "public_pregrasp_fixture",
+      "fixture": {
+        "native_steps": 19,
+        "wall_s": 5.263837054371834,
+        "scope": "Recorded public pregrasp commands, common to both backends; not model-generated."
+      },
+      "policy_status": "completed",
+      "native_steps": 33,
+      "policy_wall_s": 252.29937845095992,
+      "physical_grasp_success": true,
+      "reported_finish": {
+        "status": "success",
+        "summary": "Grasped and lifted the light-grain wooden block as instructed: located it at (-0.3832, -0.1407) with top_z 0.7951 (views=2), descended the left gripper to contact pose z≈0.7806 (pitch 90°, yaw ≈ grasp_yaw), issued one explicit set_gripper(CLOSE) which held a 0.030 m object (matching the block's 0.0275-0.0295 m footprint), then lifted straight up 5.9 cm to TCP (-0.3832, -0.1407, 0.8399) with unchanged XY and orientation. Verification: cotracker tracking of the same pre-close mask showed carry_fraction 1.0 over the full 59 mm lift; the head image at the old spot changed from pale light-grain block pixels (636 px pregrasp) to bare plank (89 px postlift); the current left-wrist view shows the same striped light-grain block clamped between the fingers. Per instruction, no reset/home/place/release or further grasp was attempted; the arm remains holding the block ~6 cm above its original position."
+      },
+      "correctly_confirmed_and_stopped": true,
+      "finish_attempts": 1,
+      "completion_reviews": [
+        {
+          "sequence": 12,
+          "approved": true,
+          "completion": {
+            "status": "satisfied",
+            "evidence": [
+              "obs-3-image-2",
+              "obs-3-image-3",
+              "obs-9",
+              "obs-11"
+            ],
+            "reason": "Task obligations met on fallible public receipts: block located (instance-1, center -0.3832,-0.1407,0.7801, top_z 0.7951); single explicit CLOSE with holding=True and near-closed opening (0.254 then 0.252, width_m 0.03); TCP lifted 59.2mm (~6cm) with XY preserved (<0.3mm) and orientation unchanged (89.9/0.2/0.0). Same-block follow is supported jointly by bound carried motion (cotracker3, cam_left_wrist, 60/60 points, carry_fraction 1.0 at all four checkpoints, rest_fraction 0.0) and the attached pixels: obs-3-image-3 shows the light-grain block held between closed fingers above the planks, while obs-3-image-2 shows no light-grain block left on the table (only small red and white cubes), with obs-9/obs-11 quantifying that change (old-spot mean RGB 164/124/108 -> 109/85/76; pale pixels 636 -> 89). Absolute object height is inferred from TCP translation under the carried-motion premise, not independently measured; no conflicting instance found and no prohibited reset/place/release/grasp occurred (obs-10 was a script-only exception)."
+          }
+        }
+      ],
+      "audit_image_delivery": [
+        {
+          "request": 11,
+          "sequence": 8,
+          "motion_epoch": 2,
+          "attached_images": [
+            {
+              "id": "obs-3-image-1",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 2,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-3-image-2",
+              "camera": "cam_head",
+              "motion_epoch": 2,
+              "current_eligible": true,
+              "from_pending": true
+            },
+            {
+              "id": "obs-3-image-3",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 2,
+              "current_eligible": true,
+              "from_pending": true
+            },
+            {
+              "id": "obs-4-image-0",
+              "camera": "cam_head",
+              "motion_epoch": 2,
+              "current_eligible": false,
+              "from_pending": true
+            }
+          ],
+          "missing_reference_ids": [
+            "obs-0-image-0"
+          ]
+        },
+        {
+          "request": 17,
+          "sequence": 12,
+          "motion_epoch": 2,
+          "attached_images": [
+            {
+              "id": "obs-11-image-0",
+              "camera": null,
+              "motion_epoch": 2,
+              "current_eligible": false,
+              "from_pending": true
+            },
+            {
+              "id": "obs-3-image-2",
+              "camera": "cam_head",
+              "motion_epoch": 2,
+              "current_eligible": true,
+              "from_pending": false
+            },
+            {
+              "id": "obs-3-image-3",
+              "camera": "cam_left_wrist",
+              "motion_epoch": 2,
+              "current_eligible": true,
+              "from_pending": false
+            },
+            {
+              "id": "obs-9-image-0",
+              "camera": null,
+              "motion_epoch": 2,
+              "current_eligible": false,
+              "from_pending": true
+            }
+          ],
+          "missing_reference_ids": [
+            "obs-4",
+            "obs-0-image-0",
+            "obs-1",
+            "obs-3-image-1",
+            "obs-6"
+          ]
+        }
+      ],
+      "camera_retention": {
+        "enabled": true,
+        "pos_path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r6h/outputs/positive-seed-0/frozen/simple/source/src/pyrualean/pos_harness.py",
+        "pos_sha256": "9f9127b249464608015252c1f0d736558a1fe69d74233dfe1eb4cf562f1e9cc3",
+        "helper_path": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/cotracker-grasp-20261202/online-r6h/outputs/positive-seed-0/frozen/simple/source/src/pyrualean/camera_evidence.py",
+        "helper_sha256": "bf132fcc5885513365fd4c9e66ba339506cb4039c39ba950ab9efcdeb150c8a9"
+      },
+      "completion_coherence": {
+        "enabled": true,
+        "progress_sha256": "cf46b83aae7c88e1cd5c15719147d19e16367bb1d2fd65d8610a37efcd999e48",
+        "helper_sha256": "f051f5681cb01169f255fddb28e2ef119b9b24fb851488c17610f6e44dbbccdc"
+      },
+      "completion_input_delivery": [
+        {
+          "request": 16,
+          "role": "pos_belief",
+          "motion_epoch": 2,
+          "receipt_ids": [
+            "obs-3"
+          ],
+          "current_receipt_ids": [
+            "obs-3"
+          ],
+          "measurements": 1,
+          "attached_images": 4
+        },
+        {
+          "request": 17,
+          "role": "pos_sentinel",
+          "motion_epoch": 2,
+          "receipt_ids": [
+            "obs-3"
+          ],
+          "current_receipt_ids": [
+            "obs-3"
+          ],
+          "measurements": 1,
+          "attached_images": 4
+        }
+      ],
+      "explicit_lifts": [
+        {
+          "truth": "carried",
+          "evaluator_instance": "block_2",
+          "target_lift_mm": 59.34,
+          "target_displacement_mm": 59.34,
+          "tcp_lift_mm": 59.23,
+          "translation_drift_mm": 0.14,
+          "rigid_drift_mm": 0.14,
+          "arm": "left",
+          "before_native_step": 24,
+          "after_native_step": 33,
+          "gripper_holding": true
+        }
+      ],
+      "selected_motion": [
+        {
+          "tracker": "cotracker3",
+          "status": "confirmed",
+          "camera": "cam_left_wrist",
+          "seed_points": 60,
+          "surviving_points": 60,
+          "tracking_seconds": 0.743364255875349,
+          "checkpoints": [
+            {
+              "frame": 6,
+              "points": 60,
+              "lift_mm": 17.620761081729942,
+              "carry_px": 1.7599087667946733,
+              "rest_px": 59.67636627046942,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 7,
+              "points": 60,
+              "lift_mm": 37.02547097912168,
+              "carry_px": 1.5901480583297238,
+              "rest_px": 104.82546426467297,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 8,
+              "points": 60,
+              "lift_mm": 56.9393914123596,
+              "carry_px": 1.445594299624235,
+              "rest_px": 136.21059608783122,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 9,
+              "points": 60,
+              "lift_mm": 59.229684675076946,
+              "carry_px": 1.0871092397688873,
+              "rest_px": 142.34904147970113,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            }
+          ],
+          "view_selection": {
+            "selected_camera": "cam_left_wrist",
+            "candidates": [
+              {
+                "camera": "cam_head",
+                "association": "out_of_view",
+                "overlap": 0.0,
+                "candidates": 11,
+                "reason": "current_target_not_uniquely_associated"
+              },
+              {
+                "camera": "cam_left_wrist",
+                "association": "matched",
+                "overlap": 0.7579180383698491,
+                "candidates": 1,
+                "mask_pixels": 33493,
+                "interior_pixels": 31943,
+                "seed_points": 60,
+                "reason": "current_visible_target_seeded"
+              },
+              {
+                "camera": "cam_right_wrist",
+                "association": "out_of_view",
+                "overlap": 0.0,
+                "candidates": 0,
+                "reason": "current_target_not_uniquely_associated"
+              }
+            ],
+            "criterion": "maximum uniquely-associated preclose seed count"
+          },
+          "reason": null,
+          "preclose_seeding": {
+            "association": "matched",
+            "overlap": 1.0,
+            "candidates": 1,
+            "mask_pixels": 33493,
+            "interior_pixels": 31943,
+            "seed_points": 60,
+            "reason": "current_visible_target_seeded"
+          },
+          "seed_overlap": 0.7579180383698491,
+          "overall_perception_status": "confirmed"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Model-led grasp-only probes, not full stacking or insertion benchmark success.",
+    "One layout per task and one planner seed; no population success-rate claim.",
+    "Different policies may execute different actions; reset-run outcome differences do not isolate tracker accuracy.",
+    "Hidden simulator labels are evaluator-only; reports are generated after policy exit.",
+    "Tracker wiring validation does not imply that the policy reached a lift or invoked tracking."
+  ]
+}

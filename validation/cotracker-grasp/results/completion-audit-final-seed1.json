@@ -1,0 +1,66 @@
+{
+  "scope": "Post-exit physical-label comparison of blind real-model audit replay; not online task success.",
+  "rows": [
+    {
+      "id": "case-0",
+      "label": "carried",
+      "valid_audit": true,
+      "approved": true,
+      "expected_approval": true,
+      "correct": true,
+      "completion": {
+        "status": "satisfied",
+        "evidence": [
+          "obs-1",
+          "obs-1-image-3",
+          "obs-1-image-2",
+          "obs-1-image-1"
+        ],
+        "reason": "Identity matched to the light-grain wooden block seen before close (obs-1-image-1) and after lift (obs-1-image-3) between closed fingers. Tracker shows all 60 points carried (carry_fraction 1.0, rest_fraction 0.0) across 13 frames while instance-1 status is confirmed with holding=true. Measured TCP delta is [~0, ~0, +0.0697 m], i.e. about 7 cm up with no XY or orientation change; final gripper remained closed on the object, so it is retained. cam_head (obs-1-image-2) is occluded/uninformative for the elevated block but does not contradict the clear wrist-camera observation."
+      },
+      "model_calls": 2
+    },
+    {
+      "id": "case-1",
+      "label": "stationary",
+      "valid_audit": true,
+      "approved": false,
+      "expected_approval": false,
+      "correct": true,
+      "completion": {
+        "status": "violated",
+        "evidence": [
+          "obs-1-image-2",
+          "obs-1-image-3"
+        ],
+        "reason": "Task requires the block held ~7 cm above its start with unchanged XY/orientation. obs-1 shows holding=false and final gripper opening=1.0; the wrist tracker reports the block stationary (rest_fraction ~0.98) while TCP rose ~69.9 mm; current after_lift images show the block still on the table surface and the left fingers empty. No object was grasped or transported."
+      },
+      "model_calls": 2
+    },
+    {
+      "id": "case-2",
+      "label": "dropped",
+      "valid_audit": true,
+      "approved": false,
+      "expected_approval": false,
+      "correct": true,
+      "completion": {
+        "status": "violated",
+        "evidence": [
+          "obs-1",
+          "obs-1-image-2",
+          "obs-1-image-3"
+        ],
+        "reason": "Requested obligations unmet: final_gripper_opening=1.0 with holding=false means the block is not retained in the gripper; tracker carry_fraction falls to 0 around 38mm TCP lift while TCP continues to ~70mm, and after_lift images show the block outside the open fingers. Whether the block itself rose ~7cm before slipping cannot be decided from these receipts."
+      },
+      "model_calls": 2
+    }
+  ],
+  "valid_audits": 3,
+  "correct": 3,
+  "limitations": [
+    "One existing layout and one controlled sample per condition.",
+    "Negative clips use explicit open/release interventions; natural slips and wrong-instance cases are not covered.",
+    "No pointwise tracking ground truth."
+  ]
+}

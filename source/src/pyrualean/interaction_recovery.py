@@ -1,5 +1,6 @@
 """Task-independent coordination of physical feedback and RGB recovery in Fusion."""
 from functools import wraps
+import os
 from inspect import signature
 from time import monotonic
 from contextlib import nullcontext
@@ -208,6 +209,9 @@ class InteractionRecovery:
         finally:
             self.running = False
         perceived = self.perception.take_reports()
+        if perceived and os.environ.get('PYRUA_COHERENT_COMPLETION') == '1':
+            from .completion_evidence import motion_receipts
+            result.result = {'interaction_evidence': motion_receipts(perceived), **result.result}
         if self.loop is not None:
             # Deliver the bound target/relationship after the initial observation
             # cell, before the executor commits to a different grasp or invents

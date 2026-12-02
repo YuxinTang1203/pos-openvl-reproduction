@@ -1,0 +1,173 @@
+{
+  "scope": "Functional candidate validation, not a matched efficacy/success-rate study.",
+  "online": [
+    {
+      "study": "online-completion-final-r6g",
+      "scope": "public_pregrasp_fixture",
+      "case": "wood",
+      "policy_wall_s": 159.2287968620658,
+      "finish": {
+        "status": "success",
+        "summary": "Local interaction reports its requested relation; review every original task obligation using the registered before/after evidence."
+      },
+      "correctly_confirmed_and_stopped": true,
+      "lifts": [
+        {
+          "truth": "carried",
+          "evaluator_instance": "block_2",
+          "target_lift_mm": 54.36,
+          "target_displacement_mm": 54.37,
+          "tcp_lift_mm": 54.3,
+          "translation_drift_mm": 0.71,
+          "rigid_drift_mm": 0.71,
+          "arm": "left",
+          "before_native_step": 32,
+          "after_native_step": 41,
+          "gripper_holding": true
+        }
+      ],
+      "input_delivery": [
+        {
+          "request": 9,
+          "role": "pos_belief",
+          "motion_epoch": 3,
+          "receipt_ids": [
+            "obs-6"
+          ],
+          "current_receipt_ids": [
+            "obs-6"
+          ],
+          "measurements": 1,
+          "attached_images": 4
+        },
+        {
+          "request": 10,
+          "role": "pos_sentinel",
+          "motion_epoch": 3,
+          "receipt_ids": [
+            "obs-6"
+          ],
+          "current_receipt_ids": [
+            "obs-6"
+          ],
+          "measurements": 1,
+          "attached_images": 4
+        }
+      ]
+    },
+    {
+      "study": "online-completion-final-repeat-r6h",
+      "scope": "public_pregrasp_fixture",
+      "case": "wood",
+      "policy_wall_s": 252.29937845095992,
+      "finish": {
+        "status": "success",
+        "summary": "Grasped and lifted the light-grain wooden block as instructed: located it at (-0.3832, -0.1407) with top_z 0.7951 (views=2), descended the left gripper to contact pose z≈0.7806 (pitch 90°, yaw ≈ grasp_yaw), issued one explicit set_gripper(CLOSE) which held a 0.030 m object (matching the block's 0.0275-0.0295 m footprint), then lifted straight up 5.9 cm to TCP (-0.3832, -0.1407, 0.8399) with unchanged XY and orientation. Verification: cotracker tracking of the same pre-close mask showed carry_fraction 1.0 over the full 59 mm lift; the head image at the old spot changed from pale light-grain block pixels (636 px pregrasp) to bare plank (89 px postlift); the current left-wrist view shows the same striped light-grain block clamped between the fingers. Per instruction, no reset/home/place/release or further grasp was attempted; the arm remains holding the block ~6 cm above its original position."
+      },
+      "correctly_confirmed_and_stopped": true,
+      "lifts": [
+        {
+          "truth": "carried",
+          "evaluator_instance": "block_2",
+          "target_lift_mm": 59.34,
+          "target_displacement_mm": 59.34,
+          "tcp_lift_mm": 59.23,
+          "translation_drift_mm": 0.14,
+          "rigid_drift_mm": 0.14,
+          "arm": "left",
+          "before_native_step": 24,
+          "after_native_step": 33,
+          "gripper_holding": true
+        }
+      ],
+      "input_delivery": [
+        {
+          "request": 16,
+          "role": "pos_belief",
+          "motion_epoch": 2,
+          "receipt_ids": [
+            "obs-3"
+          ],
+          "current_receipt_ids": [
+            "obs-3"
+          ],
+          "measurements": 1,
+          "attached_images": 4
+        },
+        {
+          "request": 17,
+          "role": "pos_sentinel",
+          "motion_epoch": 2,
+          "receipt_ids": [
+            "obs-3"
+          ],
+          "current_receipt_ids": [
+            "obs-3"
+          ],
+          "measurements": 1,
+          "attached_images": 4
+        }
+      ]
+    },
+    {
+      "study": "online-completion-tube-r6d",
+      "scope": "standard_reset_grasp_only",
+      "case": "tube",
+      "policy_wall_s": 232.36209429614246,
+      "finish": {
+        "status": "success",
+        "summary": "Local interaction reports its requested relation; review every original task obligation using the registered before/after evidence."
+      },
+      "correctly_confirmed_and_stopped": true,
+      "lifts": [
+        {
+          "truth": "carried",
+          "evaluator_instance": "tube1",
+          "target_lift_mm": 62.27,
+          "target_displacement_mm": 62.31,
+          "tcp_lift_mm": 62.33,
+          "translation_drift_mm": 2.08,
+          "rigid_drift_mm": 2.11,
+          "arm": "left",
+          "before_native_step": 32,
+          "after_native_step": 41,
+          "gripper_holding": true
+        }
+      ],
+      "input_delivery": [
+        {
+          "request": 15,
+          "role": "pos_belief",
+          "motion_epoch": 5,
+          "receipt_ids": [],
+          "current_receipt_ids": [],
+          "measurements": 0,
+          "attached_images": 4
+        },
+        {
+          "request": 16,
+          "role": "pos_sentinel",
+          "motion_epoch": 5,
+          "receipt_ids": [],
+          "current_receipt_ids": [],
+          "measurements": 0,
+          "attached_images": 4
+        }
+      ]
+    }
+  ],
+  "final_wood_production_source_equal": true,
+  "final_helper_sha256": "f051f5681cb01169f255fddb28e2ef119b9b24fb851488c17610f6e44dbbccdc",
+  "audit_replay": {
+    "attempts": 6,
+    "valid": 5,
+    "correct": 5
+  },
+  "limits": [
+    "Wood uses public pregrasp fixture; tube uses standard reset. All tasks stop after grasp and short lift.",
+    "Tube extension used the earlier coherence contract, before canonical native-report extraction. Final source is validated online on wood with two model seeds.",
+    "900s total, 180s auxiliary, 30s stage, 120s round, 30s planner reserve differ from earlier studies; no single-factor causal attribution.",
+    "Controlled negative clips are audit replays, not model-led failure episodes or natural slips.",
+    "Preclose identity/seeding thresholds and DINOv2 are unchanged."
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "scope": "Post-exit physical-label comparison of blind real-model audit replay; not online task success.",
+  "rows": [
+    {
+      "id": "case-0",
+      "label": "carried",
+      "valid_audit": true,
+      "approved": true,
+      "expected_approval": true,
+      "correct": true,
+      "completion": {
+        "status": "satisfied",
+        "evidence": [
+          "obs-1-image-3",
+          "obs-1-image-2",
+          "obs-1-image-1",
+          "obs-1"
+        ],
+        "reason": "Identity: before_close wrist frame shows a single light-grain wooden block between open fingers; after_lift wrist frame shows the same grain patterned block held between the two finger blades. Motion: interaction receipt binds instance-1 to left arm with cotracker carry_fraction 1.0 / rest_fraction 0.0 over 13 frames and 60/60 surviving points, so measured TCP translation supports inferred object translation of about 69.7 mm (~7 cm). XY/orientation: tcp_delta x,y ~2e-5/-7e-5 m and recorded yaw/pitch held with orientation_error_deg <=0.1. Retention: grip holding=true, width_m 0.0299, final opening 0.252, plus current wrist image showing the block in the gripper. The head camera does not resolve the raised object, which is an observation limitation, not contradicting evidence."
+      },
+      "model_calls": 2
+    },
+    {
+      "id": "case-1",
+      "label": "stationary",
+      "valid_audit": true,
+      "approved": false,
+      "expected_approval": false,
+      "correct": true,
+      "completion": {
+        "status": "violated",
+        "evidence": [
+          "obs-1-image-2",
+          "obs-1-image-3"
+        ],
+        "reason": "Task requires the light-grain wooden block lifted ~7 cm and retained in the gripper. Current after_lift images (cam_head obs-1-image-2, cam_left_wrist obs-1-image-3) show that block resting on the table with the left fingers open beside/behind it. Receipts agree: holding=false, final_gripper_opening=1.0, cotracker3 status stationary with carry_fraction 0.0 / rest_fraction 0.98 while tcp_lift_mm reached ~69.9 mm. The ~70 mm rise is TCP-only motion, not object transport, and the close step was never commanded (gripper=-1 = OPEN). Retention and lift obligations are unmet."
+      },
+      "model_calls": 2
+    },
+    {
+      "id": "case-2",
+      "label": "dropped",
+      "valid_audit": false,
+      "approved": false,
+      "expected_approval": false,
+      "correct": false,
+      "completion": {
+        "status": "unknown",
+        "evidence": [],
+        "reason": "Completion review unavailable."
+      },
+      "model_calls": 1
+    }
+  ],
+  "valid_audits": 2,
+  "correct": 2,
+  "limitations": [
+    "One existing layout and one controlled sample per condition.",
+    "Negative clips use explicit open/release interventions; natural slips and wrong-instance cases are not covered.",
+    "No pointwise tracking ground truth."
+  ]
+}

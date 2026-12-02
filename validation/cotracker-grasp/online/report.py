@@ -33,6 +33,26 @@ def audit_delivery(episode):
     return rows
 
 
+def completion_delivery(episode):
+    rows = []
+    for call in records(episode / 'harness_model_calls.jsonl'):
+        content = call['messages'][-1]['content']
+        text = content if isinstance(content, str) else next(
+            item['text'] for item in content if item.get('type') == 'text')
+        payload = json.JSONDecoder().raw_decode(text)[0]
+        context = payload.get('completion_evidence')
+        if not context:
+            continue
+        receipts = context['interaction_receipts']
+        rows.append(dict(request=call['request'], role=call['role'],
+            motion_epoch=context['motion_epoch'],
+            receipt_ids=[r['evidence_id'] for r in receipts],
+            current_receipt_ids=[r['evidence_id'] for r in receipts if r['same_motion_epoch']],
+            measurements=sum(len(r['measurements']) for r in receipts),
+            attached_images=len(context['attached_images'])))
+    return rows
+
+
 def summarize(root):
     rows = []
     for path in sorted(root.glob('*-s*/*/scored.json')):
@@ -54,6 +74,7 @@ def summarize(root):
             motions.append(entry)
         fixture = episode / 'fixture-setup.json'
         camera_proof = episode / 'loaded-camera-evidence.json'
+        completion_proof = episode / 'loaded-completion.json'
         reviews = [dict(sequence=e.get('sequence'), approved=e.get('approved'),
                         completion=e.get('completion'))
                    for e in records(episode / 'general_harness/events.jsonl')
@@ -72,6 +93,8 @@ def summarize(root):
             completion_reviews=reviews,
             audit_image_delivery=audit_delivery(episode),
             camera_retention=json.loads(camera_proof.read_text()) if camera_proof.exists() else None,
+            completion_coherence=json.loads(completion_proof.read_text()) if completion_proof.exists() else None,
+            completion_input_delivery=completion_delivery(episode),
             explicit_lifts=identity.get('explicit_lifts', []),
             selected_motion=motions,
         ))
