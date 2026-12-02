@@ -2,6 +2,18 @@
 
 目标是分别检查完整任务成功率与感知验证准确率。使用上一轮已经验证的远端冻结生产源码（online-r6g），两组均启用完成审核一致性修复、当前相机证据保留和自动预闭合视角，只切换 LK / CoTracker3。保留 SAM3、DINOv2、原关联门槛和运动判据。
 
+## 与原版 PoS + OpenVL 的关系
+
+原版 PoS + OpenVL 已完成过三块堆叠。核对 2026-11-19 的 `work/openvl-outcome-multitask-20261119/stack_blocks-fusion` 原始策略记录和官方判分，实际运行的是 `v17_ablation/fusion`，PoS 与 OpenVL 均启用。布局 0 官方 `success=true`、归一化得分 1.0，策略用时 895.58 秒，执行 177 个环境步。官方结果文件的 SHA-256 为 `117b7aac5c033705b64fc53e97b00912e1fec4f50cff9869aee75b750b3529a6`。成功局源码仍在该实验根目录的 `source/` 下，部署配置仍保存在该局的 `robodojo/XPolicyLab/policy/PyRUA_Paired/deploy.yml`。
+
+本轮 LK 是实验配置内的跟踪对照。原版 [fusion 配置](../../../source/integrations/migrations/general_harness/ablation_fusion.json)启用 PoS 和 OpenVL。本轮 [启动脚本](run_pair.sh)给两组传入了 `config-migrated.json`，额外启用精细接触、交互恢复、`interaction_loop` 和主动视角，并补充了任务结束指令。两组的 0/8 只适用于这套实验配置。原版没有进入本轮配对，无法估计相对原版的收益或回退幅度。
+
+复看四局堆叠的 `messages.json`，在真实工具回执中统计 `interaction_pending.reason`。布局 23 的 LK 和 CoTracker3 局各出现 16 次接触位姿未就绪的闭爪拒绝，布局 46 的 CoTracker3 局出现 24 次，LK 局另有 4 次放置后重抓高度未解析。前三组计数包含独立闭爪和随移动闭爪两个入口。三局达到 1200 秒总时限，另一局以模型请求超时结束。日志证实新增控制层改变了部分实际执行，但没有隔离出单项改动对成功率的影响。
+
+原版成功局使用 `qwen3.8-flash`、`high` 推理档、5400 秒和 100 个模型回合上限，指令为任务卡原文。本轮是同名模型的 `xhigh` 推理档、1200 秒、60 回合和布局 23/46。另核对过三个早期 OpenVL 批次的 15 个官方结果，各批在布局 0–4 均为 4/5。这三个批次的配置只可作为历史证据，成功次数不能并入原版 PoS + OpenVL 的数据。
+
+若继续验证迁移，应先用已成功的配置和布局 0 做回归，以相同源码、指令、模型及预算比较原版和仅增加只读跟踪证据的版本。用堆叠检查原有成功路径，用原版已经暴露缺口的任务评估收益。新增接触和恢复门控需要单独评估。
+
 ## 最终结果
 
 16 局、8 组配对全部结束，官方结果均有效。**当前冻结配置下，两组完整任务均为 0/8，尚未证明 CoTracker3 提高完整任务成功率。**
