@@ -1,0 +1,325 @@
+[
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-probes-r2/tape-s0/tape-s0/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-probes-r2/tape-s0/tape-s0/simple/bench/eval_result/RoboDojo/general_pickup/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-general_pickup_l48-s0-1147895-1796205675/episode_0000000_cam_head_fail.mp4",
+    "frames": 2,
+    "selected": null,
+    "lifts": [],
+    "head_masks": 0,
+    "images": [
+      "001_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-probes-r2/tape-s1/tape-s1/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-probes-r2/tape-s1/tape-s1/simple/bench/eval_result/RoboDojo/general_pickup/PyRUA_Lean/arx_x5/1_ckpt_name=pyrualean,action_type=joint/pyrualean-general_pickup_l48-s1-1596010-1796207028/episode_0000000_cam_head_fail.mp4",
+    "frames": 2,
+    "selected": null,
+    "lifts": [],
+    "head_masks": 2,
+    "images": [
+      "001_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-probes-r2/tube-s0/tube-s0/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-probes-r2/tube-s0/tube-s0/simple/bench/eval_result/RoboDojo/insert_tubes/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-insert_tubes_l0-s0-1293676-1796206151/episode_0000000_cam_head_fail.mp4",
+    "frames": 73,
+    "selected": "tube1",
+    "lifts": [
+      {
+        "truth": "carried",
+        "evaluator_instance": "tube1",
+        "target_lift_mm": 67.29,
+        "target_displacement_mm": 67.29,
+        "tcp_lift_mm": 67.13,
+        "translation_drift_mm": 0.61,
+        "rigid_drift_mm": 0.62,
+        "arm": "left",
+        "before_native_step": 62,
+        "after_native_step": 71,
+        "gripper_holding": true
+      }
+    ],
+    "head_masks": 2,
+    "images": [
+      "001_cam_head.png",
+      "010_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-probes-r2/tube-s1/tube-s1/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-probes-r2/tube-s1/tube-s1/simple/bench/eval_result/RoboDojo/insert_tubes/PyRUA_Lean/arx_x5/1_ckpt_name=pyrualean,action_type=joint/pyrualean-insert_tubes_l0-s1-2066287-1796208565/episode_0000000_cam_head_fail.mp4",
+    "frames": 91,
+    "selected": "tube1",
+    "lifts": [
+      {
+        "truth": "carried",
+        "evaluator_instance": "tube1",
+        "target_lift_mm": 69.77,
+        "target_displacement_mm": 69.85,
+        "tcp_lift_mm": 69.49,
+        "translation_drift_mm": 3.48,
+        "rigid_drift_mm": 3.5,
+        "arm": "left",
+        "before_native_step": 43,
+        "after_native_step": 53,
+        "gripper_holding": true
+      }
+    ],
+    "head_masks": 2,
+    "images": [
+      "001_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-probes-r2/wood-s0/wood-s0/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-probes-r2/wood-s0/wood-s0/simple/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-stack_blocks_l46-s0-796985-1796204607/episode_0000000_cam_head_fail.mp4",
+    "frames": 72,
+    "selected": "block_2",
+    "lifts": [
+      {
+        "truth": "carried",
+        "evaluator_instance": "block_2",
+        "target_lift_mm": 54.34,
+        "target_displacement_mm": 54.35,
+        "tcp_lift_mm": 54.29,
+        "translation_drift_mm": 1.13,
+        "rigid_drift_mm": 1.13,
+        "arm": "left",
+        "before_native_step": 23,
+        "after_native_step": 32,
+        "gripper_holding": true
+      }
+    ],
+    "head_masks": 2,
+    "images": [
+      "001_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-probes-r2/wood-s1/wood-s1/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-probes-r2/wood-s1/wood-s1/simple/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Lean/arx_x5/1_ckpt_name=pyrualean,action_type=joint/pyrualean-stack_blocks_l46-s1-1466638-1796206595/episode_0000000_cam_head_fail.mp4",
+    "frames": 89,
+    "selected": "block_1",
+    "lifts": [
+      {
+        "truth": "carried",
+        "evaluator_instance": "block_1",
+        "target_lift_mm": 59.39,
+        "target_displacement_mm": 59.39,
+        "tcp_lift_mm": 59.41,
+        "translation_drift_mm": 0.4,
+        "rigid_drift_mm": 0.41,
+        "arm": "left",
+        "before_native_step": 57,
+        "after_native_step": 66,
+        "gripper_holding": true
+      }
+    ],
+    "head_masks": 3,
+    "images": [
+      "001_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/completion-evidence-300/tube-s0/tube-s0/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/completion-evidence-300/tube-s0/tube-s0/simple/bench/eval_result/RoboDojo/insert_tubes/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-insert_tubes_l0-s0-3444459-1796213823/episode_0000000_cam_head_fail.mp4",
+    "frames": 69,
+    "selected": "tube1",
+    "lifts": [
+      {
+        "truth": "carried",
+        "evaluator_instance": "tube1",
+        "target_lift_mm": 60.2,
+        "target_displacement_mm": 60.2,
+        "tcp_lift_mm": 59.71,
+        "translation_drift_mm": 0.67,
+        "rigid_drift_mm": 0.66,
+        "arm": "left",
+        "before_native_step": 58,
+        "after_native_step": 67,
+        "gripper_holding": true
+      }
+    ],
+    "head_masks": 1,
+    "images": [
+      "006_cam_head.before_close_58.png",
+      "001_cam_head.png",
+      "010_cam_head.png",
+      "008_cam_head.after_lift_67.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/completion-evidence-300/wood-s0/wood-s0/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/completion-evidence-300/wood-s0/wood-s0/simple/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-stack_blocks_l46-s0-3377924-1796213413/episode_0000000_cam_head_fail.mp4",
+    "frames": 35,
+    "selected": "block_2",
+    "lifts": [
+      {
+        "truth": "carried",
+        "evaluator_instance": "block_2",
+        "target_lift_mm": 67.29,
+        "target_displacement_mm": 67.29,
+        "tcp_lift_mm": 67.28,
+        "translation_drift_mm": 0.29,
+        "rigid_drift_mm": 0.29,
+        "arm": "left",
+        "before_native_step": 24,
+        "after_native_step": 33,
+        "gripper_holding": true
+      }
+    ],
+    "head_masks": 1,
+    "images": [
+      "011_cam_head.after_lift_33.png",
+      "009_cam_head.before_close_24.png",
+      "001_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/completion-joint-300/tube-s0/tube-s0/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/completion-joint-300/tube-s0/tube-s0/simple/bench/eval_result/RoboDojo/insert_tubes/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-insert_tubes_l0-s0-2863651-1796210968/episode_0000000_cam_head_fail.mp4",
+    "frames": 79,
+    "selected": "tube1",
+    "lifts": [
+      {
+        "truth": "carried",
+        "evaluator_instance": "tube1",
+        "target_lift_mm": 62.6,
+        "target_displacement_mm": 65.84,
+        "tcp_lift_mm": 62.39,
+        "translation_drift_mm": 20.38,
+        "rigid_drift_mm": 20.35,
+        "arm": "left",
+        "before_native_step": 60,
+        "after_native_step": 69,
+        "gripper_holding": true
+      }
+    ],
+    "head_masks": 2,
+    "images": [
+      "001_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/completion-joint-300/wood-s0/wood-s0/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/completion-joint-300/wood-s0/wood-s0/simple/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-stack_blocks_l46-s0-2695884-1796210544/episode_0000000_cam_head_fail.mp4",
+    "frames": 63,
+    "selected": "block_2",
+    "lifts": [
+      {
+        "truth": "carried",
+        "evaluator_instance": "block_2",
+        "target_lift_mm": 59.29,
+        "target_displacement_mm": 59.29,
+        "tcp_lift_mm": 59.24,
+        "translation_drift_mm": 0.98,
+        "rigid_drift_mm": 0.98,
+        "arm": "left",
+        "before_native_step": 23,
+        "after_native_step": 32,
+        "gripper_holding": true
+      }
+    ],
+    "head_masks": 2,
+    "images": [
+      "001_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-budget-600/tape-s0/tape-s0/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-budget-600/tape-s0/tape-s0/simple/bench/eval_result/RoboDojo/general_pickup/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-general_pickup_l48-s0-2450928-1796209721/episode_0000000_cam_head_fail.mp4",
+    "frames": 98,
+    "selected": null,
+    "lifts": [
+      {
+        "truth": "unscored",
+        "reason": "ambiguous_evaluator_association",
+        "arm": "right",
+        "before_native_step": 31,
+        "after_native_step": 37,
+        "gripper_holding": true
+      }
+    ],
+    "head_masks": 2,
+    "images": [
+      "001_cam_head.png",
+      "015_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-budget-600/tape-s1/tape-s1/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-budget-600/tape-s1/tape-s1/simple/bench/eval_result/RoboDojo/general_pickup/PyRUA_Lean/arx_x5/1_ckpt_name=pyrualean,action_type=joint/pyrualean-general_pickup_l48-s1-3508756-1796214229/episode_0000000_cam_head_fail.mp4",
+    "frames": 4,
+    "selected": null,
+    "lifts": [],
+    "head_masks": 0,
+    "images": [
+      "001_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-budget-600/tube-s0/tube-s0/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-budget-600/tube-s0/tube-s0/simple/bench/eval_result/RoboDojo/insert_tubes/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-insert_tubes_l0-s0-2977745-1796211375/episode_0000000_cam_head_fail.mp4",
+    "frames": 29,
+    "selected": "tube1",
+    "lifts": [],
+    "head_masks": 2,
+    "images": [
+      "001_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-budget-600/wood-s0/wood-s0/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-budget-600/wood-s0/wood-s0/simple/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Lean/arx_x5/0_ckpt_name=pyrualean,action_type=joint/pyrualean-stack_blocks_l46-s0-2215140-1796208992/episode_0000000_cam_head_fail.mp4",
+    "frames": 36,
+    "selected": "block_2",
+    "lifts": [
+      {
+        "truth": "carried",
+        "evaluator_instance": "block_2",
+        "target_lift_mm": 54.34,
+        "target_displacement_mm": 54.34,
+        "tcp_lift_mm": 54.29,
+        "translation_drift_mm": 0.98,
+        "rigid_drift_mm": 0.98,
+        "arm": "left",
+        "before_native_step": 25,
+        "after_native_step": 34,
+        "gripper_holding": true
+      }
+    ],
+    "head_masks": 1,
+    "images": [
+      "001_cam_head.png",
+      "006_cam_head.png",
+      "010_cam_head.png"
+    ]
+  },
+  {
+    "episode": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-budget-600/wood-s1/wood-s1/simple",
+    "video": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-simple-20261202/outputs/grasp-budget-600/wood-s1/wood-s1/simple/bench/eval_result/RoboDojo/stack_blocks/PyRUA_Lean/arx_x5/1_ckpt_name=pyrualean,action_type=joint/pyrualean-stack_blocks_l46-s1-3249223-1796212706/episode_0000000_cam_head_fail.mp4",
+    "frames": 133,
+    "selected": "block_1",
+    "lifts": [
+      {
+        "truth": "carried",
+        "evaluator_instance": "block_1",
+        "target_lift_mm": 57.4,
+        "target_displacement_mm": 57.41,
+        "tcp_lift_mm": 57.44,
+        "translation_drift_mm": 0.55,
+        "rigid_drift_mm": 0.55,
+        "arm": "left",
+        "before_native_step": 122,
+        "after_native_step": 131,
+        "gripper_holding": true
+      }
+    ],
+    "head_masks": 2,
+    "images": [
+      "001_cam_head.png"
+    ]
+  }
+]

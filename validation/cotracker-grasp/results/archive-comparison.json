@@ -1,0 +1,813 @@
+{
+  "device": "cuda",
+  "rows": [
+    {
+      "id": "grasp-probes-r2-tube-s0-0",
+      "label": "carried",
+      "frames": 72,
+      "seeds": 8,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "reason": "runtime_clip_limit_64",
+          "seconds": 2.0187348127365112e-05
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "reason": "runtime_clip_limit_64",
+          "seconds": 2.0638108253479004e-06
+        }
+      }
+    },
+    {
+      "id": "grasp-probes-r2-tube-s1-0",
+      "label": "carried",
+      "frames": 54,
+      "seeds": 9,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 9,
+          "surviving_points": 4,
+          "motion_reference_frame": 48,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 9
+            },
+            {
+              "frame": 2,
+              "valid_points": 9
+            },
+            {
+              "frame": 3,
+              "valid_points": 9
+            },
+            {
+              "frame": 4,
+              "valid_points": 9
+            },
+            {
+              "frame": 5,
+              "valid_points": 9
+            },
+            {
+              "frame": 6,
+              "valid_points": 9
+            },
+            {
+              "frame": 7,
+              "valid_points": 9
+            },
+            {
+              "frame": 8,
+              "valid_points": 9
+            },
+            {
+              "frame": 9,
+              "valid_points": 9
+            },
+            {
+              "frame": 10,
+              "valid_points": 9
+            },
+            {
+              "frame": 11,
+              "valid_points": 9
+            },
+            {
+              "frame": 12,
+              "valid_points": 9
+            },
+            {
+              "frame": 13,
+              "valid_points": 9
+            },
+            {
+              "frame": 14,
+              "valid_points": 9
+            },
+            {
+              "frame": 15,
+              "valid_points": 9
+            },
+            {
+              "frame": 16,
+              "valid_points": 8
+            },
+            {
+              "frame": 17,
+              "valid_points": 8
+            },
+            {
+              "frame": 18,
+              "valid_points": 8
+            },
+            {
+              "frame": 19,
+              "valid_points": 7
+            },
+            {
+              "frame": 20,
+              "valid_points": 6
+            },
+            {
+              "frame": 21,
+              "valid_points": 6
+            },
+            {
+              "frame": 22,
+              "valid_points": 6
+            },
+            {
+              "frame": 23,
+              "valid_points": 6
+            },
+            {
+              "frame": 24,
+              "valid_points": 6
+            },
+            {
+              "frame": 25,
+              "valid_points": 6
+            },
+            {
+              "frame": 26,
+              "valid_points": 6
+            },
+            {
+              "frame": 27,
+              "valid_points": 5
+            },
+            {
+              "frame": 28,
+              "valid_points": 5
+            },
+            {
+              "frame": 29,
+              "valid_points": 5
+            },
+            {
+              "frame": 30,
+              "valid_points": 5
+            },
+            {
+              "frame": 31,
+              "valid_points": 5
+            },
+            {
+              "frame": 32,
+              "valid_points": 5
+            },
+            {
+              "frame": 33,
+              "valid_points": 5
+            },
+            {
+              "frame": 34,
+              "valid_points": 5
+            },
+            {
+              "frame": 35,
+              "valid_points": 5
+            },
+            {
+              "frame": 36,
+              "valid_points": 5
+            },
+            {
+              "frame": 37,
+              "valid_points": 5
+            },
+            {
+              "frame": 38,
+              "valid_points": 4
+            }
+          ],
+          "seconds": 0.07543538324534893
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 9,
+          "surviving_points": 3,
+          "motion_reference_frame": 48,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 9
+            },
+            {
+              "frame": 2,
+              "valid_points": 9
+            },
+            {
+              "frame": 3,
+              "valid_points": 9
+            },
+            {
+              "frame": 4,
+              "valid_points": 9
+            },
+            {
+              "frame": 5,
+              "valid_points": 9
+            },
+            {
+              "frame": 6,
+              "valid_points": 9
+            },
+            {
+              "frame": 7,
+              "valid_points": 9
+            },
+            {
+              "frame": 8,
+              "valid_points": 9
+            },
+            {
+              "frame": 9,
+              "valid_points": 9
+            },
+            {
+              "frame": 10,
+              "valid_points": 9
+            },
+            {
+              "frame": 11,
+              "valid_points": 9
+            },
+            {
+              "frame": 12,
+              "valid_points": 9
+            },
+            {
+              "frame": 13,
+              "valid_points": 9
+            },
+            {
+              "frame": 14,
+              "valid_points": 9
+            },
+            {
+              "frame": 15,
+              "valid_points": 9
+            },
+            {
+              "frame": 16,
+              "valid_points": 9
+            },
+            {
+              "frame": 17,
+              "valid_points": 9
+            },
+            {
+              "frame": 18,
+              "valid_points": 9
+            },
+            {
+              "frame": 19,
+              "valid_points": 9
+            },
+            {
+              "frame": 20,
+              "valid_points": 9
+            },
+            {
+              "frame": 21,
+              "valid_points": 9
+            },
+            {
+              "frame": 22,
+              "valid_points": 9
+            },
+            {
+              "frame": 23,
+              "valid_points": 9
+            },
+            {
+              "frame": 24,
+              "valid_points": 9
+            },
+            {
+              "frame": 25,
+              "valid_points": 9
+            },
+            {
+              "frame": 26,
+              "valid_points": 9
+            },
+            {
+              "frame": 27,
+              "valid_points": 9
+            },
+            {
+              "frame": 28,
+              "valid_points": 9
+            },
+            {
+              "frame": 29,
+              "valid_points": 9
+            },
+            {
+              "frame": 30,
+              "valid_points": 9
+            },
+            {
+              "frame": 31,
+              "valid_points": 9
+            },
+            {
+              "frame": 32,
+              "valid_points": 9
+            },
+            {
+              "frame": 33,
+              "valid_points": 9
+            },
+            {
+              "frame": 34,
+              "valid_points": 9
+            },
+            {
+              "frame": 35,
+              "valid_points": 9
+            },
+            {
+              "frame": 36,
+              "valid_points": 9
+            },
+            {
+              "frame": 37,
+              "valid_points": 9
+            },
+            {
+              "frame": 38,
+              "valid_points": 9
+            },
+            {
+              "frame": 39,
+              "valid_points": 9
+            },
+            {
+              "frame": 40,
+              "valid_points": 8
+            },
+            {
+              "frame": 41,
+              "valid_points": 5
+            },
+            {
+              "frame": 42,
+              "valid_points": 3
+            }
+          ],
+          "seconds": 3.787666689604521
+        }
+      }
+    },
+    {
+      "id": "grasp-probes-r2-wood-s0-0",
+      "label": "carried",
+      "frames": 33,
+      "seeds": 5,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 5,
+          "surviving_points": 4,
+          "motion_reference_frame": 28,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 5
+            },
+            {
+              "frame": 2,
+              "valid_points": 4
+            }
+          ],
+          "seconds": 0.004220029339194298
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 5,
+          "surviving_points": 0,
+          "motion_reference_frame": 28,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 5
+            },
+            {
+              "frame": 2,
+              "valid_points": 5
+            },
+            {
+              "frame": 3,
+              "valid_points": 5
+            },
+            {
+              "frame": 4,
+              "valid_points": 0
+            }
+          ],
+          "seconds": 0.44561658054590225
+        }
+      }
+    },
+    {
+      "id": "grasp-probes-r2-wood-s1-0",
+      "label": "carried",
+      "frames": 67,
+      "seeds": 1,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "reason": "insufficient_seeds",
+          "seconds": 2.9807910323143005e-05
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "reason": "insufficient_seeds",
+          "seconds": 1.8831342458724976e-06
+        }
+      }
+    },
+    {
+      "id": "completion-evidence-300-tube-s0-0",
+      "label": "carried",
+      "frames": 68,
+      "seeds": 8,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "reason": "runtime_clip_limit_64",
+          "seconds": 1.7745420336723328e-05
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "reason": "runtime_clip_limit_64",
+          "seconds": 1.4640390872955322e-06
+        }
+      }
+    },
+    {
+      "id": "completion-evidence-300-wood-s0-0",
+      "label": "carried",
+      "frames": 34,
+      "seeds": 4,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "reason": "insufficient_seeds",
+          "seconds": 1.4478340744972229e-05
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "reason": "insufficient_seeds",
+          "seconds": 1.4938414096832275e-06
+        }
+      }
+    },
+    {
+      "id": "completion-joint-300-tube-s0-0",
+      "label": "carried",
+      "frames": 70,
+      "seeds": 6,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "reason": "runtime_clip_limit_64",
+          "seconds": 1.7251819372177124e-05
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "reason": "runtime_clip_limit_64",
+          "seconds": 1.5534460544586182e-06
+        }
+      }
+    },
+    {
+      "id": "completion-joint-300-wood-s0-0",
+      "label": "carried",
+      "frames": 33,
+      "seeds": 7,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 7,
+          "surviving_points": 3,
+          "motion_reference_frame": 28,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 6
+            },
+            {
+              "frame": 2,
+              "valid_points": 3
+            }
+          ],
+          "seconds": 0.004447847604751587
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 7,
+          "surviving_points": 4,
+          "motion_reference_frame": 28,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 7
+            },
+            {
+              "frame": 2,
+              "valid_points": 7
+            },
+            {
+              "frame": 3,
+              "valid_points": 4
+            }
+          ],
+          "seconds": 0.439793361350894
+        }
+      }
+    },
+    {
+      "id": "grasp-budget-600-tape-s0-0",
+      "label": "unscored",
+      "frames": 13,
+      "seeds": 36,
+      "models": {
+        "lk": {
+          "status": "confirmed",
+          "checkpoints": [
+            {
+              "frame": 10,
+              "points": 16,
+              "lift_mm": 29.00775635187436,
+              "carry_px": 0.9267857897288854,
+              "rest_px": 8.7349886044648,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 11,
+              "points": 16,
+              "lift_mm": 45.174587871409045,
+              "carry_px": 1.5320272319216475,
+              "rest_px": 13.97801210558039,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 12,
+              "points": 16,
+              "lift_mm": 61.42769915745128,
+              "carry_px": 2.1013584936404808,
+              "rest_px": 19.574758495878406,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            }
+          ],
+          "seed_points": 36,
+          "surviving_points": 16,
+          "motion_reference_frame": 8,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 30
+            },
+            {
+              "frame": 2,
+              "valid_points": 27
+            },
+            {
+              "frame": 3,
+              "valid_points": 24
+            },
+            {
+              "frame": 4,
+              "valid_points": 20
+            },
+            {
+              "frame": 5,
+              "valid_points": 16
+            },
+            {
+              "frame": 6,
+              "valid_points": 16
+            },
+            {
+              "frame": 7,
+              "valid_points": 16
+            },
+            {
+              "frame": 8,
+              "valid_points": 16
+            },
+            {
+              "frame": 9,
+              "valid_points": 16
+            },
+            {
+              "frame": 10,
+              "valid_points": 16
+            },
+            {
+              "frame": 11,
+              "valid_points": 16
+            },
+            {
+              "frame": 12,
+              "valid_points": 16
+            }
+          ],
+          "seconds": 0.026969579979777336
+        },
+        "cotracker3": {
+          "status": "confirmed",
+          "checkpoints": [
+            {
+              "frame": 10,
+              "points": 19,
+              "lift_mm": 29.00775635187436,
+              "carry_px": 1.402857720015174,
+              "rest_px": 8.468316600513695,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 11,
+              "points": 18,
+              "lift_mm": 45.174587871409045,
+              "carry_px": 1.8921627228562532,
+              "rest_px": 13.724179776261682,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            },
+            {
+              "frame": 12,
+              "points": 18,
+              "lift_mm": 61.42769915745128,
+              "carry_px": 2.3887967207526697,
+              "rest_px": 19.35735628001369,
+              "carry_fraction": 1.0,
+              "rest_fraction": 0.0
+            }
+          ],
+          "seed_points": 36,
+          "surviving_points": 18,
+          "motion_reference_frame": 8,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 36
+            },
+            {
+              "frame": 2,
+              "valid_points": 34
+            },
+            {
+              "frame": 3,
+              "valid_points": 26
+            },
+            {
+              "frame": 4,
+              "valid_points": 23
+            },
+            {
+              "frame": 5,
+              "valid_points": 20
+            },
+            {
+              "frame": 6,
+              "valid_points": 19
+            },
+            {
+              "frame": 7,
+              "valid_points": 19
+            },
+            {
+              "frame": 8,
+              "valid_points": 19
+            },
+            {
+              "frame": 9,
+              "valid_points": 19
+            },
+            {
+              "frame": 10,
+              "valid_points": 19
+            },
+            {
+              "frame": 11,
+              "valid_points": 18
+            },
+            {
+              "frame": 12,
+              "valid_points": 18
+            }
+          ],
+          "seconds": 0.11906330659985542
+        }
+      }
+    },
+    {
+      "id": "grasp-budget-600-wood-s0-0",
+      "label": "carried",
+      "frames": 35,
+      "seeds": 8,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 8,
+          "surviving_points": 4,
+          "motion_reference_frame": 30,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 8
+            },
+            {
+              "frame": 2,
+              "valid_points": 8
+            },
+            {
+              "frame": 3,
+              "valid_points": 8
+            },
+            {
+              "frame": 4,
+              "valid_points": 5
+            },
+            {
+              "frame": 5,
+              "valid_points": 4
+            }
+          ],
+          "seconds": 0.010961657389998436
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 8,
+          "surviving_points": 1,
+          "motion_reference_frame": 30,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 8
+            },
+            {
+              "frame": 2,
+              "valid_points": 8
+            },
+            {
+              "frame": 3,
+              "valid_points": 8
+            },
+            {
+              "frame": 4,
+              "valid_points": 8
+            },
+            {
+              "frame": 5,
+              "valid_points": 6
+            },
+            {
+              "frame": 6,
+              "valid_points": 1
+            }
+          ],
+          "seconds": 0.44449599273502827
+        }
+      }
+    },
+    {
+      "id": "grasp-budget-600-wood-s1-0",
+      "label": "carried",
+      "frames": 132,
+      "seeds": 1,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "reason": "insufficient_seeds",
+          "seconds": 1.7022714018821716e-05
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "reason": "insufficient_seeds",
+          "seconds": 1.944601535797119e-06
+        }
+      }
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # CoTracker3 抓取验证实验
 
+最新状态：已补齐 3 个新仿真条件及独立标签，LK / CoTracker3 首轮均为 unknown；详细结果见文末“2026-12-02 新增样本与对照”。下文初版记录保留其原有验证范围。
+
 分支 `codex/cotracker-grasp`，基于提交 `1506d9f`。使用独立工作树，不包含主工作目录未提交的 perception-loop / completion 修复。
 
 本版将 CoTracker3 作为现有 `InteractionPerception → selected_motion` 的可选跟踪后端：SAM3 确认的预闭合实例提供 LK 同款内部角点，CoTracker3 跟踪原始 RGB，既有标定、关节状态和静止/随夹爪运动投影判据消费轨迹，再交给原有交互证据流程。保留 DINOv2，默认行为不变。
@@ -33,3 +35,27 @@ export PYRUA_COTRACKER_DEVICE=cuda
 ## 下一轮对照
 
 先录制并标注成功夹持、未抓起、抓错实例和滑落的头部短片段，同时保存标定、动作阶段与关节状态。冻结相同片段和 SAM3 种子，比较 LK 与 CoTracker3 的错误确认、unknown、耗时，再运行相同布局/模型预算的机器人专项。单独区分跟踪、外观和夹爪证据来源，避免把其他模块的确认计为跟踪改善。
+
+## 2026-12-02 新增样本与对照
+
+本轮已实际完成仿真采集和 GPU 录像对照。用户明确授权“等 1 卡跑完 就可以跑了”后，按物理 UUID `GPU-e5aabee3-f710-bdda-3eec-9638ee78e870` 排队、复查进程属主并取得合作锁。原抓取任务结束后还有导航场景进程占用，继续等待其退出，未停止或改动该任务。采集和对照的准入记录在 `results/collection-admission.json`、`results/comparison-admission.json`。
+
+采集器重放一段已有公开动作，使用独立 RoboDojo 环境，不请求规划模型，不根据真值调整动作；SAM 掩码来自该动作原始参考帧。新增三段原始 RGB / 标定 / 实测关节片段，另存逐帧物体真值和动作记录：
+
+| 受控条件 | 帧数（含接近上下文） | 事后真值 |
+|---|---:|---|
+| normal | 37 | 目标上升 69.85 mm，刚体跟随偏差 0.15 mm，carried |
+| open_gripper_control | 34 | 目标高度不变，stationary |
+| release_during_lift | 42 | 目标最高上升 43.70 mm 后落回桌面，dropped |
+
+后两项是显式干预得到的负例，不是自然抓取失败/自然滑移；尚无新增错实例样本。标签是选定物体的运动状态，不是逐点跟踪真值。控制器只读取固定公开动作，隐藏物体位置只由事后 `label_sim.py` 使用。
+
+本机数据在仓库根目录的 `outputs/cotracker-grasp/new-sim/`，预览在 `outputs/cotracker-grasp/previews/`；大文件未纳入 Git。原始每个 `clip.npz` 含 RGB、关节、K、相机位姿、估计 top_z、SAM 参考掩码和闭合结束索引。`truth.json` 单独存放评分真值，`actions.json` 存放实际执行反馈。`derive_short_clips.py` 从公开动作的闭合步数截取真正的预闭合/抬升区间；短片段明确保留 `reference_mask`，不能把历史掩码静默当成当前首帧掩码。
+
+同帧、同角点、同标定和同判据的三段诊断结果为：LK **3/3 unknown**，CoTracker3 **3/3 unknown**。正常样本未确认；两个负例也未确认。CoTracker3 首段含加载 3.33 秒，后两段为 0.46 / 0.55 秒；LK 为 0.005–0.008 秒。仅三个受控样本，不能据此估计一般准确率。结果见 `results/new-comparison.json` 和 `results/new-labels.json`。
+
+主要卡点是参考阶段只有 5 个内部角点；LK 在前 1–2 帧、CoTracker 在前 3 帧左右便低于既有 5 点判据。尚未形成可用于抬升检验的轨迹，所以没有证据支持迁移已提升性能。这个首轮是“早期 SAM 参考 → 接近 → 闭合 → 抬升”的连续身份压力测试，**并未替代运行时在预闭合帧重新关联实例的步骤，也不是完整 PoS 在线 A/B**。下一轮需要先解决预闭合可见目标的重新关联/补视角，再评估任务结束收益；不能用调低阈值强行制造确认。
+
+同时从已有评测视频恢复 11 段片段（10 个 carried、1 个 unscored），核对逐步真值连续性、视频总帧数，以及掩码来源 PNG 的像素哈希和视频压缩误差。对照中 10 个可评分正例全部 unknown；那一段评分歧义的 tape 片段两者都 confirmed，不能计为正确确认。部分长片段或角点不足的输入按既有上限返回 unknown，保留在结果中。详见 `results/archive-*`；这些旧片段含更长接近上下文，与新样本不能视作独立随机试验合并报成功率。
+
+相关测试更新为 **25 passed**，包括独立评分器对 carried / stationary / dropped 的已知物理轨迹检查。完整 PoS 在线 A/B 尚未执行。本分支继续作为实验，不合并到默认流程。

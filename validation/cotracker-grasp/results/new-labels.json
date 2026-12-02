@@ -1,0 +1,84 @@
+{
+  "samples": [
+    {
+      "id": "normal",
+      "packet": "normal/clip.npz",
+      "packet_sha256": "132e611e9cf9b09a569b5000944c843fa756621705860086a98276bf31d86371",
+      "condition": "normal",
+      "label": "carried",
+      "carried": [
+        "block_2"
+      ],
+      "details": {
+        "block_0": {
+          "rise_m": 0.0,
+          "peak_rise_m": 0.0,
+          "rigid_drift_m": 0.06964658545580221
+        },
+        "block_1": {
+          "rise_m": 0.0,
+          "peak_rise_m": 0.0,
+          "rigid_drift_m": 0.06976925707773772
+        },
+        "block_2": {
+          "rise_m": 0.06984895467758179,
+          "peak_rise_m": 0.06994098424911499,
+          "rigid_drift_m": 0.00014574097871386445
+        }
+      },
+      "tcp_lift_m": 0.06972890516407382
+    },
+    {
+      "id": "open_gripper_control",
+      "packet": "open_gripper_control/clip.npz",
+      "packet_sha256": "3135cef16a0885191d38651af36fcbd1840ac73df2b0fb874e4f5be89c4b2ffb",
+      "condition": "open_gripper_control",
+      "label": "stationary",
+      "carried": [],
+      "details": {
+        "block_0": {
+          "rise_m": 0.0,
+          "peak_rise_m": 0.0,
+          "rigid_drift_m": 0.06983604761202875
+        },
+        "block_1": {
+          "rise_m": 0.0,
+          "peak_rise_m": 0.0,
+          "rigid_drift_m": 0.0699101627478154
+        },
+        "block_2": {
+          "rise_m": 0.0,
+          "peak_rise_m": 0.0,
+          "rigid_drift_m": 0.06989251480241473
+        }
+      },
+      "tcp_lift_m": 0.06989209764878512
+    },
+    {
+      "id": "release_during_lift",
+      "packet": "release_during_lift/clip.npz",
+      "packet_sha256": "f470d460ba8b956c825e93f8481bf95cacccf4f30d6ad6040ab36e182492418c",
+      "condition": "release_during_lift",
+      "label": "dropped",
+      "carried": [],
+      "details": {
+        "block_0": {
+          "rise_m": 0.0,
+          "peak_rise_m": 0.0,
+          "rigid_drift_m": 0.06986773720215768
+        },
+        "block_1": {
+          "rise_m": 0.0,
+          "peak_rise_m": 0.0,
+          "rigid_drift_m": 0.06994708785228194
+        },
+        "block_2": {
+          "rise_m": 7.748603820800781e-07,
+          "peak_rise_m": 0.043702125549316406,
+          "rigid_drift_m": 0.07037896627612887
+        }
+      },
+      "tcp_lift_m": 0.06991562790505124
+    }
+  ]
+}

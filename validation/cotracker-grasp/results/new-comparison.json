@@ -1,0 +1,169 @@
+{
+  "device": "cuda",
+  "rows": [
+    {
+      "id": "normal",
+      "label": "carried",
+      "frames": 37,
+      "seeds": 5,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 5,
+          "surviving_points": 4,
+          "motion_reference_frame": 29,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 4
+            }
+          ],
+          "seconds": 0.0046028029173612595
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 5,
+          "surviving_points": 4,
+          "motion_reference_frame": 29,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 5
+            },
+            {
+              "frame": 2,
+              "valid_points": 5
+            },
+            {
+              "frame": 3,
+              "valid_points": 4
+            }
+          ],
+          "seconds": 3.331668760627508
+        }
+      }
+    },
+    {
+      "id": "open_gripper_control",
+      "label": "stationary",
+      "frames": 34,
+      "seeds": 5,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 5,
+          "surviving_points": 4,
+          "motion_reference_frame": 26,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 5
+            },
+            {
+              "frame": 2,
+              "valid_points": 4
+            }
+          ],
+          "seconds": 0.008311975747346878
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 5,
+          "surviving_points": 4,
+          "motion_reference_frame": 26,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 5
+            },
+            {
+              "frame": 2,
+              "valid_points": 5
+            },
+            {
+              "frame": 3,
+              "valid_points": 4
+            }
+          ],
+          "seconds": 0.4617768954485655
+        }
+      }
+    },
+    {
+      "id": "release_during_lift",
+      "label": "dropped",
+      "frames": 42,
+      "seeds": 8,
+      "models": {
+        "lk": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 8,
+          "surviving_points": 4,
+          "motion_reference_frame": 29,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 7
+            },
+            {
+              "frame": 2,
+              "valid_points": 6
+            },
+            {
+              "frame": 3,
+              "valid_points": 5
+            },
+            {
+              "frame": 4,
+              "valid_points": 4
+            }
+          ],
+          "seconds": 0.010268345475196838
+        },
+        "cotracker3": {
+          "status": "unknown",
+          "checkpoints": [],
+          "seed_points": 8,
+          "surviving_points": 0,
+          "motion_reference_frame": 29,
+          "flow_trace": [
+            {
+              "frame": 1,
+              "valid_points": 8
+            },
+            {
+              "frame": 2,
+              "valid_points": 8
+            },
+            {
+              "frame": 3,
+              "valid_points": 7
+            },
+            {
+              "frame": 4,
+              "valid_points": 7
+            },
+            {
+              "frame": 5,
+              "valid_points": 5
+            },
+            {
+              "frame": 6,
+              "valid_points": 5
+            },
+            {
+              "frame": 7,
+              "valid_points": 0
+            }
+          ],
+          "seconds": 0.5540685337036848
+        }
+      }
+    }
+  ]
+}
