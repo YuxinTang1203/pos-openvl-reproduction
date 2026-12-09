@@ -14,7 +14,7 @@ ARCHIVE = ROOT / "logs/robodojo-fusion-20261114/completed"
 sys.path.insert(0, str(ROOT / "validation/insert-tubes-triangulation"))
 
 
-def make_environment(app, task, *, need_planner=True):
+def make_environment(app, task, *, need_planner=True, eval_seed=0):
     from omegaconf import OmegaConf
     from src.eval_client import eval_env
     from utils.load_file import load_yaml
@@ -32,7 +32,7 @@ def make_environment(app, task, *, need_planner=True):
     base = Path("env_cfg")
     settings = load_yaml(str(base / "arx_x5.yml"))
     settings.update(task_name=task, num_envs=1, device_id=0, eval_batch=False,
-                    policy_name="failure_replay", additional_info="local", seed=0, eval_num=1)
+                    policy_name="failure_replay", additional_info="local", seed=eval_seed, eval_num=1)
     config = {
         section: load_yaml(str(base / section / f"{name}.yml"))
         for section, name in settings["config"].items()

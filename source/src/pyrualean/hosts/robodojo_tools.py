@@ -207,7 +207,7 @@ def _act(
             for pose in poses.values():
                 pose[:3, 3] = kin.tcp(pose)
             return poses
-        memory.advance(hands(state), hands(obs['state']), grips)
+        memory.advance(hands(state), hands(obs['state']), grips, step=primitives.env.get_status()['step'])
     observer = getattr(primitives, "contact_frame", None)
     if observer is not None:
         observer(obs)
@@ -343,6 +343,87 @@ def _unreachable(res: kin.IKResult) -> str:
     )
 
 
+def preview_grasp_arm(state, start_state, xyz, *, preferred, allowed_arms, pitch, yaw, roll, path):
+    """Choose an open arm for one approach pose using the native path planner, without moving."""
+    if preferred not in allowed_arms or not allowed_arms or any(arm not in ARMS for arm in allowed_arms):
+        raise ValueError('preferred arm must be in the allowed grasp arms')
+    if path not in ('auto', 'line', 'joint'):
+        raise ValueError("path must be 'auto', 'line' or 'joint'")
+    if len(xyz) != 3 or not all(v is not None and math.isfinite(v) for v in (*xyz, pitch, yaw, roll)):
+        raise ValueError('grasp approach requires a finite position and explicit orientation')
+    target = np.eye(4)
+    target[:3, 3] = xyz
+    target[:3, :3] = kin.orientation(pitch, yaw, roll)
+    flipped = target.copy()
+    flipped[:3, :3] = kin.orientation(pitch, yaw, roll + 180.)
+    start = {arm: start_state.arm(arm).joints for arm in allowed_arms}
+    results = {}
+    for arm in (preferred, *(a for a in allowed_arms if a != preferred)):
+        hand = state.arm(arm)
+        if hand.gripper < OPEN_FOR_HALF_TURN:
+            results[arm] = {'status': 'gripper_not_open'}
+            continue
+        # The motion uses the same open-hand symmetry for a top-down approach.
+        options, reason = _pose_plans(arm, hand.joints, target, flipped, path, start)
+        if options and (arm == preferred or not options[0][0]):
+            _, _, ways, taken, _, _ = options[0]
+            results[arm] = {'status': 'reachable', 'path': taken, 'planned_steps': len(ways)}
+            return {'arm': arm, 'candidates': results}
+        results[arm] = {'status': 'unreachable', 'reason': options[0][-1] if options else reason}
+    return {'arm': None, 'candidates': results}
+
+
+def preview_grasp_path(state, start_state, contact, *, arms, angles, approach_m):
+    """Plan the open-hand approach and its straight descent before taking either leg."""
+    def arrives(arm, ways, target, note):
+        if not ways:
+            return False
+        if note is None:
+            return True
+        planned = _pose_of(arm, ways[-1])
+        return (np.linalg.norm(planned[:3, 3] - target[:3, 3]) <= ARRIVE_M
+                and kin.rotation_error(planned[:3, :3], target[:3, :3]) <= ARRIVE_DEG)
+
+    starts = {arm: start_state.arm(arm).joints for arm in arms}
+    pitch, yaw, roll = angles
+    candidates = []
+    for tilt in (pitch, *(p for p in (60., 45.) if p < pitch)):
+        for arm in arms:
+            for wrist_roll in (roll, roll + 180.):
+                orientation = (tilt, yaw, wrist_roll)
+                target = np.eye(4)
+                target[:3, :3] = kin.orientation(*orientation)
+                target[:3, 3] = contact
+                hover = target.copy()
+                hover[:3, 3] -= approach_m * target[:3, 0]
+                report = {"arm": arm, "angles_deg": list(orientation)}
+                ways, path, reason, note = _plan(arm, state.arm(arm).joints, hover, "auto", starts)
+                if not arrives(arm, ways, hover, note):
+                    candidates.append({**report, "failed_stage": "pregrasp", "reason": reason or note})
+                    continue
+                down, _, reason, note = _plan(arm, ways[-1], target, "line", starts)
+                if not arrives(arm, down, target, note):
+                    candidates.append({**report, "failed_stage": "descent", "reason": reason or note})
+                    continue
+                return {**report, "pregrasp_xyz": hover[:3, 3].tolist(), "path": path,
+                        "contact_xyz": list(contact), "candidates": candidates}
+    return {"arm": None, "candidates": candidates}
+
+
+def _pose_plans(arm, q, target, flipped, path, start_joints):
+    options = []
+    first_why = None
+    for pose in (target, flipped) if flipped is not None else (target,):
+        ways, taken, why, note = _plan(arm, q, pose, path, start_joints)
+        if why is None:
+            travel = float(np.sum(np.abs(np.asarray(ways[-1]) - np.asarray(q))))
+            options.append((note is not None, travel, ways, taken, pose, note))
+        elif first_why is None or first_why.startswith("out of reach"):
+            first_why = why
+    options.sort(key=lambda option: (option[0], option[1]))
+    return options, first_why
+
+
 def _alternatives(
     arm: str, q: Sequence[float], xyz: Sequence[float], want: tuple, start_joints
 ) -> list[str]:
@@ -430,16 +511,7 @@ def move_pose(
     # the half-turned pose turns the object (172 of 3373 moves made holding something arrived
     # turned 180 degrees: pours tipped the wrong way, a laptop stood up upside down).
     empty = allow_half_turn and _opening(state, arm) >= OPEN_FOR_HALF_TURN and grip != 0.0
-    options = []
-    first_why: str | None = None
-    for t in (target, flipped) if empty else (target,):
-        ways, taken, why, note = _plan(arm, q, t, path, start_joints)
-        if why is None:
-            travel = float(np.sum(np.abs(np.asarray(ways[-1]) - np.asarray(q))))
-            # an exact solution beats a near miss
-            options.append((note is not None, travel, ways, taken, t, note))
-        elif first_why is None or first_why.startswith("out of reach"):
-            first_why = why
+    options, first_why = _pose_plans(arm, q, target, flipped if empty else None, path, start_joints)
     result: dict[str, Any] = {
         "arm": arm,
         "target_xyz": [round(v, 4) for v in xyz],
@@ -472,7 +544,7 @@ def move_pose(
             ik_error=first_why,
         )
         return result
-    _near, _travel, ways, taken, goal, note = min(options, key=lambda o: (o[0], o[1]))
+    _near, _travel, ways, taken, goal, note = options[0]
     result["path"] = taken
     if goal is flipped:
         half = (
@@ -1373,7 +1445,7 @@ locate._readonly = True  # type: ignore[attr-defined]
 
 def locate_mask(
     primitives: Any, *, camera: str, mask_rle: dict[str, Any], score: float,
-    source_rgb_sha256: str, source_step: int,
+    source_rgb_sha256: str, source_step: int, cross_view_query: str | None = None,
 ) -> dict[str, Any]:
     """Measure an explicit current RGB mask, without source text re-detection.
 
@@ -1408,7 +1480,7 @@ def locate_mask(
             return {"error": "Selected mask must be a nonempty full-frame mask"}
     except Exception as exc:
         return {"error": f"Invalid selected COCO mask: {exc}"}
-    result = _locate_mask_result(primitives, obs, camera, mask, text_prompt=None,
+    result = _locate_mask_result(primitives, obs, camera, mask, text_prompt=cross_view_query,
                                  score=float(score), min_score=0.2)
     result.setdefault("geometry_source", "selected_source_mask_rgb_point_seed_matching")
     result["cross_view_min_score"] = 0.2  # Original locate's default point-match threshold.

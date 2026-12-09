@@ -123,7 +123,7 @@ class OpenVLVisualAdapter:
     def action_revision(self):
         return sum(bool(r.stateful) for r in self.kit.robo._ledger.records)
 
-    def register_frame(self, data, *, camera=None, phase, parent=None):
+    def register_frame(self, data, *, camera=None, phase, parent=None, capture=None):
         """A new capture alias keeps time immutable even when pixels deduplicate."""
         data = _to_png(data)
         ref = f"frame_{len(self.frames) + 1:04d}"
@@ -141,6 +141,13 @@ class OpenVLVisualAdapter:
             "is_original_camera_frame": camera is not None and parent is None,
             "file": f"{ref}.png",
         }
+        if capture is not None and source is None:
+            self.frames[ref]['source_step'] = capture['native_step']
+            self.frames[ref]['capture_source'] = copy.deepcopy(capture)
+            # A historical interaction image has no current action revision.
+            # Delivery through Python must not refresh its capture time.
+            if capture.get('current_at_delivery') is not True:
+                self.frames[ref]['action_revision'] = None
         try:
             (self.root / f"{ref}.png").write_bytes(data)
         except Exception as exc:
@@ -464,11 +471,15 @@ Initial images: """ + json.dumps([self.frame_context(r) for r in self.frames], e
         scores = data.get("scores") or []
         if len(scores) != len(data.get("masks") or []):
             raise ValueError("Selected candidate scores and masks are not aligned")
-        payload = robo._readonly("locate_mask", {
+        selected = {
             "camera": source["camera"], "mask_rle": {"size": data["size"], "counts": data["masks"][index]},
             "score": scores[index], "source_step": source["source_step"],
             "source_rgb_sha256": hashlib.sha256(np.ascontiguousarray(pixels).tobytes()).hexdigest(),
-        })
+        }
+        toolkit = getattr(robo._backend, "toolkit", None)
+        if getattr(toolkit, "hexashell_perception", None) is not None:
+            selected["cross_view_query"] = self.groundings[binding_id]["query"]
+        payload = robo._readonly("locate_mask", selected)
         self.event("selected_mask_geometry", binding_id=binding_id, candidate_number=candidate_number,
                    source_image_id=source["image_id"], geometry_source=payload.get("geometry_source"),
                    source_step=source["source_step"], action_revision=source["action_revision"],
@@ -481,6 +492,17 @@ Initial images: """ + json.dumps([self.frame_context(r) for r in self.frames], e
         if refine is None:
             return sight
         top = refine(binding_id, candidate_number, source, mask, pixels, sight)
+        if top is not None and sight.instance_id is not None:
+            registry = getattr(robo._backend.toolkit._primitives, 'instance_geometry', None)
+            if registry is not None and sight.instance_id in registry.records:
+                record = dict(top.get('dinov2', {}), feature_id='visible:top_center',
+                              observed_step=top['source_step'], evidence_id=top['source_image_id'],
+                              method='dinov2_cube_specialist', geometry_kind='point', actionable=False,
+                              assumptions=['upright cube shape hypothesis'])
+                from .object_state import measurement_record
+                registry.ingest(measurement_record(record, instance=sight.instance_id,
+                    feature_key=record['feature_id'], step=record['observed_step'],
+                    evidence=record['evidence_id'], method=record['method']))
         return replace(sight, cube_top=top) if top is not None else sight
 
     def invoke(self, name, args):
@@ -606,7 +628,11 @@ Initial images: """ + json.dumps([self.frame_context(r) for r in self.frames], e
             for i, data in enumerate(result.images):
                 label = labels[i] if i < len(labels) else "display"
                 captured = self._captured_displays.get(label)
-                if captured and _to_png(data) == captured[1]:
+                interaction = result.result.get('image_provenance', {}).get(label)
+                if interaction:
+                    ref = self.register_frame(data, camera=interaction['camera'],
+                        phase='python_image_output', capture=interaction)
+                elif captured and _to_png(data) == captured[1]:
                     ref = captured[0]
                 else:
                     ref = self.register_frame(data, camera=self.camera_for_name(label), phase="python_image_output")

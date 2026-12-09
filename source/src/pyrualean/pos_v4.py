@@ -21,7 +21,8 @@ class EventSchedule:
     """Paced spending with stale-state borrowing and one final chain reserved.
 
     A reserve is an admission bound, not a second auxiliary budget. The runtime
-    retains the original stage deadlines, total cap and main-policy reserve.
+    retains the total cap. A pending completion review may share the remaining
+    time between its stages without reserving another main-policy request.
     """
     def __init__(self):
         self.attempted=False;self.last_sequence=-1;self.last_epoch=-1
@@ -45,8 +46,8 @@ class EventSchedule:
         urgent=bool(error or important or gap!=self.last_gap)
         # Coalesce adjacent errors; tool feedback remains immediately visible.
         cooled=age>=180.0 and cells>=2
-        trigger=('initial' if not self.attempted else
-                 'completion_request' if finish else
+        trigger=('completion_request' if finish else
+                 'initial' if not self.attempted else
                  'stale_state_checkpoint' if stale else
                  'execution_error' if error and cooled else
                  'grasp_or_release' if important and cooled else
@@ -60,7 +61,8 @@ class EventSchedule:
         authorized_credit=max(credit,minimum) if borrow else credit
         allowance=max(0.0,min(hard_available,round_limit,remaining,
                                max(minimum, min(1.5*minimum,authorized_credit))))
-        due=bool(trigger and allowance>=minimum and (credit>=minimum or borrow))
+        due=bool(trigger and (allowance>0 if finish else
+                              allowance>=minimum and (credit>=minimum or borrow)))
         reason=('event_due' if due else 'coalesced_observation' if not trigger else
                 'auxiliary_or_final_chain_reserve' if hard_available<minimum else 'paced_spending')
         return {'due':due,'trigger':trigger,'reserve_s':reserve,'allowance_s':allowance,
@@ -194,6 +196,10 @@ class ScheduledPoSHarness(PoSHarness):
         self.schedule=EventSchedule();self.important_event=False;self.error_event=False
         self.checks=ExecutionChecks(self) if self.kind=='pos_schedule_guard' else None
         self.provenance.update(implementation='pyrualean-pos-v4.1-balanced-schedule',execution_checks=bool(self.checks),schedule={'event_driven':True,'paced_spending':True,'final_reserved_chains':1,'late_window_s':1200,'stale_seconds':600,'stale_cells':8,'urgent_cooldown_seconds':180,'urgent_cooldown_cells':2,'new_per_cell_cpu_limit':None},independent_completion_audit='existing PoS Sentinel over the entire original task' if self.checks else False)
+
+    def completion_pending(self):
+        return bool(self.checks.finish_requested if self.checks else
+                    getattr(self, 'finish_requested', False))
 
     def maintenance_plan(self,*,spent,remaining,total,auxiliary,round_limit,minimum):
         gap=json.dumps(self.belief.get('active_gap'),sort_keys=True)

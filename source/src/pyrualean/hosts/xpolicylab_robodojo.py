@@ -318,8 +318,9 @@ def _toolkit(
                 "distance_to_image_plane capture of its camera file), or run robot "
                 "robodojo_xpl_rgb, which needs none of it."
             )
+    hexashell_url = os.environ.get("PYRUALEAN_HEXASHELL_SAM3_URL") if not env_only else None
     sam3 = None
-    if not env_only:
+    if not env_only and not hexashell_url:
         from . import sam3_local
 
         sam3 = sam3_local.shared(cuda_device=cell.cuda_device)
@@ -329,6 +330,7 @@ def _toolkit(
         out_dir,
         verdict=lambda: bool((bridge.over or {}).get("success")),
         colour_only=not depth,
+        hexashell_sam3_url=hexashell_url,
     )
 
 

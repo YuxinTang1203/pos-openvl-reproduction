@@ -1,0 +1,431 @@
+{
+  "manifest_sha256": "d4bd8700f8eb7bf47bebb60da52dcbe006b3a0c546a51993801b9e9e1548f327",
+  "localization": {
+    "dinov2": {
+      "cases": 36,
+      "cube_cases": 12,
+      "status_counts": {
+        "unsupported": 24,
+        "unknown": 11,
+        "ok": 1
+      },
+      "cube_anchor_accepted": 1,
+      "all_anchor_accepted": 1,
+      "native_cube_accepted": 2,
+      "anchor_rejection_counts": {
+        "cube_specialist_outside_domain": 24,
+        "no_dinov2_match": 9,
+        "position_too_uncertain": 1,
+        "top_center_unverified": 1
+      },
+      "cases_with_five_accepted_points": null,
+      "geometry_only_cube_anchors": null,
+      "initialization_s": 6.5914961863309145,
+      "first_pair_s": null,
+      "later_pair_median_s": null,
+      "peak_gpu_allocated_mib": 2799.6787109375,
+      "results_sha256": "57634c4a96aaac37d9152f882065ddca1d5b2f02c7d1dcd843b0417ab4475286"
+    },
+    "roma": {
+      "cases": 36,
+      "cube_cases": 12,
+      "status_counts": {
+        "unknown": 34,
+        "ok": 2
+      },
+      "cube_anchor_accepted": 1,
+      "all_anchor_accepted": 2,
+      "native_cube_accepted": null,
+      "anchor_rejection_counts": {
+        "weak_match": 34
+      },
+      "cases_with_five_accepted_points": 1,
+      "geometry_only_cube_anchors": 1,
+      "initialization_s": 9.187345124781132,
+      "first_pair_s": 1.1017936915159225,
+      "later_pair_median_s": 0.47896675020456314,
+      "peak_gpu_allocated_mib": 4387.8896484375,
+      "results_sha256": "ad9b803ec839e14891a36580e579a7c4901b2547e3e809f171cdee4600dac26f"
+    },
+    "romav2": {
+      "cases": 36,
+      "cube_cases": 12,
+      "status_counts": {
+        "unknown": 32,
+        "ok": 4
+      },
+      "cube_anchor_accepted": 3,
+      "all_anchor_accepted": 4,
+      "native_cube_accepted": null,
+      "anchor_rejection_counts": {
+        "weak_match": 32
+      },
+      "cases_with_five_accepted_points": 5,
+      "geometry_only_cube_anchors": 3,
+      "initialization_s": 8.558481749147177,
+      "first_pair_s": 1.2062787506729364,
+      "later_pair_median_s": 0.6855321992188692,
+      "peak_gpu_allocated_mib": 9961.7041015625,
+      "results_sha256": "7b0a168ab9a00c0b85bf52268d7d190971bdbf02a4a8a7c67eb1eba590697097"
+    }
+  },
+  "accuracy_3d": null,
+  "target_identity_accuracy": null,
+  "short_lift_success_accuracy": null,
+  "target_candidate_support": {
+    "total": 36,
+    "empty": 25,
+    "cube_total": 12,
+    "cube_empty": 6,
+    "note": "Missing frozen candidates may be a detector miss or nonvisibility; neither is labeled."
+  },
+  "tracking": {
+    "clip": "contact_clip",
+    "purpose": "unlabeled_tracking_sanity_only",
+    "frames": 16,
+    "manifest_sha256": "86cb356429b42924d5329bcfbd10341d8bb270e48acb5edb29e970074de92cc0",
+    "frame_sha256": [
+      "2ec924dc086b137b78682aca4fdcdf5aed6d134fd339d079a95b32f5463bb378",
+      "42e5c7cfcfd189d4097561552420410e7a33ed22ea41c893512e81b8f5bb1d5d",
+      "c106f6329a967fd006fa8b9cff20edaad1b9b443f160fa9e87fa76ca8481a1ab",
+      "6c1bb7bf38cc9e5d54de10b9cc827e9e569b3765aa4b36e0774bfddc677b161e",
+      "882fdd0b50737fc54f152751bdcc5f4a5249216e467430dae9ba46e9a562dfc0",
+      "fcb97392600307a201179b20c139aa726ba021d4b82eb0b4b25c8dc35475194b",
+      "7e97843fc961441f28e6a3353d33c53bdfe36e39487233a6d526813333ea570f",
+      "b6f005e1fa781bc89101aaacfd85b120fef774f31b7e9127da64cbd2f4faaba2",
+      "918b1a85a07ce0d8221fc73aaf031e8f4a64f6d35b6e8fc3105270ace534a9dd",
+      "036c4c7c89be7b1aec66f617ba30d4f0b2e053d627fbf3ecbb07eac020097ba6",
+      "b58e0a7e1239d03003290b032033a18519c1b92fad9db80575fc3f297595a195",
+      "f69ee2ba7d5cb45c99e1a81f32865a85945a4e2d6cabdc8406371e1e7e50e09a",
+      "7928a8b322f620b2a40cad452b0a26e7553b6aabaf20b32cacac448b3cc2f5fa",
+      "28b16f3b6142e7652b45bf2e6519d5c135ba26d6126e2aa4344d6b142cfe2c12",
+      "9cecff482fcd4dde32100d49808de8953398bce629b05b33e48a712319512ee0",
+      "5719b0f2c382fc28181b98a5d3be8e53010d8ad26cc7e2bbbfbf8b668b8fbdce"
+    ],
+    "query_rc": [
+      [
+        268.0,
+        244.0
+      ],
+      [
+        253.0,
+        244.0
+      ],
+      [
+        254.0,
+        246.0
+      ],
+      [
+        255.0,
+        244.0
+      ],
+      [
+        256.0,
+        240.0
+      ],
+      [
+        256.0,
+        250.0
+      ],
+      [
+        257.0,
+        243.0
+      ],
+      [
+        257.0,
+        253.0
+      ],
+      [
+        258.0,
+        244.0
+      ],
+      [
+        258.0,
+        254.0
+      ],
+      [
+        259.0,
+        240.0
+      ],
+      [
+        259.0,
+        250.0
+      ],
+      [
+        260.0,
+        235.0
+      ],
+      [
+        260.0,
+        245.0
+      ],
+      [
+        260.0,
+        256.0
+      ],
+      [
+        261.0,
+        240.0
+      ],
+      [
+        261.0,
+        250.0
+      ],
+      [
+        262.0,
+        232.0
+      ],
+      [
+        262.0,
+        242.0
+      ],
+      [
+        262.0,
+        252.0
+      ],
+      [
+        263.0,
+        234.0
+      ],
+      [
+        263.0,
+        244.0
+      ],
+      [
+        263.0,
+        254.0
+      ],
+      [
+        264.0,
+        236.0
+      ],
+      [
+        264.0,
+        246.0
+      ],
+      [
+        264.0,
+        256.0
+      ],
+      [
+        265.0,
+        238.0
+      ],
+      [
+        265.0,
+        248.0
+      ],
+      [
+        266.0,
+        229.0
+      ],
+      [
+        266.0,
+        239.0
+      ],
+      [
+        266.0,
+        249.0
+      ],
+      [
+        267.0,
+        230.0
+      ],
+      [
+        267.0,
+        240.0
+      ],
+      [
+        267.0,
+        250.0
+      ],
+      [
+        268.0,
+        231.0
+      ],
+      [
+        268.0,
+        241.0
+      ],
+      [
+        268.0,
+        252.0
+      ],
+      [
+        269.0,
+        234.0
+      ],
+      [
+        269.0,
+        244.0
+      ],
+      [
+        269.0,
+        255.0
+      ],
+      [
+        270.0,
+        237.0
+      ],
+      [
+        270.0,
+        247.0
+      ],
+      [
+        270.0,
+        257.0
+      ],
+      [
+        271.0,
+        239.0
+      ],
+      [
+        271.0,
+        249.0
+      ],
+      [
+        272.0,
+        232.0
+      ],
+      [
+        272.0,
+        242.0
+      ],
+      [
+        272.0,
+        252.0
+      ],
+      [
+        273.0,
+        235.0
+      ],
+      [
+        273.0,
+        245.0
+      ],
+      [
+        273.0,
+        255.0
+      ],
+      [
+        274.0,
+        241.0
+      ],
+      [
+        274.0,
+        251.0
+      ],
+      [
+        275.0,
+        237.0
+      ],
+      [
+        275.0,
+        247.0
+      ],
+      [
+        276.0,
+        235.0
+      ],
+      [
+        276.0,
+        245.0
+      ],
+      [
+        276.0,
+        255.0
+      ],
+      [
+        277.0,
+        245.0
+      ],
+      [
+        278.0,
+        238.0
+      ],
+      [
+        278.0,
+        248.0
+      ],
+      [
+        279.0,
+        243.0
+      ],
+      [
+        280.0,
+        241.0
+      ],
+      [
+        281.0,
+        245.0
+      ]
+    ],
+    "accuracy": null,
+    "grasp_success": null,
+    "models": {
+      "lk": {
+        "initialization_s": 5.587935447692871e-07,
+        "cold_clip_s": 0.26831275038421154,
+        "warm_clip_s": 0.051772523671388626,
+        "visible_points_per_frame": [
+          64,
+          59,
+          51,
+          30,
+          17,
+          7,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        "final_visible_points": 6,
+        "peak_gpu_allocated_mib": 0.0,
+        "checkpoint_sha256": null,
+        "execution": "cpu_opencv"
+      },
+      "cotracker3_online": {
+        "initialization_s": 0.7627376057207584,
+        "cold_clip_s": 0.6334073524922132,
+        "warm_clip_s": 0.13311748020350933,
+        "visible_points_per_frame": [
+          64,
+          61,
+          58,
+          46,
+          35,
+          26,
+          18,
+          19,
+          22,
+          22,
+          22,
+          22,
+          22,
+          23,
+          24,
+          24
+        ],
+        "final_visible_points": 24,
+        "peak_gpu_allocated_mib": 1559.15673828125,
+        "checkpoint_sha256": "205d34789f19699d64b22cf93f9b697f15f28d4025240e31532e504109837218",
+        "execution": "gpu_online_checkpoint_completed_clip_replay"
+      }
+    }
+  },
+  "caveats": [
+    "Acceptance is coverage under geometric and candidate-mask filters, not 3D or identity accuracy.",
+    "DINOv2 is evaluated on 12 cube pairs; the other 24 pairs are outside its intended domain.",
+    "DINOv2 uses its native cube/photometric checks; dense models additionally use confidence and roundtrip checks. Scores are not calibrated across models.",
+    "The only available contact clip is not a short lift and has no trajectory or visibility labels.",
+    "CoTracker visibility/retention is model output, not correct-track count.",
+    "No production verifier versus MV-TAP/CoTracker lift comparison or robot task trial was performed.",
+    "Timings exclude download; initialization includes model loading and may include checkpoint hashing. Dense pair inference is shared across objects; DINOv2 case timing is not directly comparable."
+  ]
+}

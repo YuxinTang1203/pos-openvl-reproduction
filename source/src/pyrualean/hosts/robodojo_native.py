@@ -184,6 +184,7 @@ class NativeToolkit:
         out_dir: Path,
         verdict: Callable[[], bool] | None = None,
         colour_only: bool | None = None,
+        hexashell_sam3_url: str | None = None,
     ) -> None:
         obs = env.get_obs()
         if colour_only is None:
@@ -205,14 +206,29 @@ class NativeToolkit:
             "back_project": partial(tools.back_project, self._primitives),
             "segment": partial(segment, self._primitives),
         }
-        if colour_only:
+        self.hexashell_perception = None
+        if hexashell_sam3_url:
+            if not colour_only:
+                raise ValueError("HexaShell perception requires the RGB-only RoboDojo adapter")
+            from .hexashell_perception import HexaShellPerception
+
+            self.hexashell_perception = HexaShellPerception(self, hexashell_sam3_url, obs)
+        elif colour_only:
             from .robodojo_insert import InsertObservations
 
             insert = InsertObservations(self._primitives, self.state)
             self._tools.update(observe_insert_features=insert.observe,
                                measure_insert_features=insert.measure,
                                find_resting_insert_tubes=insert.resting)
-        self.state.record(obs, self._status())
+        self._record_step(obs)
+
+    def _record_step(self, obs):
+        if self.hexashell_perception is not None:
+            self.hexashell_perception.sync(obs)
+            calibrated = self.hexashell_perception.camera_metadata()
+            obs = {**obs, "vision": {name: {**frame, **calibrated.get(name, {})}
+                                    for name, frame in (obs.get("vision") or {}).items()}}
+        return self.state.record(obs, self._status())
 
     def _status(self) -> dict[str, Any]:
         try:
@@ -259,7 +275,7 @@ class NativeToolkit:
             if name not in STATEFUL:
                 return payload
             obs = tools._obs(self._primitives)
-            step = self.state.record(obs, self._status())
+            step = self._record_step(obs)
             return self._envelope(step, name, payload)
 
     def conclude(self) -> None:
@@ -283,6 +299,8 @@ class NativeToolkit:
 
     def close(self) -> None:
         self._primitives.cancelled.set()
+        if self.hexashell_perception is not None:
+            self.hexashell_perception.close()
 
 
 class NativeBackend:

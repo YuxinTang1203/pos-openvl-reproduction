@@ -2,6 +2,7 @@
 from dataclasses import replace
 
 import numpy as np
+from .perception_quality import record_observation
 
 from . import sam3_grasp
 from .contact_features import candidate_mating_poses
@@ -44,6 +45,7 @@ class SceneAdaptation:
         if recovery.operation_assistance:
             self.perception.recover_localization = self.reobserve_selected_mask
 
+    @record_observation('selected_instance_view')
     def reobserve_selected_mask(self, query, obs, camera, mask):
         """Reveal a selected fixed-camera region when no metric anchor exists.
 
@@ -405,6 +407,7 @@ class SceneAdaptation:
                 return nominal+offset
         return nominal
 
+    @record_observation('released_target_view')
     def measure_placed_target(self, arm, *, consume_view=None):
         """After withdrawing an open gripper, observe its last verified released instance."""
         before = self.primitives.env.get_status()["step"]
@@ -418,6 +421,26 @@ class SceneAdaptation:
                           after_native_step=self.primitives.env.get_status()["step"])
             if geometry:
                 report.update(geometry)
+                registry = getattr(self.primitives, 'instance_geometry', None)
+                selected = self.released.get(arm)
+                identity = selected[0].instance_id if selected else None
+                if registry is not None and identity in registry.records:
+                    # Height is measured; center/contact translation depends on the
+                    # retained shape/pose template and must remain a prediction.
+                    evidence_step = max((source.get('native_step', before) for source in report['sources']), default=before)
+                    record = dict(status='ok', geometry_kind='plane_offset',
+                                  surface_z_m=geometry.get('surface_z_m'),
+                                  conditional_center_xyz_m=geometry.get('center_xyz_m'),
+                                  conditional_contact_xyz_m=geometry.get('regrasp_xyz_m'),
+                                  actionable=False, observability='partial',
+                                  feature_id='native:released_visible_surface', observed_step=evidence_step,
+                                  evidence_id='placed:' + repr([(x.get('frame'), x.get('native_step')) for x in report['sources']]),
+                                  method=geometry.get('method', 'placed_geometry'),
+                                  assumptions=['retained surface orientation and contact offset'])
+                    from .object_state import measurement_record
+                    registry.ingest(measurement_record(record, instance=identity,
+                        feature_key=record['feature_id'], step=evidence_step,
+                        evidence=record['evidence_id'], method=record['method']))
             self.recovery.adaptation.append(report)
             self.recovery.phases.event("scene_adaptation", report=report)
             return report
@@ -566,6 +589,7 @@ class SceneAdaptation:
             geometry["regrasp_angles_deg"] = [release_hand.pitch, release_hand.yaw, release_hand.roll]
         return finish("measured" if geometry else "height_unconfirmed", geometry)
 
+    @record_observation('contact_view')
     def prepare_contact(self, params, *, consume_view=None, contact_region=None):
         arm, xyz = params["arm"], np.asarray(params["xyz"], dtype=float)
         if xyz.shape != (3,) or not np.isfinite(xyz).all():

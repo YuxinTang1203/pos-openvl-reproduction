@@ -1,0 +1,14 @@
+--- a/src/pyrualean/interaction_loop.py
++++ b/src/pyrualean/interaction_loop.py
+@@ -480,6 +480,11 @@
+                     state.invalidate("active_camera_motion")
+                     if not review_question:
+                         self.refresh()
++                    elif memory is not None:
++                        # A review-triggered view is also a new calibrated
++                        # observation of the same instance. Measure visible
++                        # material without another semantic/API request.
++                        self.refresh(semantic=False)
+                     if state.holder:
+                         self.confirm_identity(arm)
+                     restored = True  # All subsequent paths are planned from the new observer pose.

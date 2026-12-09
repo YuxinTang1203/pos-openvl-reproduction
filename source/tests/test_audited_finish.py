@@ -10,7 +10,8 @@ import copy
 
 
 @pytest.mark.parametrize('status', ['satisfied', 'violated', 'unknown'])
-def test_progress_completion_resolves_without_an_extra_executor_turn(tmp_path, status):
+@pytest.mark.parametrize('long_advice', [False, True])
+def test_progress_completion_resolves_without_an_extra_executor_turn(tmp_path, status, long_advice):
     kit = SimpleNamespace(arm='cells', workspace=tmp_path/'workspace')
     h = ProgressLiteHarness(kit, {'kind':'pos_progress_lite', 'repair_attempts':0},
                             'Place the selected object on its support',
@@ -30,8 +31,17 @@ def test_progress_completion_resolves_without_an_extra_executor_turn(tmp_path, s
             'mode':'recover' if status != 'satisfied' else 'complete',
             'next_step':'Regrasp the object', 'decision_critical_missing':None,
             'why_change':'Original recommendation'}}
+    if long_advice:
+        review['directive'].update(next_step='Inspect current images. '*50,
+            decision_critical_missing='Visible relation. '*50, why_change='Check evidence. '*50)
+        review['completion']['reason']='Current visual outcome supports this reported verdict. '*20
+    original = copy.deepcopy(review)
     h.before_request(Script(candidate, review))
+    assert review == original
     assert len(calls) == int(status == 'satisfied')
+    if status == 'satisfied':
+        assert len(h.directive['next_step']) <= 400
+        assert len(h.directive['why_change']) <= 240
     if status == 'unknown':
         assert h.directive['mode'] == 'observe'
     h.before_request(Script())

@@ -24,6 +24,33 @@ CONFIGS = ROOT/'integrations/migrations/general_harness'
 PROFILES = ['pos', 'fusion', 'next_action']
 
 
+@pytest.mark.parametrize('terminal',[True,False])
+@pytest.mark.parametrize('approved',[True,False])
+def test_local_completion_registers_evidence_then_requests_whole_task_review(configure,terminal,approved):
+    from types import SimpleNamespace
+    from pyrualean.arms import ArmResult
+    from tests.test_pos_harness import Script,audit
+    _,_,_,_,kit=configure('fusion')
+    h=kit.general_harness
+    state=SimpleNamespace(terminal_reached=terminal,reference='bound-interaction')
+    h.interaction_recovery=SimpleNamespace(loop=SimpleNamespace(current=state),latest=None,operation_assistance=False)
+    result=h.after_tool('python',ArmResult({'interaction_perception':[{'instance_id':'one','status':'confirmed'}],
+        'images':['cam_head.png']},[b'image']),[])
+    assert h.completion_pending()==terminal and kit.finish is None
+    assert 'interaction_perception' in json.loads(h.evidence[f'obs-{h.sequence}']['text'])['result']
+    if terminal:
+        assert result.result['completion_review']['completion_review_pending']
+        h.options['repair_attempts']=0
+        candidate=copy.deepcopy(h.belief)
+        if approved:candidate.update(epistemic=[],achievement=[],active_gap=None)
+        h.before_request(Script(candidate,{**audit(accepted=approved),
+            'directive':{'goal_id':None if approved else 'a-root','mode':'complete' if approved else 'observe',
+                         'next_step':'Review outcome','decision_critical_missing':None,'why_change':'Outcome'},
+            'completion':{'status':'satisfied' if approved else 'unknown','evidence':['obs-1-image-0'],'reason':'Outcome image'}}))
+        assert (kit.finish is not None)==approved
+        assert state.terminal_reached==approved
+
+
 def test_shadow_reports_do_not_change_planner_prompt_or_context(configure):
     from types import SimpleNamespace
     _, _, _, _, kit = configure('fusion')
@@ -34,6 +61,124 @@ def test_shadow_reports_do_not_change_planner_prompt_or_context(configure):
         harness.interaction_observer = SimpleNamespace(latest=[{'status': status}])
         assert harness.prompt() == prompt
         assert harness.decision_context() == context
+
+
+@pytest.mark.parametrize('approved',[True,False])
+def test_one_current_observation_rechecks_unknown_without_replaying_motion(configure,approved):
+    from types import SimpleNamespace
+    from pyrualean.arms import ArmResult
+    from tests.test_pos_harness import Script,audit
+    _,_,_,robo,kit=configure('fusion')
+    h=kit.general_harness
+    state=SimpleNamespace(terminal_reached=True,reference='same-interaction')
+    h.interaction_recovery=SimpleNamespace(loop=SimpleNamespace(current=state),latest=None,operation_assistance=False)
+    h.after_tool('python',ArmResult({'images':['cam_head.png']},[b'image']),[])
+    h.options['repair_attempts']=0
+    def review(status,ref):
+        return {**audit(),'directive':{'goal_id':'a-root','mode':'observe','next_step':'Inspect the occluded relation.',
+                 'decision_critical_missing':'Relation','why_change':'Need a visible outcome'},
+                'completion':{'status':status,'evidence':[ref],'reason':'Relation'}}
+    h.before_request(Script(copy.deepcopy(h.belief),review('unknown','obs-1-image-0')))
+    assert h._completion_observation_pending and not h.completion_pending()
+    # A text query and a historical display do not trigger another audit.
+    h.after_tool('query',ArmResult({'stdout':'still holding'}),[])
+    h.after_tool('Recall_Images',ArmResult({'images':['display_old.png']},[b'old']),[])
+    assert not h.completion_pending()
+    h.after_tool('Visual_Grounding_Tool',ArmResult({'images':['cam_head.png']},[b'new']),[])
+    assert h.completion_pending() and kit.finish is None
+    candidate=copy.deepcopy(h.belief)
+    if approved:candidate.update(epistemic=[],achievement=[],active_gap=None)
+    h.before_request(Script(candidate,review('satisfied' if approved else 'unknown','obs-4-image-0')))
+    assert (kit.finish is not None)==approved
+    assert not h._completion_observation_pending
+    if not approved:
+        h.after_tool('Visual_Grounding_Tool',ArmResult({'images':['cam_head.png']},[b'next']),[])
+        assert not h.completion_pending()  # No automatic audit loop on unchanged uncertainty.
+    assert not any(r.stateful for r in robo._ledger.records)
+
+
+@pytest.mark.parametrize('approved',[True,False])
+def test_runtime_executes_pending_view_and_reaudits_without_planner_observation(configure,tmp_path,approved):
+    from types import SimpleNamespace
+    from pyrualean.interaction_loop import InteractionLoop
+    from tests.test_pos_harness import audit
+    _,_,backend,robo,kit=configure('fusion')
+    h=kit.general_harness
+    state=SimpleNamespace(terminal_reached=False,reference='same-instance',holder='left',
+                          target=object(),reason='review_unknown')
+    loop=InteractionLoop.__new__(InteractionLoop)
+    loop.current=state;loop.robo=robo
+    loop.observer=SimpleNamespace(primitives=SimpleNamespace(env=SimpleNamespace(
+        get_status=lambda:{'step':backend.env_steps()})))
+    observed=[]
+    left_before=robo.state().left.tcp_pos
+    def move_observer(arm,**kw):
+        observed.append((arm,kw))
+        robo.move_to([.2,-.1,.9],arm='right',gripper=robo.OPEN)
+        return True
+    loop.reobserve=move_observer
+    loop.publish=lambda reason,**kw:dict(reason=reason,**kw)
+    robo.observe_interaction=loop.observe_review
+    h.interaction_recovery=SimpleNamespace(loop=loop,latest=None,operation_assistance=False,
+        execute=lambda execute,code,step,**kw:execute(code,**kw))
+    h.execute_finish({'status':'success','summary':'Review the relation'},kit._finish)
+    directive={'goal_id':'a-root','mode':'observe','next_step':'Inspect a different view.',
+               'decision_critical_missing':'Same-instance relation','why_change':'Current view is ambiguous'}
+    h.options['repair_attempts']=0
+    candidate=copy.deepcopy(h.belief)
+    if approved:candidate.update(epistemic=[],achievement=[],active_gap=None)
+    report={**audit(),'completion':{'status':'satisfied' if approved else 'unknown',
+                'evidence':['obs-1-image-0'],'reason':'New view'},'directive':directive}
+    if approved:report['directive']={**directive,'goal_id':None,'mode':'complete','decision_critical_missing':None}
+    initial_report={**audit(),'directive':directive,
+        'completion':{'status':'unknown','evidence':['obs-0'],'reason':'Same-instance relation'}}
+    responses=[_reply([('initial_belief','submit_harness_state',{'payload':copy.deepcopy(h.belief)})]),
+               _reply([('initial_audit','submit_harness_state',{'payload':initial_report})]),
+               _reply([('belief','submit_harness_state',{'payload':candidate})]),
+               _reply([('audit','submit_harness_state',{'payload':report})])]
+    if not approved:responses.append(_reply([('stop','finish',{'status':'stuck','summary':'Still ambiguous'})]))
+    transport=ScriptedTransport(responses)
+    result=run_openai_agent('Task',[],kit,model='offline',base_url='http://unused/v1',api_key=None,
+        transport=transport,budget_s=60,auxiliary_budget_s=8,auxiliary_stage_budget_s=2,
+        auxiliary_round_budget_s=4,max_turns=2,max_requests=6,out_dir=tmp_path/'runtime-view')
+    assert len(observed)==1 and observed[0][0]=='left'
+    assert observed[0][1]['review_question']=='Same-instance relation'
+    assert robo.state().left.tcp_pos==left_before
+    assert kit.finish['status']==('success' if approved else 'stuck')
+    assert result['python_cells']==1 and result['auxiliary_requests']==4
+    assert result['requests']==4+int(not approved)
+    events=[json.loads(line) for line in (tmp_path/'runtime-view/openai_events.jsonl').read_text().splitlines()]
+    assert sum(e['type']=='runtime_observation' for e in events)==1
+    assert len(result['request_profile'])==result['requests']
+    new=[e for e in h.evidence.values() if e.get('sequence')==1 and e.get('type')=='image']
+    assert len(new)==3 and all(e['current_eligible'] for e in new)
+    assert all(e['openvl_source']['source_step']==backend.env_steps() for e in new)
+
+
+@pytest.mark.parametrize('holder,released',[(None,None),('left',None),(None,9)])
+def test_readonly_count_without_a_review_question_does_not_move(configure,holder,released):
+    from types import SimpleNamespace
+    _,_,_,_,kit=configure('fusion');h=kit.general_harness
+    state=SimpleNamespace(reference='bound',target=object(),holder=holder,released_step=released)
+    h.interaction_recovery=SimpleNamespace(loop=SimpleNamespace(current=state))
+    h.no_execution_cells=4
+    action=h.next_observation(remaining_s=30,auxiliary_remaining_s=10)
+    assert action is None
+    assert h.next_observation(remaining_s=30,auxiliary_remaining_s=10) is None
+
+
+def test_unavailable_review_does_not_request_physical_observation(configure):
+    from types import SimpleNamespace
+    from tests.test_pos_harness import Script
+    _,_,_,_,kit=configure('fusion');h=kit.general_harness
+    h.options['repair_attempts']=0
+    state=SimpleNamespace(reference='bound',terminal_reached=True,holder='left',target=object())
+    h.interaction_recovery=SimpleNamespace(loop=SimpleNamespace(current=state))
+    h.execute_finish({'status':'success','summary':'Review outcome'},kit._finish)
+    h.before_request(Script({'invalid':'belief'}))
+    assert h.last_completion['status']=='unknown'
+    assert h._completion_observation_pending is None
+    assert h.next_observation(remaining_s=30,auxiliary_remaining_s=10) is None
 
 
 @pytest.fixture

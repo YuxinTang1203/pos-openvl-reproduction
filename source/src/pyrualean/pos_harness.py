@@ -136,7 +136,11 @@ evidence field. The combined count of entities + states + relations must not exc
 limits.max_records (not that many in each list). Keep only relevant records and do
 not duplicate one fact across many records. All IDs, names, targets, properties and
 values are short strings. Confidence is a
-number in [0,1]; status is 'current' or 'uncertain'. Preserve stable entity,
+number in [0,1]; status is 'current', 'historical', or 'uncertain'. A historical
+record states what was observed or executed at its cited time, not what is still
+true now. For example, an issued CLOSE remains a historical event after a lift;
+current holding needs current evidence. Do not turn an observed past event into
+uncertainty merely because later motion occurred. Preserve stable entity,
 state, relation and gap identities. Replace the complete belief, keeping relevant
 unresolved requirements. Epistemic gaps describe missing knowledge; achievement
 gaps describe required world changes. A successful motion/API return alone does
@@ -218,7 +222,7 @@ def validate_options(config):
 
 
 def _text(value, maximum=240):
-    if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+    if not isinstance(value, str) or not value.strip() or (maximum is not None and len(value) > maximum):
         raise ValueError(f"expected nonempty text of at most {maximum} characters")
     return value.strip()
 
@@ -448,14 +452,17 @@ not execute retries. Belief maintenance shares your time and request budget.
         evidence_id = {"type": "string", "enum": list(self.evidence)}
         evidence = array(evidence_id, 8)
         common = {"confidence": {"type": "number", "minimum": 0, "maximum": 1},
-                  "status": {"type": "string", "enum": ["current", "uncertain"]},
+                  "status": {"type": "string", "enum": ["current", "historical", "uncertain"]},
                   "evidence": evidence}
         maximum = self.options["max_records"]
         entity = obj({"id": text(), "name": text(), "evidence": evidence})
         state = obj({"id": text(), "entity": text(), "property": text(), "value": text(), **common})
         relation = obj({"id": text(), "source": text(), "relation": text(),
                         "target": text(), **common})
-        gap = obj({"id": text(64), "target": text(), "entities": array(text())})
+        gap = obj({"id": text(64), "target": {
+            "type": "string", "minLength": 1,
+            "description": "Concise unresolved requirement; preserve its complete meaning."},
+            "entities": array(text())})
         active = obj({"type": {"type": "string", "enum": ["epistemic", "achievement"]},
                       "id": text(64)})
         active["type"] = ["object", "null"]
@@ -537,6 +544,12 @@ not execute retries. Belief maintenance shares your time and request budget.
                     else "camera artifact returned after cell; inspect action trace"
                 ),
             }
+            source = public.get('image_provenance', {}).get(label)
+            if source:
+                self.evidence[ref]['capture_source'] = copy.deepcopy(source)
+                self.evidence[ref]['current_eligible'] = source.get('current_at_delivery') is True
+                self.evidence[ref]['historical_eligible'] = True
+                self.evidence[ref]['timing'] = 'Recorded before/after interaction image; compare the same instance and preserve capture time.'
             self.image_bytes[ref] = data
             self.pending.append(ref)
         while len(self.evidence) > self.options["max_evidence"]:
@@ -560,11 +573,13 @@ not execute retries. Belief maintenance shares your time and request budget.
             self.motion_epoch += 1
             for kind in ("states", "relations"):
                 for row in self.belief["world"][kind]:
-                    row["status"] = "uncertain"
+                    if row["status"] == "current":
+                        row["status"] = "uncertain"
         public = {
             k: copy.deepcopy(v)
             for k, v in result.result.items()
-            if k in {"cell", "stdout", "stderr", "exception", "error", "value", "automatic_multiview_geometry"}
+            if k in {"cell", "stdout", "stderr", "exception", "error", "value", "automatic_multiview_geometry",
+                     "interaction_perception", "interaction_loop", "image_provenance"}
         }
         actions = [
             {
@@ -662,8 +677,8 @@ not execute retries. Belief maintenance shares your time and request budget.
                     or not 0 <= confidence <= 1
                 ):
                     raise ValueError(f"{record_path}: confidence must be finite and within [0,1]")
-                if row["status"] not in {"current", "uncertain"}:
-                    raise ValueError(f"{record_path}: state status must be current or uncertain")
+                if row["status"] not in {"current", "historical", "uncertain"}:
+                    raise ValueError(f"{record_path}: state status must be current, historical or uncertain")
                 if kind == "states":
                     if row["entity"] not in entity_ids:
                         raise ValueError(f"{record_path}: unknown state entity")
@@ -677,6 +692,12 @@ not execute retries. Belief maintenance shares your time and request budget.
                     row["evidence"] = self._refs(
                         row["evidence"], current=row["status"] == "current"
                     )
+                    if row['status'] == 'historical' and not any(
+                            (self.evidence[r].get('current_eligible') or
+                             self.evidence[r].get('historical_eligible')) and
+                            (self.evidence[r]['type'] != 'image' or self.evidence[r].get('inspected'))
+                            for r in row['evidence']):
+                        raise ValueError('historical claim needs an observed physical source')
                 except ValueError as exc:
                     evidence_errors.append(f"{record_path}.evidence: {exc}")
         if evidence_errors:
@@ -690,7 +711,7 @@ not execute retries. Belief maintenance shares your time and request budget.
             for row in rows:
                 if not isinstance(row, dict) or set(row) != {"id", "target", "entities"}:
                     raise ValueError("gap requires id, target, entities")
-                row["id"], row["target"] = _text(row["id"], 64), _text(row["target"])
+                row["id"], row["target"] = _text(row["id"], 64), _text(row["target"], None)
                 if not isinstance(row["entities"], list) or any(
                     e not in entity_ids for e in row["entities"]
                 ):
@@ -837,6 +858,10 @@ not execute retries. Belief maintenance shares your time and request budget.
         return {"referenced_evidence": entries, "evidence_delivery": delivery,
                 "public_api_semantics": copy.deepcopy(PUBLIC_API_SEMANTICS)}
 
+    def reviewed_candidate(self, candidate, audit):
+        """Apply an explicit, validated review before publishing a new belief."""
+        return candidate
+
     def before_request(self, model_call):
         if self.closed or not self.pending:
             return ""
@@ -901,6 +926,11 @@ not execute retries. Belief maintenance shares your time and request budget.
                 self.last_status = "audit_unavailable"
                 break
             audit_issues = self._protocol_issues(audit, "pos_sentinel")
+            if not audit_issues and audit["accepted"]:
+                try:
+                    candidate = self.reviewed_candidate(candidate, audit)
+                except (ValueError, TypeError, KeyError) as exc:
+                    audit_issues = [str(exc)]
             if audit_issues:
                 issues = audit_issues
             elif not audit["accepted"]:

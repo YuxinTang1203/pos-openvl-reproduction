@@ -1,0 +1,82 @@
+{
+  "baseline_git_commit": "1506d9faa4980c367a591f4654ce2a9e0bd96a45",
+  "branch": "codex/perception-transfer-study",
+  "vendor": {
+    "roma": "77f8d68803526dcddfd9b7a46bc76125bdc25f15",
+    "co-tracker": "82e02e8029753ad4ef13cf06be7f4fc5facdda4d",
+    "romav2": "95c9968145c8906b7b59383258e9f73b02853d89"
+  },
+  "source_sha256": {
+    "source/src/pyrualean/dinov2_cube.py": "ef4bd27355bc4fe12f44dd0b42b9f166c1e80cb07dc498dbefad928a5b6ac591",
+    "validation/transfer-study/adapters.py": "60b3afbf783d5e4c342464b99edb29bc183f8d4878126079cfda2b22a3916d3e",
+    "validation/transfer-study/common.py": "1717cb18c9c7fc318f48648342d49788e4d040bf135b391fcd1503d49a6ff8b7",
+    "validation/transfer-study/gpu_run.py": "cd3416a6fe37b5560a579ae16ff84e3c58af901df585e7126f78de008ac0da5b",
+    "validation/transfer-study/localize.py": "f208c584b372a6d62d9027e4296969450b5279ea4fe274d747921679d3bdd36c",
+    "validation/transfer-study/prepare.py": "8d4abdb39a12bf4dcebc4add490b3dffd205f27a8147c280032e8cea13c0830c",
+    "validation/transfer-study/summarize.py": "365c3b048d399c749b43d1cfa96cb05a0582af1fc3621ca92988326afda7d403",
+    "validation/transfer-study/test_study.py": "e72f80381a77363ee2264ad6be1ef29578ff556f928b66dbfa6b4a71e46559b3",
+    "validation/transfer-study/track.py": "94279346d17cba32fbbdb209aa0bbfaee5710dce1f373e2431aaee43bae54685"
+  },
+  "runtime": {
+    "packages": {
+      "torch": "2.7.0+cu128",
+      "torchvision": "0.22.0+cu128",
+      "numpy": "1.26.0",
+      "pillow": "11.3.0",
+      "opencv-python-headless": "4.11.0.86",
+      "scipy": "1.15.3",
+      "einops": "0.8.2",
+      "safetensors": "0.8.0",
+      "timm": "1.0.30",
+      "kornia": "0.8.2",
+      "kornia_rs": "0.2.0",
+      "pytest": "9.2.0"
+    },
+    "weights_sha256": {
+      "torch/hub/checkpoints/roma_indoor.pth": "4d3dca889ae1ef245123dc62aab914475c7bbf41f2c8002606450fb6cf2d91e6",
+      "torch/hub/checkpoints/dinov2_vitl14_pretrain.pth": "d5383ea8f4877b2472eb973e0fd72d557c7da5d3611bd527ceeb1d7162cbf428",
+      "torch/hub/checkpoints/romav2.0.1.pt": "1557dec0d21b62366465f7ff4d5fdf228cc695d0582e196ad2b80e05230828b7"
+    },
+    "source_sha256": {
+      "source/src/pyrualean/dinov2_cube.py": "ef4bd27355bc4fe12f44dd0b42b9f166c1e80cb07dc498dbefad928a5b6ac591",
+      "validation/transfer-study/adapters.py": "60b3afbf783d5e4c342464b99edb29bc183f8d4878126079cfda2b22a3916d3e",
+      "validation/transfer-study/common.py": "1717cb18c9c7fc318f48648342d49788e4d040bf135b391fcd1503d49a6ff8b7",
+      "validation/transfer-study/gpu_run.py": "cd3416a6fe37b5560a579ae16ff84e3c58af901df585e7126f78de008ac0da5b",
+      "validation/transfer-study/localize.py": "f208c584b372a6d62d9027e4296969450b5279ea4fe274d747921679d3bdd36c",
+      "validation/transfer-study/prepare.py": "8d4abdb39a12bf4dcebc4add490b3dffd205f27a8147c280032e8cea13c0830c",
+      "validation/transfer-study/summarize.py": "365c3b048d399c749b43d1cfa96cb05a0582af1fc3621ca92988326afda7d403",
+      "validation/transfer-study/test_study.py": "e72f80381a77363ee2264ad6be1ef29578ff556f928b66dbfa6b4a71e46559b3",
+      "validation/transfer-study/track.py": "94279346d17cba32fbbdb209aa0bbfaee5710dce1f373e2431aaee43bae54685"
+    },
+    "dino_weight_source": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-mapanything-v38-20261118/weights/map-anything-apache/model.safetensors",
+    "dino_note": "Reused existing MapAnything Apache checkpoint; strict 24-block encoder key validation passed. Byte identity to an unprovided deployment map-verified.safetensors is not established.",
+    "remote_directory": "/home/hdd/tangyuxin/projects/PyRUA-Lean/work/pos-openvl-transfer-20261202",
+    "gpu": {
+      "localization": [
+        "GPU-02cec457-47cc-7d3c-b353-7b9e118ca7f8",
+        "GPU-8243dcba-720a-499e-5ddf-a53cbb512d70"
+      ],
+      "tracking": "GPU-8243dcba-720a-499e-5ddf-a53cbb512d70"
+    },
+    "tests": {
+      "passed": 33,
+      "log": "tests-dedup.log",
+      "config": "source/pyproject.toml",
+      "external_plugin_autoload": false
+    }
+  },
+  "dataset_generated_on": "Local checkout using prepare.py; final remote source hashes verified equal to local source hashes.",
+  "weights": {
+    "dinov2_cube_encoder_checkpoint_sha256": "fa06c0fdccefc5048e072c85935d5789b1e36b307f3859033c17f9dcb9fd5201",
+    "cotracker3_online_sha256": "205d34789f19699d64b22cf93f9b697f15f28d4025240e31532e504109837218"
+  },
+  "tests_log_sha256": "54488e43525e963c7a0efa2acd4fc83fc76b7ff4ec038dc56adc6709d06e52d5",
+  "authorization_sha256": "65cadb146ad44381d6c75746366f2dcb6913178dc855d7732b03e90c88f3df6c",
+  "final_admission_record_sha256": {
+    "dinov2": "217f87a3ce96da4a1484ec86caf58363cf20d27ddfa7c538c4e56af49c5df8d5",
+    "roma": "1943734709bc441b9e0b2545200aa3882ef3cc437132428fd99f06db52ef0f66",
+    "romav2": "dae119d03c393b376aa9c24e6ce760244375a86a2aa03164908b33eb9a23ce7c",
+    "track": "f194f17f05243d73331cb64b9796657cf873a5fa1fd433960cad1d51c4d42255",
+    "tests": "250779a5d6f0b3dd8ae5489af2577d0746a915b3f084a5b51c4a195fb0594d8b"
+  }
+}

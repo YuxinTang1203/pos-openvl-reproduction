@@ -46,6 +46,7 @@ import base64
 import sys
 import io
 import json
+import re
 import math
 import os
 import random
@@ -100,9 +101,20 @@ def parse_harness_payload(response):
             if len(calls) != 1 or calls[0].get("function", {}).get("name") != "submit_harness_state":
                 return None, "expected_one_state_report"
             arguments = calls[0]["function"].get("arguments")
-            decoded = json.loads(arguments) if isinstance(arguments, str) else arguments
+            representation = 'tool'
+            try:
+                decoded = json.loads(arguments) if isinstance(arguments, str) else arguments
+            except ValueError:
+                # Some gateways omit only the final function-argument brace.
+                # Recover a fully parsed payload, never complete missing values.
+                match = re.match(r'\s*\{\s*"payload"\s*:\s*', arguments)
+                if not match:raise
+                payload, end = json.JSONDecoder().raw_decode(arguments, match.end())
+                if arguments[end:].strip() or not isinstance(payload, dict):raise
+                decoded = {'payload': payload}
+                representation = 'tool_missing_envelope_close'
             payload = decoded.get("payload") if isinstance(decoded, dict) else None
-            return (payload, "tool") if isinstance(payload, dict) else (None, "invalid_payload")
+            return (payload, representation) if isinstance(payload, dict) else (None, "invalid_payload")
         content = message.get("content")
         if not isinstance(content, str):
             return None, "missing_state_report"
@@ -590,6 +602,8 @@ def run_openai_agent(
     auxiliary_wall_s = 0.0
     auxiliary_round_deadline: float | None = None
     auxiliary_round_calls = 0
+    auxiliary_round_stage_s = auxiliary_stage_budget_s
+    auxiliary_planner_requests = 1
     feedback_delivery: dict[str, dict[str, Any]] = {}
     finish_reasons: list[str | None] = []
     #: Replies allowed after the decision budget ended the episode on the robot
@@ -776,24 +790,27 @@ def run_openai_agent(
         # retries all use one absolute deadline, never a fresh allowance.
         if (over() or auxiliary_round_deadline is None
                 or time.perf_counter() >= auxiliary_round_deadline
-                or (max_requests is not None and requests >= max_requests - 1)):
+                or (max_requests is not None and requests >= max_requests - auxiliary_planner_requests)):
             event("harness_model_skipped", role=role, reason="shared_budget_or_stop")
             return None
         followups = 0
         stage_deadline = auxiliary_round_deadline
-        request_ceiling = max_requests - 1 if max_requests is not None else None
+        request_ceiling = max_requests - auxiliary_planner_requests if max_requests is not None else None
         if requirements:
             if role not in requirements["role_followup_calls"]:
                 raise ValueError(f"undeclared maintenance role: {role}")
             followups = requirements["role_followup_calls"][role]
             left = auxiliary_round_deadline - time.perf_counter()
-            calls_available = (max_requests - requests - 1
+            calls_available = (max_requests - requests - auxiliary_planner_requests
                                if max_requests is not None else math.inf)
             # An invalid first belief never used its reserved audit call. Its
             # one existing repair + audit may share the remaining round time;
             # do not demand two fresh full-size stages after already spending
             # the belief stage. No new round, auxiliary credit or planner time.
-            stage_cap = auxiliary_stage_budget_s
+            stage_cap = auxiliary_round_stage_s
+            if final_review:
+                # Account for local setup time and leave room for the auditor.
+                stage_cap = min(stage_cap, left / (1 + followups))
             reuse_unspent_audit = (
                 not call_reliability and
                 role == "pos_repair" and auxiliary_round_calls == 1
@@ -804,15 +821,16 @@ def run_openai_agent(
                 stage_cap = left / 2
             dynamic_allocation = None
             if call_reliability:
+                nominal = stage_cap
                 dynamic_allocation = call_reliability.allocate(
-                    role, left, followups, auxiliary_stage_budget_s)
+                    role, left, followups, nominal)
                 if dynamic_allocation is None:
                     event('harness_stage_chain_skipped', role=role,
                           reason='insufficient_dynamic_followup_reservation', remaining_s=left)
                     return None
                 stage_cap = dynamic_allocation['stage_cap_s']
                 if calls_available < 2 + followups:
-                    stage_cap = auxiliary_stage_budget_s
+                    stage_cap = nominal
                     dynamic_allocation.update(stage_cap_s=stage_cap,
                                               retry_capacity_reserved=False)
             # Repairs after an actual audit still require the original complete
@@ -875,7 +893,7 @@ def run_openai_agent(
             body["temperature"] = temperature
         response = chat(body, role=role, fatal=False,
                         request_ceiling=request_ceiling, deadline=stage_deadline,
-                        attempt_timeout_s=auxiliary_stage_budget_s if call_reliability else None)
+                        attempt_timeout_s=auxiliary_round_stage_s if call_reliability else None)
         audit = {"role": role, "request": requests, "messages": auxiliary.recorded,
                  "response": response, "response_schema": payload_schema}
         with (out_dir / "harness_model_calls.jsonl").open("a") as handle:
@@ -911,7 +929,9 @@ def run_openai_agent(
                 break
             if over():
                 break  # the episode was ended from outside: nothing more to write
-            if arm_toolkit.turn_budget_exhausted and arm_toolkit.finish is None:
+            completion_pending = getattr(state_harness, "completion_pending", None)
+            final_review = bool(callable(completion_pending) and completion_pending())
+            if arm_toolkit.turn_budget_exhausted and arm_toolkit.finish is None and not final_review:
                 if post_budget_replies <= 0:
                     break
                 post_budget_replies -= 1
@@ -920,9 +940,11 @@ def run_openai_agent(
                 event("recap_context" if controller.kind == "recap_full" else "controller_context",
                       revision=controller.revision, phase=controller.phase,
                       dropped_rounds=dropped, active_messages=len(transcript.messages))
-            if state_harness and not arm_toolkit.turn_budget_exhausted:
+            if state_harness and (not arm_toolkit.turn_budget_exhausted or final_review):
+                round_planner_reserve = 0.0 if final_review else planner_reserve_s
+                auxiliary_planner_requests = 0 if final_review else 1
                 allowance = min(auxiliary_budget_s - auxiliary_wall_s,
-                                auxiliary_round_budget_s, remaining() - planner_reserve_s)
+                                auxiliary_round_budget_s, remaining() - round_planner_reserve)
                 schedule_plan = None
                 planner = getattr(state_harness, "maintenance_plan", None)
                 if callable(planner):
@@ -936,7 +958,7 @@ def run_openai_agent(
                     scheduled_allowance = allowance
                     final_reserve = schedule_plan.get('reserve_s', 0.0) if schedule_plan else 0.0
                     available = max(0.0, min(auxiliary_budget_s - auxiliary_wall_s - final_reserve,
-                                             remaining() - planner_reserve_s))
+                                             remaining() - round_planner_reserve))
                     allowance = call_reliability.recovery_allowance(
                         allowance, available, auxiliary_round_budget_s,
                         auxiliary_stage_budget_s, requirements['min_calls'])
@@ -949,9 +971,9 @@ def run_openai_agent(
                     minimum_calls = requirements["min_calls"] if requirements else 1
                     if ((schedule_plan is not None and not schedule_plan["due"])
                             or allowance <= 0
-                            or (requirements and allowance < minimum_chain_s)
+                            or (requirements and allowance < minimum_chain_s and not final_review)
                             or (max_requests is not None
-                                and max_requests - requests < minimum_calls + 1)):
+                                and max_requests - requests < minimum_calls + auxiliary_planner_requests)):
                         event("harness_maintenance_skipped",
                               reason=(("scheduled_" + schedule_plan["reason"]) if schedule_plan is not None else
                                       "incomplete_maintenance_chain" if requirements
@@ -968,8 +990,11 @@ def run_openai_agent(
                     else:
                         auxiliary_round_deadline = maintenance_started + allowance
                         auxiliary_round_calls = 0
+                        auxiliary_round_stage_s = (min(auxiliary_stage_budget_s, allowance / minimum_calls)
+                                                   if final_review else auxiliary_stage_budget_s)
                         event("harness_maintenance_start", allowance_s=allowance,
-                              planner_reserve_s=planner_reserve_s,
+                              planner_reserve_s=round_planner_reserve,
+                              completion_review=final_review, stage_budget_s=auxiliary_round_stage_s,
                               requirements=requirements)
                         context = state_harness.before_request(harness_model_call)
                         if arm_toolkit.finish is not None:
@@ -1012,7 +1037,21 @@ def run_openai_agent(
                 if decision_context:
                     transcript.add({"role": "user", "content": decision_context})
                     event("runtime_decision_context", context=decision_context)
-            response = chat()
+            observation = getattr(state_harness, 'next_observation', None)
+            scheduled_observation = (observation(remaining_s=remaining(),
+                auxiliary_remaining_s=max(0., auxiliary_budget_s-auxiliary_wall_s))
+                if callable(observation) and not arm_toolkit.turn_budget_exhausted else None)
+            if scheduled_observation:
+                # Serialize this explicitly identified host action through the
+                # normal tool executor/transcript. It is not a model response
+                # and consumes no model request or additional budget.
+                response = {'choices':[{'finish_reason':'runtime_observation','message':{
+                    'content':'Host-scheduled observation for the unresolved audit question; this call was selected by the runtime, not generated by the model.',
+                    'tool_calls':[{'id':f'runtime_observation_{len(tool_requests)}','type':'function',
+                        'function':{'name':scheduled_observation['name'],
+                                    'arguments':json.dumps(scheduled_observation['arguments'])}}]}}], 'usage':{}}
+            else:
+                response = chat()
             if response is None:
                 if over():
                     pass  # ended from outside while a request was being retried
@@ -1026,9 +1065,11 @@ def run_openai_agent(
             usage = _usage_fields(response.get("usage"))
             for key in totals:
                 totals[key] += usage[key]
-            request_profile.append(totals["prompt"])  # cumulative, as the Claude runtime reports it
+            if not scheduled_observation:
+                request_profile.append(totals["prompt"])  # cumulative, as the Claude runtime reports it
             choice = response["choices"][0]
-            finish_reasons.append(choice.get("finish_reason"))
+            if not scheduled_observation:
+                finish_reasons.append(choice.get("finish_reason"))
             message = choice.get("message") or {}
             calls = message.get("tool_calls") or []
             content = message.get("content")
@@ -1052,7 +1093,7 @@ def run_openai_agent(
             if isinstance(assistant["content"], str) and assistant["content"]:
                 last_text = assistant["content"]
             event(
-                "assistant",
+                "runtime_observation" if scheduled_observation else "assistant",
                 tool_calls=[c.get("function", {}).get("name") for c in calls],
                 text_chars=len(assistant["content"] or "")
                 if isinstance(assistant["content"], str)

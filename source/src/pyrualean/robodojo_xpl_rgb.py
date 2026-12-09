@@ -199,6 +199,15 @@ class RobodojoOfficialColourRobot(RobodojoRobot):
     )
     SUMMARY_KEYS: ClassVar[tuple[str, ...]] = (*RobodojoRobot.SUMMARY_KEYS, "views", "surface", "multiview_geometry")
 
+    def __init__(self, backend, **options):
+        super().__init__(backend, **options)
+        toolkit = getattr(backend, "toolkit", None)
+        if getattr(toolkit, "hexashell_perception", None) is not None:
+            self.ABSENT_MEMBERS = self.ABSENT_MEMBERS | {
+                "observe_insert_features", "measure_insert_features", "align_held_insert",
+                "find_resting_insert_tubes", "measure_held_insert_tip",
+            }
+
     def _reported_success(self) -> bool:
         # RoboDojo's client ends the episode itself the moment the task is solved, and reports
         # that verdict; by then no action is taken any more, so the hosts may stop there too
@@ -212,6 +221,10 @@ class RobodojoOfficialColourRobot(RobodojoRobot):
         own -z axis with +y up).  The head camera is fixed; a wrist camera
         moves with its arm, and its pose is worked out from that arm's state.
         """
+        toolkit = getattr(self._backend, "toolkit", None)
+        if getattr(toolkit, "hexashell_perception", None) is not None:
+            return super().camera_meta(camera, step=step)
+
         from .hosts import robodojo_sight as sight
 
         camera = _camera(camera, self.CAMERAS)

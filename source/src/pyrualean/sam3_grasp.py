@@ -30,9 +30,10 @@ class GraspTarget:
     instance_id: str | None = None
 
 
-def bind(primitives, obs, camera, mask, query, center, top_z, step):
+def bind(primitives, obs, camera, mask, query, center, top_z, step, *, view=None):
     """Freeze the selected mask as calibrated rays on the estimated top plane."""
-    view = tools._view(camera, tools._shown(obs))
+    if view is None:
+        view = tools._view(camera, tools._shown(obs))
     if view is None or np.asarray(mask).shape != view.shape:
         raise ValueError("The selected mask has no matching camera calibration")
     center = np.asarray(center, dtype=float)
@@ -115,6 +116,9 @@ def associate(expected, candidates):
 
 
 def observe(primitives, obs, camera, query):
+    upstream = getattr(getattr(primitives, "multiview_provider", None), "lift_observation", None)
+    if upstream is not None:
+        return upstream(obs, camera, query)
     shown = tools._shown(obs)
     view = tools._view(camera, shown)
     cam = tools._camera(obs, camera)
@@ -399,7 +403,7 @@ def execute(primitives, target, arm, contact, angles, move, grip, tcp, *,
     return report
 
 
-def install(adapter):
+def install(adapter, *, hexashell=None):
     """Expose the transaction in the opt-in OpenVL fusion profile."""
     if not adapter._supports_locate_candidate():
         raise ValueError("sam3_grasp requires the native RGB-only RoboDojo backend")
@@ -407,6 +411,11 @@ def install(adapter):
     primitives = robo._backend.toolkit._primitives
     native_move, native_grip = robo.move_to, robo.set_gripper
     receipts = deque(maxlen=4)
+    controller = None
+    if hexashell is not None:
+        from .hexashell_grasp import GraspController
+
+        controller = GraspController(robo, hexashell)
 
     def publish(report, binding_id, candidate_number, step):
         report.update(binding_id=binding_id, candidate_number=candidate_number, source_step=step)
@@ -419,9 +428,13 @@ def install(adapter):
         if arm not in kin.ARMS:
             raise ValueError("arm must be left or right")
         source, _, mask, _ = adapter._current_candidate(binding_id, candidate_number)
-        if source["camera"] != "cam_head":
+        if hexashell is None and source["camera"] != "cam_head":
             raise ValueError("Bind the tabletop instance in the current head camera")
         geometry = adapter.locate_candidate(binding_id, candidate_number)
+        if controller is not None:
+            report = (controller.grasp(geometry.instance_id, arm=arm, pitch=pitch, yaw=yaw, roll=roll)
+                      if geometry.instance_id is not None else {"status": "no_geometry", "closed": False})
+            return publish(report, binding_id, candidate_number, source["source_step"])
         if geometry.center_xyz is None or geometry.top_z is None:
             return publish({"status": "no_geometry", "closed": False}, binding_id,
                            candidate_number, source["source_step"])
@@ -445,4 +458,20 @@ def install(adapter):
 
     robo.grasp_candidate = grasp_candidate
     adapter.kit._globals["grasp_candidate"] = grasp_candidate
+    if controller is not None:
+        from .robodojo_xpl_rgb import ObjectSight
+
+        def grasp_instance(instance_id, *, arm, pitch=90., yaw=None, roll=0.):
+            """Grasp from a located ObjectSight or its HexaShell instance ID."""
+            step = primitives.env.get_status()["step"]
+            if isinstance(instance_id, ObjectSight):
+                instance_id = instance_id.instance_id
+            if not isinstance(instance_id, (int, str)) or not str(instance_id).isdigit():
+                return publish({"status": "no_geometry", "closed": False,
+                                "reason": "Pass the result of robo.locate or its instance_id field."}, None, None, step)
+            report = controller.grasp(instance_id, arm=arm, pitch=pitch, yaw=yaw, roll=roll)
+            return publish(report, None, None, step)
+
+        robo.grasp_instance = adapter.kit._globals["grasp_instance"] = grasp_instance
+        robo.verify_grasp = adapter.kit._globals["verify_grasp"] = controller.verify
     return receipts

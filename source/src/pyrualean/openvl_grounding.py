@@ -97,8 +97,10 @@ class LocalGroundingClient:
         scores = [row[1] for row in rows]
         masks = [row[2] for row in rows]
         rles = [row[3] for row in rows]
+        backend_model = getattr(self.segmenter, "model_id", None)
+        model = backend_model or "sam3-image-pyrualean-shared"
         result = {
-            "model": "sam3-image-pyrualean-shared", "prompt": query.strip(),
+            "model": model, "prompt": query.strip(),
             "pred_boxes": boxes, "pred_scores": scores,
             "pred_masks": [rle["counts"] for rle in rles],
             "orig_img_h": height, "orig_img_w": width, "num_masks": len(rows),
@@ -108,5 +110,6 @@ class LocalGroundingClient:
             "execution": "local_shared_sam3", "min_score": self.min_score,
             "coordinates": "source-image pixel xyxy; no world geometry",
             "candidate_policy": "all nonempty candidates above threshold; overlaps retained",
-            "processor_scoring": "unchanged PyRUA shared processor",
+            "processor_scoring": ("unchanged scores from " + backend_model if backend_model
+                                  else "unchanged PyRUA shared processor"),
         })

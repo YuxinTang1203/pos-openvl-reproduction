@@ -139,7 +139,7 @@ def _public_members(robot_cls: type | RobotBase) -> dict[str, Any]:
     robot = None if isinstance(robot_cls, type) else robot_cls
     robot_cls = robot_cls if robot is None else type(robot)
     unavailable = _OPTIONAL_HELPERS - _enabled_helpers(robot)
-    absent = frozenset(getattr(robot_cls, "ABSENT_MEMBERS", ())) | unavailable
+    absent = frozenset(getattr(robot if robot is not None else robot_cls, "ABSENT_MEMBERS", ())) | unavailable
     members: dict[str, Any] = {}
     for klass in reversed(robot_cls.__mro__):
         if klass is object:

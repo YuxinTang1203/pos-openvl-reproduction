@@ -1,0 +1,204 @@
+--- a/source/src/pyrualean/sam3_grasp.py
++++ b/source/src/pyrualean/sam3_grasp.py
+@@ -139,6 +139,34 @@
+     if expected is None or np.count_nonzero(expected & ~robot) < .40 * expected.sum():
+         return None
+     return expected & ~robot
++
++
++def spatial_candidate(primitives, obs, camera, view, center, robot):
++    """Re-segment a known target location; callers must still associate identity.
++
++    The prior position supplies only a SAM prompt, never new depth or a measured
++    point. This is useful when an image-relative text description no longer
++    applies to a different camera.
++    """
++    row, col, depth = map(float, view.project(np.asarray(center)))
++    if not np.isfinite([row, col, depth]).all() or depth <= 0:
++        return None, {'reason': 'hint_behind_camera'}
++    r, c = int(round(row)), int(round(col))
++    if not (0 <= r < view.shape[0] and 0 <= c < view.shape[1]):
++        return None, {'reason': 'hint_outside_image'}
++    if robot is None or robot[r, c]:
++        return None, {'reason': 'hint_occluded_by_robot'}
++    result = primitives.sam3_client.segment(tools._camera(obs, camera)['color'], point=[r, c], min_score=.2)
++    diagnostic = dict(pixel_rc=[r, c], score=result.score, reason='no_candidate')
++    if not result.found or result.mask is None:
++        return None, diagnostic
++    mask = np.asarray(result.mask, bool)
++    if mask.shape != view.shape or not 20 <= mask.sum() <= .45*mask.size:
++        return None, {**diagnostic, 'reason': 'mask_extent'}
++    mask = clean_masks([mask], robot)[0]
++    if not mask[r, c]:
++        return None, {**diagnostic, 'reason': 'hint_not_in_visible_mask'}
++    return mask, {**diagnostic, 'reason': 'candidate_only'}
+ 
+ 
+ def clean_masks(masks, robot):
+--- a/source/src/pyrualean/interaction_observation.py
++++ b/source/src/pyrualean/interaction_observation.py
+@@ -324,7 +324,7 @@
+                   if getattr(self.loop, 'active_perception', None) is not None else None)
+         matcher = getattr(self.primitives, 'visible_matcher', None)
+         from .object_state import object_id
+-        for camera, rgb in images.items():
++        for camera, rgb in sorted(images.items()):
+             view = tools._view(camera, shown)
+             if view is None:
+                 continue
+@@ -358,17 +358,30 @@
+                 _, masks, robot = sam3_grasp.observe(self.primitives, obs, camera, target.query)
+                 predicted = sam3_grasp.expected_region(view, surface, robot)
+                 index, _, overlap = sam3_grasp.associate(predicted, masks)
++                spatial = None
++                if not masks and predicted is not None and matcher is not None:
++                    candidate, spatial = sam3_grasp.spatial_candidate(
++                        self.primitives, obs, camera, view, anchor, robot)
++                    if candidate is not None:
++                        masks.append(candidate)
++                        index, _, overlap = sam3_grasp.associate(predicted, masks)
+                 reference = memory.reference_view(object_id(state, owner_name), step, camera) if memory else None
+                 recovery = []
+-                method = 'projected_silhouette'
+-                if index is None and reference is not None and hasattr(matcher, 'associate_reference'):
+-                    index, recovery = matcher.associate_reference(reference, view, rgb, [m & ~robot for m in masks])
+-                    if index is not None:
+-                        method = 'static_reference_correspondence'
++                method = 'spatial_prompt_silhouette' if spatial is not None and index is not None else 'projected_silhouette'
++                references = [('static_reference_correspondence', reference)] if reference is not None else []
++                references += [('synchronized_view_correspondence', frame)
++                               for frame in visible_frames[owner_name].values()]
++                if index is None and masks and hasattr(matcher, 'associate_reference'):
++                    for recovered_by, reference in references:
++                        index, checks = matcher.associate_reference(reference, view, rgb, [m & ~robot for m in masks])
++                        recovery.extend([{**check, 'reference_method': recovered_by} for check in checks])
++                        if index is not None:
++                            method = recovered_by
++                            break
+                 diagnostics.setdefault(camera, {})[owner_name] = dict(mask_count=len(masks), overlap=float(overlap),
+                     matched=index is not None, predicted_center_world_m=np.asarray(anchor).tolist(),
+                     predicted_center_rc=[float(v) for v in view.project(anchor)[:2]],
+-                    method=method, reference_candidates=recovery)
++                    method=method, reference_candidates=recovery, spatial_prompt=spatial)
+                 if index is not None:
+                     instance_masks[owner_name] = masks[index]
+                     silhouettes[owner_name].append((view, masks[index], robot))
+--- a/source/tests/test_sam3_grasp.py
++++ b/source/tests/test_sam3_grasp.py
+@@ -30,6 +30,32 @@
+     overlapping = [box(20, 20, 45, 50), box(20, 30, 45, 60)]
+     assert grasp.associate(expected, overlapping)[1] == "ambiguous"
+     assert grasp.associate(expected, [expected, expected.copy()])[1] == "matched"
++
++
++@pytest.mark.parametrize('case', ['valid', 'outside', 'occluded', 'wrong_mask'])
++def test_spatial_prompt_uses_calibrated_prior_without_inventing_depth(case):
++    view = tabletop_view()
++    center = view.pos + view.rays(50., 50.)*.3
++    robot = np.zeros(view.shape, bool)
++    if case == 'outside':
++        center = view.pos + view.rays(-10., 50.)*.3
++    if case == 'occluded':
++        robot[50,50] = True
++    candidate = box(40,40,60,60) if case != 'wrong_mask' else box(10,10,30,30)
++    calls = []
++    def segment(rgb, **kwargs):
++        calls.append(kwargs)
++        return SimpleNamespace(found=True, score=.9, mask=candidate)
++    primitives = SimpleNamespace(sam3_client=SimpleNamespace(segment=segment))
++    obs = dict(vision={'cam_head':dict(color=np.zeros((*view.shape,3),np.uint8))})
++    mask, diagnostic = grasp.spatial_candidate(primitives, obs, 'cam_head', view, center, robot)
++    if case == 'valid':
++        assert np.array_equal(mask, candidate)
++        assert diagnostic['reason'] == 'candidate_only'
++        assert calls == [dict(point=[50,50], min_score=.2)]
++    else:
++        assert mask is None
++        assert bool(calls) == (case == 'wrong_mask')
+ 
+ 
+ @pytest.mark.parametrize("votes,closed,opening,expected", [
+--- a/source/tests/test_generic_perception.py
++++ b/source/tests/test_generic_perception.py
+@@ -123,6 +123,81 @@
+     assert all(c['observability']=='visible' for c in result['constraints'])
+ 
+ 
++@pytest.mark.parametrize('text_found', [False, True])
++def test_bound_spatial_mask_reaches_geometry_without_new_language_query(monkeypatch, text_found):
++    from pyrualean import interaction_observation as module, visible_correspondence
++    camera = view(0)
++    mask = np.zeros(camera.shape, bool); mask[90:135,90:135] = True
++    rr, cc = np.nonzero(mask)
++    xy, valid = camera.on_plane(rr, cc, 1.)
++    target = NS(center=[0,0,1.], surface=np.c_[xy,np.ones(len(xy))],
++                instance_id='known', query='previous image-relative description')
++    selected = state(description={'source_feature':{'kind':'point'}})
++    selected.target = target
++    rgb = np.zeros((*camera.shape,3),np.uint8)
++    obs = dict(image_state={}, vision={'cam_head':dict(color=rgb)})
++    prompts = []
++    def segment(image, **query):
++        prompts.append(query)
++        return NS(found=True,score=.9,mask=mask)
++    active = ActivePerception({})
++    primitives = NS(env=NS(get_status=lambda:dict(step=9)), visible_matcher=object(),
++                    sam3_client=NS(segment=segment), instance_geometry=active.objects)
++    loop = NS(recovery=NS(perception=NS(primitives=primitives)), active_perception=active,
++              ask=lambda *args: pytest.fail('Geometry must not require an extra language call'))
++    observer = module.FeatureObserver(loop)
++    monkeypatch.setattr(observer,'snapshot',lambda:(9,obs,{'cam_head':rgb}))
++    monkeypatch.setattr(module.tools,'_view',lambda *args:camera)
++    robot = np.zeros(camera.shape,bool)
++    monkeypatch.setattr(module.sight,'robot_pixels',lambda *args,**kw:robot)
++    monkeypatch.setattr(module.sam3_grasp,'observe',lambda *args:(camera,[mask] if text_found else [],robot))
++    consumed = []
++    def measured(matcher,feature,samples,frames,**kw):
++        consumed.append(frames)
++        return dict(status='unknown',constraints=[])
++    monkeypatch.setattr(visible_correspondence,'measure_visible_feature',measured)
++    packet = observer.measure(selected,semantic=False)
++    assert packet['association']['cam_head']['source']['matched']
++    assert np.array_equal(consumed[0]['cam_head']['mask'],mask)
++    assert len(prompts) == (0 if text_found else 1)
++    assert packet['source']['status'] == 'unknown'  # a mask is still not depth
++
++
++def test_same_time_cross_camera_reference_recovers_changed_silhouette(monkeypatch):
++    from pyrualean import interaction_observation as module, visible_correspondence
++    first, second = view(0), view(.02)
++    mask = np.zeros(first.shape,bool); mask[90:135,90:135] = True
++    rgb = np.zeros((*first.shape,3),np.uint8)
++    cameras = {'cam_head':first,'cam_left_wrist':second}
++    used = []
++    def associate(reference, current, image, masks):
++        used.append((reference['view'],current))
++        return 0,[dict(accepted=True)]
++    primitives = NS(env=NS(get_status=lambda:dict(step=5)),
++                    visible_matcher=NS(associate_reference=associate))
++    loop = NS(recovery=NS(perception=NS(primitives=primitives)),active_perception=NS())
++    observer = module.FeatureObserver(loop)
++    selected = state(description={'source_feature':{'kind':'point'}})
++    selected.target = NS(center=[0,0,1],surface=np.zeros((30,3)),query='known',instance_id='known')
++    # Reverse input order: association must still use the synchronized head view.
++    images = {'cam_left_wrist':rgb.copy(),'cam_head':rgb}
++    monkeypatch.setattr(observer,'snapshot',lambda:(5,dict(state={}),images))
++    monkeypatch.setattr(module.tools,'_view',lambda c,s:cameras[c])
++    robot = np.zeros(first.shape,bool)
++    monkeypatch.setattr(module.sight,'robot_pixels',lambda *a,**k:robot)
++    monkeypatch.setattr(module.sam3_grasp,'observe',lambda p,o,c,q:(cameras[c],[mask],robot))
++    monkeypatch.setattr(module.sam3_grasp,'expected_region',lambda v,p,r:mask if v is first else None)
++    consumed = []
++    def measure(matcher,feature,samples,frames,**kw):
++        consumed.append(frames)
++        return dict(status='unknown',constraints=[])
++    monkeypatch.setattr(visible_correspondence,'measure_visible_feature',measure)
++    packet = observer.measure(selected,semantic=False)
++    assert used == [(first,second)]
++    assert set(consumed[0]) == set(cameras)
++    assert packet['association']['cam_left_wrist']['source']['method'] == 'synchronized_view_correspondence'
++
++
+ def state(identity='object-1', description=None):
+     return InteractionState('phase-one','task', description or {'source_feature':{'kind':'plane','extent':'upper'}},
+         {'binding_id':'selection'}, NS(instance_id=identity, center=[0,0,1], query='thing', top_z=1))

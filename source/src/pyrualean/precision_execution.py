@@ -6,6 +6,7 @@ from itertools import combinations
 from contextlib import contextmanager
 
 import numpy as np
+from .perception_quality import record_observation
 
 from .hosts import robodojo_kinematics as kin, robodojo_sight as sight, robodojo_tools as tools
 from .openvl_geometry import calibrated_view
@@ -515,6 +516,7 @@ class PrecisionExecution:
             raise PrecisionEvidenceConflict("Selected surface height lacks a corroborating view. Reobserve before contact.")
         return np.subtract(answer["world_xyz"], seed)
 
+    @record_observation('precision_wrist_view')
     def reposition(self, idle, holder, seed, standard, observe=None):
         state = self.robo.state()
         initial, stationary = state.arm(idle), state.arm(holder)

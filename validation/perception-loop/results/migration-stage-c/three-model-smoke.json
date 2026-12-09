@@ -1,0 +1,46 @@
+{
+  "case": "92-116-purple",
+  "packet_sha256": "f5f362321939ca6925c35462d5253bd342851186009f611aead59488e101d745",
+  "checks": [
+    {
+      "model": "sam3",
+      "found": true,
+      "matmul_precision": "high",
+      "mask_pixels": 5369
+    },
+    {
+      "model": "roma",
+      "queried": 64,
+      "measured": 64,
+      "restored_precision": "high"
+    },
+    {
+      "model": "sam3",
+      "found": true,
+      "matmul_precision": "high",
+      "mask_pixels": 7326
+    },
+    {
+      "model": "cotracker3",
+      "frames": 10,
+      "queries": 64,
+      "output_shape": [
+        10,
+        64,
+        2
+      ],
+      "reported_visible_at_end": 64,
+      "input_scope": "Repeated RGB for integration only"
+    },
+    {
+      "model": "sam3",
+      "found": true,
+      "matmul_precision": "high",
+      "mask_pixels": 5369
+    }
+  ],
+  "status": "passed",
+  "seconds": 28.176761412993073,
+  "peak_allocated_mib": 9233.3740234375,
+  "note": "Integration smoke only; accepted points are not accuracy labels."
+}

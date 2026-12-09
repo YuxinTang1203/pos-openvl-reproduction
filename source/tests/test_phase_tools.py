@@ -96,7 +96,8 @@ class PublicRobot:
         assert kwargs["gripper"] == 0
         self.calls.append(("move_to", position))
         self.step += 1
-        self._ledger.records.append(SimpleNamespace(stateful=True))
+        self._ledger.records.append(SimpleNamespace(stateful=True, env_steps=1,
+                                                   tool='move_pose', index=len(self._ledger.records)))
         return {"reached": self.reached, "blocked": not self.reached, "truncated": False}
 
     def locate(self, query, camera):
@@ -258,3 +259,63 @@ def test_observe_scene_registers_each_original_camera_at_capture(phase):
         (0, 'cam_head', (0, 0)), (1, 'cam_right_wrist', (0, 0))]
     for _, data, _, _ in captures:
         np.testing.assert_array_equal(data, robo.data)
+
+
+def observation_events(helper):
+    return [e for e in map(json.loads, (helper.root/'events.jsonl').read_text().splitlines())
+            if e['type'] == 'perception_observation']
+
+
+def test_explicit_move_and_nested_capture_have_one_effect_record(phase):
+    helper, robo, _ = phase
+    helper.move_and_observe([0,0,.9])
+    records = observation_events(helper)
+    assert len(records) == 1 and records[0]['source'] == 'move_and_observe'
+    assert records[0]['physical_steps'] == 1 and records[0]['move_calls'] == [0]
+    assert records[0]['moved'] and not records[0]['useful']  # Images alone are not geometric gain.
+
+
+def test_native_observation_and_new_geometry_use_the_same_effect_record(phase):
+    helper, robo, _ = phase
+    def native():
+        robo.move_to([0,0,.9], gripper=0)
+        return {'status':'restored', 'measurements':[dict(status='measured',xyz_m=[0,0,.8])]}
+    helper.record_observation('precision_wrist_view', native)
+    state = SimpleNamespace(identity='unknown', measurements=dict(status='observed',step=1,evidence_id='old'))
+    helper.interaction_loop = SimpleNamespace(current=state)
+    def new():
+        robo.move_to([0,0,1.], gripper=0)
+        state.measurements = dict(status='observed',step=2,evidence_id='new',
+            source=dict(status='ok',xyz_m=[0,0,.8],kind='point'))
+        return True
+    helper.record_observation('interaction_reobserve', new)
+    records = observation_events(helper)
+    assert len(records) == 2 and all(e['useful'] for e in records)
+    assert records[0]['native_measurements'] == 1
+    assert records[1]['geometry_gain']['after']['visible_points'] == 1
+
+
+def test_failed_observation_retains_motion_cost_and_propagates_error(phase):
+    helper, robo, _ = phase
+    def broken():
+        robo.move_to([0,0,.9], gripper=0)
+        raise RuntimeError('camera failed')
+    with pytest.raises(RuntimeError, match='camera failed'):
+        helper.record_observation('precision_wrist_view', broken)
+    event, = observation_events(helper)
+    assert event['physical_steps'] == 1 and event['error'] == 'RuntimeError'
+    assert not event['useful']
+
+
+def test_unavailable_old_view_is_recorded_but_unused_action_hook_is_not(phase):
+    helper, _, _ = phase
+    helper.record_observation('contact_view', lambda: None)
+    helper.record_observation('selected_instance_view', lambda: None)
+    event, = observation_events(helper)
+    assert event['source'] == 'selected_instance_view'
+    assert not event['moved'] and not event['useful']
+
+
+def test_unverified_native_location_is_not_counted_as_measured_geometry():
+    from pyrualean.perception_quality import accepted_native_measurements
+    assert accepted_native_measurements(dict(found=True, center_xyz=[0,0,.8], views=None)) == 0

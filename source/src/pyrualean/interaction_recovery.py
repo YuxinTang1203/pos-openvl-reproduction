@@ -6,6 +6,7 @@ from contextlib import nullcontext
 
 import cv2
 import numpy as np
+from .perception_quality import record_observation
 
 from . import sam3_grasp
 from .arms import _to_png
@@ -133,9 +134,15 @@ class InteractionRecovery:
                        and context.target is not None)
             authority = (self.precision.authorize_destination() if managed and self.precision is not None
                          else nullcontext())
+            # Native actions update the shared object state before after() runs.
+            # Keep this action's input so releasing cannot erase its own transition.
+            previous_holder = getattr(getattr(self.loop, 'current', None), 'holder', None)
+            primitives = getattr(self.perception, 'primitives', None)
+            track_observation = (name == 'move_to' and getattr(primitives, 'temporal_tracking', False)
+                                 and getattr(primitives, 'active_instance_id', None) is not None)
             with authority:
-                if continued or inline or closure:
-                    result, trace = self.perception.capture_move(arm, original, bound.args, bound.kwargs)
+                if continued or inline or closure or track_observation:
+                    result, trace = self.perception.capture_move(arm, original, bound.args, bound.kwargs, gripper=grip)
                 else:
                     result, trace = original(*bound.args, **bound.kwargs), ()
             if name == "move_to":
@@ -151,7 +158,7 @@ class InteractionRecovery:
             observed = (self.perception.after(name, arm, grip, result, context, trace=trace)
                         if trace else self.perception.after(name, arm, grip, result, context))
             if self.loop is not None:
-                self.loop.after(name, params, result, observed)
+                self.loop.after(name, params, result, observed, previous_holder=previous_holder)
             if self.scene is not None and result.steps_used > 0:
                 if name == 'set_gripper' and grip == self.robo.CLOSE:
                     getattr(self.scene, 'contact_regions', {}).pop(arm, None)
@@ -208,6 +215,16 @@ class InteractionRecovery:
         finally:
             self.running = False
         perceived = self.perception.take_reports()
+        review_images = getattr(self.perception, 'take_review_images', lambda: [])()
+        if review_images:
+            step = self.perception.primitives.env.get_status()['step']
+            for _, _, source in review_images:
+                source['current_at_delivery'] = source['phase'] == 'after_lift' and source['native_step'] == step
+            result.images[:0] = [data for _, data, _ in review_images]
+            result.result['images'] = [label for label, _, _ in review_images] + result.result.get('images', [])
+            result.result['image_provenance'] = {label: source for label, _, source in review_images}
+            if 'visual_images' in result.result:
+                result.result['visual_images'][:0] = [None] * len(review_images)
         if self.loop is not None:
             # Deliver the bound target/relationship after the initial observation
             # cell, before the executor commits to a different grasp or invents
@@ -276,6 +293,7 @@ class InteractionRecovery:
         loop = getattr(self, 'loop', None)
         return loop is None or loop.current is None or loop.current.consume('view')
 
+    @record_observation('lift_identity_view')
     def resolve_lift_view(self, arm, target, carried, holding, *, source_chroma=None,
                           motion_anchor=None):
         """Move the empty arm only when a new view can discriminate both poses."""
@@ -359,6 +377,7 @@ class InteractionRecovery:
                       elapsed_s=monotonic() - started)
         return report
 
+    @record_observation('held_wrist_identity_view')
     def recheck_held_wrist(self, arm, target, carried, state, step, started, source_chroma,
                           motion_anchor):
         """Use a short horizontal wrist move when the empty arm cannot see the lift."""

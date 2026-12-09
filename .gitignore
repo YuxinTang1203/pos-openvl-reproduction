@@ -13,3 +13,4 @@ configs/torch-before.txt
 configs/torch-constraints.txt
 *.pt
 *.safetensors
+/validation/perception-loop/results/

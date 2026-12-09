@@ -2,9 +2,11 @@
 from contextlib import contextmanager
 from dataclasses import replace
 from time import monotonic
+import json
 
 import cv2
 import numpy as np
+from .perception_quality import record_observation
 
 from . import sam3_grasp
 from .contact_features import observer_pose, candidate_mating_poses
@@ -13,6 +15,11 @@ from .hosts import robodojo_kinematics as kin, robodojo_sight as sight, robodojo
 from .interaction_observation import FeatureObserver, ask_frames, describe, pixel, choose_instance, contact_intent
 from .interaction_state import InteractionState, contact_margin
 from .interaction_perception import CloseObservation
+
+
+def actionable(feature):
+    """A partial visible anchor cannot authorize a full contact relation."""
+    return feature.get('status') == 'ok' and feature.get('actionable', True)
 
 
 class InteractionPending(RuntimeError):
@@ -93,13 +100,30 @@ def observation_score(view, points, measured, initial_tcp):
     return resolution * (.2 + parallax) / (1. + travel)
 
 
+def candidate_view_score(view, points, fixed, observer, evaluate, *, approximate_occlusion=False):
+    rows, cols, depth = view.project(np.asarray(points))
+    if np.min(depth) < .06 or np.min(np.r_[rows, cols, view.shape[0]-rows, view.shape[1]-cols]) < 30:
+        return None
+    hidden = sight.robot_pixels(view, fixed, own=observer, scale=1., between=False)
+    occluded = any(hidden[int(round(r)), int(round(c))] for r, c in zip(rows, cols))
+    if occluded and not approximate_occlusion:
+        return None
+    value = evaluate(view)
+    # The robot silhouette is deliberately generous and has no target depth.
+    # For relation inspection, overlap lowers preference instead of vetoing
+    # every view of an object held between fingers. Motion planning is unchanged.
+    return value * (.25 if occluded else 1.) if value is not None else None
+
+
 class InteractionLoop:
-    def __init__(self, recovery, precision, instruction, *, selection_scope='specific'):
+    def __init__(self, recovery, precision, instruction, *, selection_scope='specific', active_perception=None,
+                 grasp_approach_arms=(), prepared_candidate_handoff=False):
         self.recovery, self.precision = recovery, precision
         self.robo, self.kit = recovery.robo, recovery.kit
         self.scene = recovery.scene
         self.instruction = instruction
         self.selection_scope = selection_scope
+        self.prepared_candidate_handoff = prepared_candidate_handoff
         self.observer = FeatureObserver(self)
         self.current = None
         self.sequence = 0
@@ -110,13 +134,53 @@ class InteractionLoop:
         self.last_prepare_step = None
         self.last_prepare_error = None
         self.intent = None
-        self.measurement_cache = {}
         self.last_release = None
         self.bound_staging = None
         self.close_observation = None
         self.new_close_arm = None
         self.short_lift_pending = None
+        self.active_perception = None
+        if active_perception is not None:
+            from .active_perception import ActivePerception
+            from .object_state import ObjectState
+            registry = getattr(self.observer.primitives, 'instance_geometry', None)
+            if registry is None:
+                registry = self.observer.primitives.instance_geometry = ObjectState()
+            self.active_perception = ActivePerception(active_perception, registry)
+            recovery.phases.interaction_loop = self
+
         self.robo.prepare_interaction = self.kit._globals["prepare_interaction"] = self.prepare
+        self.robo.observe_interaction = self.kit._globals["observe_interaction"] = self.observe_review
+        self.grasp_approach_arms = tuple(grasp_approach_arms)
+        if self.grasp_approach_arms:
+            self.robo.select_grasp_arm = self.kit._globals['select_grasp_arm'] = self.select_grasp_arm
+
+    def select_grasp_arm(self, xyz, *, preferred, pitch, yaw, roll=0.0, path='auto'):
+        """Preview both allowed arms before the bound target's first approach."""
+        current = self.current
+        if (current is None or current.holder is not None or current.released_step is not None
+                or current.contact is not None or current.terminal_reached):
+            return {'status': 'no_bound_pregrasp', 'arm': None}
+        goal = np.asarray(xyz, dtype=float)
+        if goal.shape != (3,) or not np.isfinite(goal).all():
+            raise ValueError('grasp approach position must contain three finite numbers')
+        step = self.observer.primitives.env.get_status()['step']
+        if current.binding.get('source_step') != step:
+            return {'status': 'stale_grasp_binding', 'arm': None}
+        target = current.target
+        clearance = goal[2] - target.top_z
+        if np.linalg.norm(np.subtract(goal[:2], target.center[:2])) > .085 or not .015 <= clearance <= .20:
+            return {'status': 'not_a_bound_approach', 'arm': None}
+        state = self.robo.state()
+        if state.truncated:
+            return {'status': 'motion_budget_exhausted', 'arm': None}
+        report = tools.preview_grasp_arm(state, self.robo.state(0), goal, preferred=preferred,
+                                         allowed_arms=self.grasp_approach_arms, pitch=pitch, yaw=yaw,
+                                         roll=roll, path=path)
+        status = 'arm_selected' if report['arm'] is not None else 'kinematic_path_unavailable'
+        self.recovery.phases.event('grasp_arm_preflight', status=status, native_step=step,
+                                   preferred=preferred, **report)
+        return {'status': status, **report}
 
     def ask(self, images, prompt):
         if self.model_calls >= 16:
@@ -138,6 +202,11 @@ class InteractionLoop:
             self.current.reason = reason
         report = {**(self.current.receipt() if self.current else {}), "reason": reason,
                   "model_calls": self.model_calls, "vision_seconds": self.vision_seconds, **extra}
+        memory = getattr(self, 'active_perception', None)
+        if memory is not None and self.current is not None:
+            step = self.observer.primitives.env.get_status()['step']
+            hand = self.robo.state().arm(self.current.holder) if self.current.holder else None
+            report['perception_memory'] = memory.receipt(self.current, step, hand)
         self.reports.append(report)
         self.recovery.phases.event("interaction_loop", report=report)
         return report
@@ -183,7 +252,8 @@ class InteractionLoop:
                             'approach hint, not object material or measured geometry.')
                 intent = contact_intent(instruction, self.ask)
                 self.intent = intent
-                description = describe({'cam_head': head}, semantic_instruction, self.ask, intent=intent)
+                description = describe({'cam_head': head}, semantic_instruction, self.ask, intent=intent,
+                                       generic=getattr(self, 'active_perception', None) is not None)
                 adapter = self.kit.evidence_adapter
                 proposal = adapter._ground_for_perception("locate_candidate", description["target"], "cam_head", .2)
                 bindings = proposal.result.get("binding_ids") or []
@@ -207,6 +277,8 @@ class InteractionLoop:
                 target, self.bound_staging = targets[-1]
                 self.sequence += 1
                 self.current = InteractionState(f"interaction_{self.sequence}", instruction, description, binding, target)
+                if self.active_perception is not None:
+                    self.current.use_objects(self.active_perception.objects)
                 if description.get('reference'):
                     proposal = adapter._ground_for_perception('locate_candidate', description['reference'], 'cam_head', .2)
                     refs = proposal.result.get('binding_ids') or []
@@ -234,20 +306,29 @@ class InteractionLoop:
             self.publish("preparation_unresolved", detail=str(exc))
             raise InteractionPending(str(exc)) from exc
 
-    def refresh(self):
+    def refresh(self, *, semantic=True):
         state = self.current
         step = self.observer.primitives.env.get_status()['step']
-        if state.measured_step == step:
+        # The same native step can contain different selected instances/features.
+        import json
+        key = (state.reference, step, json.dumps(state.binding, sort_keys=True),
+               json.dumps(state.description, sort_keys=True))
+        if (state.measurements.get('step') == step and getattr(self, '_measurement_key', None) == key
+                and (not semantic or getattr(self, '_measurement_semantic', False))):
             return state.measurements
-        if step in self.measurement_cache:
-            measured = self.measurement_cache[step]
-        else:
-            measured = self.observer.measure(state)
-            self.measurement_cache[step] = measured
+        try:
+            measured = (self.observer.measure(state) if semantic else
+                        self.observer.measure(state, semantic=False))
+        except (OSError, RuntimeError, ValueError) as exc:
+            if getattr(self, 'active_perception', None) is None:
+                raise
+            measured = dict(status='unknown', step=step, reason='observer_unavailable', detail=str(exc))
         state.measurements = measured
+        self._measurement_key = key
+        self._measurement_semantic = semantic
         state.measured_step = step if measured.get("status") == "observed" else -1
         feature = measured.get("source", {})
-        if state.holder and feature.get("status") == "ok":
+        if getattr(self, 'active_perception', None) is None and state.holder and actionable(feature) and feature.get("semantic_status") != "proposal":
             hand = self.robo.state().arm(state.holder)
             local = kin.rot_from_quat(hand.eef_quat).T @ (np.asarray(feature["xyz_m"]) - hand.tcp_pos)
             if state.local_feature is not None:
@@ -256,13 +337,61 @@ class InteractionLoop:
                 state.stability = "slipping" if drift > threshold else "stable"
                 measured["relative_drift_m"] = drift
             state.local_feature = local
+        memory = getattr(self, 'active_perception', None)
+        if memory is not None:
+            hand = self.robo.state().arm(state.holder) if state.holder else None
+            memory.update(state, measured, step, hand)
         self.publish("features_observed")
         return measured
 
-    def reobserve(self, arm, *, observer_arm=None):
+    def observe_missing(self, arm, measured=None):
+        """One question, one look, then return the evidence available to the action."""
+        measured = self.refresh() if measured is None else measured
+        memory = getattr(self, 'active_perception', None)
+        state = self.current
+        roles = ['source'] + (['destination'] if state.reference_target is not None else [])
+        if memory is None or all(actionable(measured.get(role, {})) for role in roles):
+            return measured
+        question = memory.question(state, measured)
+        if memory.attempted(question):
+            return measured
+        before_identity = state.identity
+        self.publish('missing_information_observation', observation_question=question)
+        self.reobserve(arm)
+        # Even an unavailable arm or exhausted motion budget consumes this
+        # question's attempt, so an unchanged failure cannot become a retry loop.
+        if not memory.attempted(question):
+            memory.note_view(state, None, measured, state.measurements, question, [], before_identity)
+        measured = state.measurements or measured
+        if any(not actionable(measured.get(role, {})) for role in roles):
+            self.publish('observation_unresolved_native_action_preserved', observation_question=question)
+        return measured
+
+    @record_observation('completion_observe')
+    def observe_review(self, question):
+        """Acquire a reachable view of the bound relation for the pending audit."""
+        state = self.current
+        if state is None or state.target is None:
+            return self.publish('completion_observation_unavailable', question=question,
+                                observation_reason='no_bound_target')
+        arm = state.holder or 'left'
+        step = self.observer.primitives.env.get_status()['step']
+        moved = self.reobserve(arm, review_question=question)
+        reason = state.reason
+        # Show original camera artifacts AFTER the motion, through the normal
+        # toolkit/OpenVL delivery path. A crop/annotation is not a new capture.
+        for camera in ('cam_head', 'cam_left_wrist', 'cam_right_wrist'):
+            self.robo.show(camera)
+        return self.publish('completion_observation', question=question, moved=bool(moved),
+                            observation_reason=reason, before_native_step=step,
+                            after_native_step=self.observer.primitives.env.get_status()['step'])
+
+    @record_observation('interaction_reobserve')
+    def reobserve(self, arm, *, observer_arm=None, review_question=None):
         """Choose a calibrated side/low/overhead view of the relevant feature pair."""
         state = self.current
         if state.views_used >= 3 or self.scene.spare() < 35:
+            self.publish('observation_budget_unavailable')
             return False
         robot = self.robo.state()
         observer = observer_arm or (arm if state.holder is None and robot.arm(arm).gripper >= .90 else
@@ -270,29 +399,62 @@ class InteractionLoop:
         fixed_arm = 'left' if observer == 'right' else 'right'
         stationary, initial = robot.arm(fixed_arm), robot.arm(observer)
         if initial.gripper < .90:
+            self.publish('observer_arm_occupied')
             return False
         measured = state.measurements
+        memory = getattr(self, 'active_perception', None)
+        decision_views = memory is not None and memory.options.get('view_selection', True)
+        features, hypotheses = [], []
+        question = None
+        before_measurement = measured
+        identity_before = state.identity
+        if decision_views:
+            step = self.observer.primitives.env.get_status()['step']
+            hand = robot.arm(state.holder) if state.holder else None
+            features = memory.planning_points(state, measured, step, hand)
+            question = memory.question(state, measured)
+            if review_question:
+                request = memory.request(state, measured)
+                question = json.dumps({**request, 'kind':'outcome_relation',
+                                       'review_question':review_question}, sort_keys=True)
+            if memory.attempted(question):
+                self.publish('observation_already_attempted', observation_question=question)
+                return False
+            if state.holder and state.identity != 'confirmed' and state.target is not None:
+                hypotheses = [np.asarray(state.target.center), np.asarray(robot.arm(state.holder).tcp_pos)]
+                if np.linalg.norm(hypotheses[0]-hypotheses[1]) < .01:
+                    hypotheses = []
+        if review_question:
+            # The auditor asks about the relation, even when the local tracker
+            # already confirmed identity. Keep both held and original positions
+            # in view instead of planning around an unrelated missing part.
+            features = [np.asarray(robot.arm(state.holder).tcp_pos if state.holder else state.target.center)]
+            hypotheses = [np.asarray(state.target.center)] if state.holder else []
+            if state.reference_target is not None:
+                hypotheses.append(np.asarray(state.reference_target.center))
         points = [np.asarray(m["xyz_m"]) for name in ("source", "destination")
                   if (m := measured.get(name, {})).get("status") == "ok"]
+        if (decision_views or review_question) and features:
+            points = features + hypotheses
         if not points:
             points = [np.asarray(stationary.tcp_pos if state.holder else state.target.center)]
-        if measured.get('destination', {}).get('status') != 'ok' and state.reference_target is not None:
+        if not decision_views and measured.get('destination', {}).get('status') != 'ok' and state.reference_target is not None:
             points.append(np.asarray(state.reference_target.center))
         seed = np.mean(points, axis=0)
         fixed = tools._shown(tools._obs(self.observer.primitives))
         candidates = []
+        initial_view = sight.wrist_view([*initial.eef_pos, *initial.eef_quat]) if decision_views else None
+        def evaluate_view(view):
+            if decision_views:
+                return memory.view_score(state, view, features, initial_view.pos, question, hypotheses)
+            return observation_score(view, points, measured, initial.tcp_pos)
         # Reuse the precision executor's reachable overhead/oblique observer
         # search as well as the feature-centric proposals. A feature view need
         # not force the wrist into a low pose on the far side of its workspace.
         from .precision_execution import select_wrist_pose
         def score_native_view(view):
-            rows, cols, depth = view.project(np.asarray(points))
-            if np.min(depth) < .06 or np.min(np.r_[rows, cols, view.shape[0]-rows, view.shape[1]-cols]) < 30:
-                return None
-            hidden = sight.robot_pixels(view, fixed, own=observer, scale=1., between=False)
-            if any(hidden[int(round(r)), int(round(c))] for r, c in zip(rows, cols)):
-                return None
-            return observation_score(view, points, measured, initial.tcp_pos)
+            return candidate_view_score(view, points, fixed, observer, evaluate_view,
+                                        approximate_occlusion=bool(review_question))
         native = select_wrist_pose(observer, initial, fixed_arm, stationary, seed,
                                    score_view=score_native_view, step_budget=self.scene.spare()-10,
                                    near_views=True)
@@ -301,8 +463,18 @@ class InteractionLoop:
             pose = np.eye(4)
             pose[:3, :3], pose[:3, 3] = kin.orientation(pitch, yaw, 0.), xyz
             key = ('precision', *np.rint(np.asarray(xyz)/.025).astype(int), round(pitch), round(yaw))
+            if decision_views:
+                key = (question, key)
             if key not in state.rejected_views:
-                candidates.append((float('-inf'), key, pose))
+                if decision_views:
+                    flange = pose.copy()
+                    flange[:3, 3] -= kin.TCP_OFFSET * flange[:3, 0]
+                    view = sight.wrist_view([*flange[:3, 3], *kin.quat_wxyz(flange[:3, :3])])
+                    value = score_native_view(view)
+                    if value is not None and value > 0:
+                        candidates.append((-value, key, pose))
+                else:
+                    candidates.append((float('-inf'), key, pose))
         sign = -1 if observer == "left" else 1
         for dx, dy, dz in ((.18, -.14, .12), (.24, -.06, .04), (.20, -.12, -.08),
                            (.12, -.21, .07), (.14, .10, .13), (.08, -.10, .22)):
@@ -314,18 +486,16 @@ class InteractionLoop:
                 if pose is None:
                     continue
                 key = tuple(np.rint(camera / .025).astype(int)) + (roll,)
+                if decision_views:
+                    key = (question, key)
                 if key in state.rejected_views:
                     continue
                 flange = pose.copy()
                 flange[:3, 3] -= kin.TCP_OFFSET * flange[:3, 0]
                 view = sight.wrist_view([*flange[:3, 3], *kin.quat_wxyz(flange[:3, :3])])
-                rows, cols, depths = view.project(np.asarray(points))
-                if np.min(depths) < .06 or np.min(np.r_[rows, cols, view.shape[0]-rows, view.shape[1]-cols]) < 30:
+                score = score_native_view(view)
+                if score is None or (decision_views and score <= 0):
                     continue
-                occluded = sight.robot_pixels(view, fixed, own=observer, scale=1., between=False)
-                if any(occluded[int(round(r)), int(round(c))] for r, c in zip(rows, cols)):
-                    continue
-                score = observation_score(view, points, measured, initial.tcp_pos)
                 candidates.append((-score, key, pose))
         for _, key, pose in sorted(candidates, key=lambda row: row[0]):
             home = np.eye(4)
@@ -340,7 +510,13 @@ class InteractionLoop:
                 moved = self.scene.move_pose(observer, pose, self.robo.OPEN)
                 if moved:
                     state.invalidate("active_camera_motion")
-                    self.refresh()
+                    if not review_question:
+                        self.refresh()
+                    elif memory is not None:
+                        # A review-triggered view is also a new calibrated
+                        # observation of the same instance. Measure visible
+                        # material without another semantic/API request.
+                        self.refresh(semantic=False)
                     if state.holder:
                         self.confirm_identity(arm)
                     restored = True  # All subsequent paths are planned from the new observer pose.
@@ -354,7 +530,16 @@ class InteractionLoop:
             if np.linalg.norm(np.subtract(self.robo.state().arm(fixed_arm).tcp_pos, stationary.tcp_pos)) > .002:
                 state.invalidate("holding_arm_changed_during_view")
                 return False
+            if decision_views:
+                actual = self.robo.state().arm(observer)
+                actual_view = sight.wrist_view([*actual.eef_pos, *actual.eef_quat])
+                assessment = memory.note_view(state, actual_view, before_measurement, state.measurements,
+                                              question, features, identity_before)
+                self.publish('active_view_information', **assessment)
             return bool(moved)
+        if decision_views:
+            memory.note_view(state, initial_view, before_measurement, before_measurement,
+                             question, features, identity_before)
         self.publish("no_informative_reachable_view")
         return False
 
@@ -377,6 +562,10 @@ class InteractionLoop:
             self.recovery.perception.carried[arm] = start
         elif reading['status'] == 'stationary':
             state.identity = 'stationary'
+        self.record_relation('grasp', state.identity, dict(
+            step=self.observer.primitives.env.get_status()['step'],
+            evidence_id='identity-view:' + str(self.observer.primitives.env.get_status()['step'])),
+            holder=state.holder, source='visual_motion_verifier')
         self.publish('identity_reobserved', evidence=reading)
 
     def restage(self, params, reason):
@@ -386,7 +575,7 @@ class InteractionLoop:
         self.publish('restage_requested', trigger=reason)
         source = self.refresh().get('source', {})
         start = self.recovery.perception.carried.get(params['arm'])
-        if start is None or (state.description.get('keep_free') and source.get('status') != 'ok'):
+        if start is None or (state.description.get('keep_free') and not actionable(source)):
             raise InteractionPending('regrasp_contact_evidence_unresolved')
         hand = self.robo.state().arm(params['arm'])
         old_rotation = kin.rot_from_quat(start.hand.eef_quat)
@@ -433,23 +622,27 @@ class InteractionLoop:
     def choose_grasp(self, arm, proposed=None):
         state = self.current
         try:
-            readings = (self.refresh() if state.target.views < 2 or state.description.get("keep_free")
-                        and state.description.get("relation") in ("align", "pass_through")
-                        else state.measurements)
+            needs_parts = (state.target.views < 2 or state.description.get("keep_free")
+                           and state.description.get("relation") in ("align", "pass_through"))
+            generic = getattr(self, 'active_perception', None) is not None
+            readings = (self.refresh() if needs_parts else
+                        self.refresh(semantic=False) if generic else state.measurements)
+            if readings and generic and needs_parts:
+                readings = self.observe_missing(arm, readings)
         except (OSError, RuntimeError, ValueError) as exc:
             readings = {}
             self.publish('auxiliary_features_unavailable_native_grasp_preserved', detail=str(exc))
         grasp = readings.get("grasp", {})
         source, destination = (readings.get(name, {}) for name in ("source", "destination"))
         # Missing future contact geometry does not invalidate a reliable current grasp.
-        if state.target.views < 2:
+        if state.target.views < 2 and getattr(self, 'active_perception', None) is None:
             if self.reobserve(arm):
                 readings = state.measurements
                 grasp, source, destination = (readings.get(name, {}) for name in ("grasp", "source", "destination"))
         robot = self.robo.state()
         hand = robot.arm(arm)
         options, staging_options, reasons = [], [], []
-        relation_known = (source.get('status') == 'ok' and destination.get('status') == 'ok'
+        relation_known = (actionable(source) and actionable(destination)
                           and source.get('axis') is not None and destination.get('axis') is not None)
         state.continuation_assessment = 'measured' if relation_known else 'unknown'
         if proposed is not None and state.target.views >= 2 and not relation_known:
@@ -481,7 +674,7 @@ class InteractionLoop:
                 reasons.append('grasp_or_retreat_path_unreachable')
                 continue
             # A temporary grasp is allowed only with measured continuation geometry.
-            if source.get('status') == 'ok' and destination.get('status') == 'ok':
+            if actionable(source) and actionable(destination):
                 virtual = type('Hand', (), {'tcp_pos': pose[:3, 3], 'eef_quat': kin.quat_wxyz(pose[:3, :3])})()
                 if source.get('axis') is not None and destination.get('axis') is not None:
                     goals = candidate_mating_poses(virtual, source['xyz_m'], source['axis'],
@@ -489,7 +682,7 @@ class InteractionLoop:
                     if goals:
                         staging_options.append(((basic[1],), pose, width, goals[0][0]))
             free_distance = .1
-            if (source.get("status") == "ok" and source.get('kind') in ('axis', 'opening')
+            if (actionable(source) and source.get('kind') in ('axis', 'opening')
                     and state.description.get("keep_free")):
                 local = pose[:3, :3].T @ (np.asarray(source["xyz_m"]) - pose[:3, 3])
                 free_distance = float(np.linalg.norm(local))
@@ -562,6 +755,8 @@ class InteractionLoop:
             description.update({k: self.intent[k] for k in ('relation', 'source_feature', 'destination_feature')})
         self.current = InteractionState(f'interaction_{self.sequence}', self.instruction, description,
                                         {'source': 'original_OpenVL_selection', 'source_step': target.step}, target)
+        if getattr(self, 'active_perception', None) is not None:
+            self.current.use_objects(self.active_perception.objects)
         self.bound_staging = staging
         self.publish('native_selection_preserved_after_auxiliary_failure')
         return True
@@ -642,7 +837,6 @@ class InteractionLoop:
             state.description = {**state.description, 'target': query}
             state.contact = None
             state.measurements = {}
-            self.measurement_cache.clear()
             state.invalidate('executor_instance_bound_before_grasp')
             self.publish('executor_instance_bound_before_grasp', previous_center_xyz_m=previous,
                          target_geometry={'center_xyz_m': list(target.center), 'top_z_m': target.top_z})
@@ -744,7 +938,9 @@ class InteractionLoop:
                 if state.identity != 'confirmed':
                     self.reobserve(arm)
                 if state.identity != 'confirmed':
-                    raise InteractionPending('confirm_selected_object_before_transport')
+                    if getattr(self, 'active_perception', None) is None or state.identity == 'stationary':
+                        raise InteractionPending('confirm_selected_object_before_transport')
+                    self.publish('identity_unresolved_review_after_motion')
             if state.requires_restage and state.identity == 'confirmed':
                 goal = state.continuation_goal
                 self.restage(dict(arm=arm, xyz=goal[:3, 3], gripper=self.robo.KEEP, path='auto',
@@ -760,11 +956,16 @@ class InteractionLoop:
             requested, _ = tools._target(arm, hand.joints, xyz, params.get('pitch'), params.get('yaw'), params.get('roll'))
             local = (np.linalg.norm(xyz - hand.tcp_pos) <= .04
                      and kin.rotation_error(current_rotation, requested[:3, :3]) <= 5.)
-            measured_relation = all(state.measurements.get(k, {}).get('status') == 'ok'
+            if (local and near is None and state.description['relation'] in ('align', 'pass_through')
+                    and getattr(self, 'active_perception', None) is not None):
+                measured = self.observe_missing(arm)
+                near = measured.get('destination', {}).get('xyz_m')
+            measured_relation = all(actionable(state.measurements.get(k, {}))
                                     for k in ('source', 'destination'))
             needs_servo = state.description['relation'] != 'place_on' or measured_relation
             if near is not None and np.linalg.norm(xyz - near) < .18 and local and needs_servo:
-                if self.align(arm):
+                aligned = self.align(arm)
+                if aligned:
                     # Limit a permitted entry to the measured axis, preserving lateral alignment.
                     readings = state.measurements
                     axis = np.asarray(readings['destination'].get('axis') or [0., 0., 1.])
@@ -773,6 +974,8 @@ class InteractionLoop:
                     advance = float(np.clip(np.dot(xyz - hand.tcp_pos, axis), -.010, .010))
                     params['xyz'] = (np.asarray(hand.tcp_pos) + advance * axis).tolist()
                     params.update(pitch=hand.pitch, yaw=hand.yaw, roll=hand.roll)
+                    return True
+                if aligned is None and getattr(self, 'active_perception', None) is not None:
                     return True
                 # Correction changed the current frame. Do not replay the caller's old Cartesian target.
                 raise InteractionPending("relative_alignment_updated_review_current_pose")
@@ -787,21 +990,28 @@ class InteractionLoop:
         if state.identity != "confirmed":
             self.reobserve(arm)
             if state.identity != 'confirmed':
+                if getattr(self, 'active_perception', None) is not None and state.identity != 'stationary':
+                    self.publish('identity_unresolved_native_action_preserved')
+                    return None
                 raise InteractionPending("held_instance_unconfirmed")
         if state.description["relation"] in ('lift', 'unknown'):
             if state.description['relation'] == 'unknown':
                 self.publish('auxiliary_relation_unknown_native_execution_preserved')
             return
-        measured = self.refresh()
+        measured = self.observe_missing(arm) if getattr(self, 'active_perception', None) is not None else self.refresh()
         source, destination = (measured.get(name, {}) for name in ("source", "destination"))
-        if release and any(item.get('status') != 'ok' for item in (source, destination)):
+        if release and any(not actionable(item) for item in (source, destination)):
             if self.native_support_ready(arm, measured):
                 self.publish('native_support_relation_prechecked', result_status='release_requires_verification')
                 return
-        if any(item.get("status") != "ok" for item in (source, destination)):
+        if (any(not actionable(item) for item in (source, destination))
+                and getattr(self, 'active_perception', None) is None):
             if self.reobserve(arm):
                 source, destination = (state.measurements.get(name, {}) for name in ("source", "destination"))
-        if any(item.get("status") != "ok" for item in (source, destination)):
+        if any(not actionable(item) for item in (source, destination)):
+            if getattr(self, 'active_perception', None) is not None:
+                self.publish('contact_features_unresolved_native_action_preserved')
+                return None
             raise InteractionPending("contact_features_unresolved")
         if state.stability == "slipping":
             raise InteractionPending("restore_support_and_regrasp")
@@ -809,6 +1019,9 @@ class InteractionLoop:
         if axis is None and state.description["relation"] == "place_on":
             axis = [0., 0., 1.]
         if axis is None or (state.description["relation"] != "place_on" and source.get("axis") is None):
+            if getattr(self, 'active_perception', None) is not None:
+                self.publish('contact_axis_unresolved_native_action_preserved')
+                return None
             raise InteractionPending("contact_axis_unresolved")
         axis = np.asarray(axis, dtype=float)
         axis /= np.linalg.norm(axis)
@@ -861,7 +1074,7 @@ class InteractionLoop:
             raise InteractionPending("relative_correction_blocked")
         self.refresh()
 
-    def after(self, name, params, result, observed):
+    def after(self, name, params, result, observed, *, previous_holder=None):
         state = self.current
         if self.busy or state is None or not getattr(result, "steps_used", 0):
             return
@@ -887,13 +1100,25 @@ class InteractionLoop:
             state.identity = observed["status"]
             if state.identity == "confirmed":
                 state.holder = arm
-        if params["gripper"] == self.robo.OPEN and state.holder == arm:
+        if params["gripper"] == self.robo.OPEN and arm in (previous_holder, state.holder):
             state.released_step = self.observer.primitives.env.get_status()['step']
             state.result_status = 'release_unverified'
             state.release_observations.clear()
             state.holder = None
             self.last_release = state.reference
         state.invalidate("physical_action")
+        memory = getattr(self, 'active_perception', None)
+        unheld_approach = (name == 'move_to' and params['gripper'] == self.robo.OPEN
+                          and state.target is not None and state.holder is None and previous_holder is None
+                          and state.released_step is None and observed is None)
+        if memory is not None:
+            memory.after_action(state, observed, self.observer.primitives.env.get_status()['step'],
+                                object_may_have_moved=not unheld_approach)
+        if memory is not None and unheld_approach:
+            # Ordinary approach motion already produced a new calibrated view.
+            # Consume it before closing; otherwise the next measurement may be
+            # after contact, when the old static reference is no longer valid.
+            self.refresh(semantic=False)
         if state.holder == arm and name == 'move_to':
             hand = self.robo.state().arm(arm)
             if state.last_hand is not None and kin.rotation_error(
@@ -911,15 +1136,28 @@ class InteractionLoop:
                 state.result_status = 'local_goal_confirmed'
                 self.publish('local_goal_confirmed_stop_physical_actions_and_finish_success')
         self.publish("physical_action_observed")
+        if (state.description.get('terminal_after_relation') is True
+                and state.description.get('relation') == 'lift'
+                and observed is not None and observed.get('status') == 'confirmed'):
+            state.terminal_reached = True
+            state.result_status = 'completion_candidate'
+            self.publish('completion_candidate_preserve_scene_for_review')
+        # A short identity-check lift can itself satisfy the terminal goal.
+        # Complete that transition before asking the planner to review transport.
+        if state.terminal_reached:
+            self.short_lift_pending = None
+            # End this code cell, then register its evidence before PoS reviews it.
+            # A local relation never bypasses the whole-task finish reviewer.
+            raise InteractionPending('local_goal_ready_for_completion_review')
         if getattr(self, 'short_lift_pending', None) == arm:
             self.short_lift_pending = None
             raise InteractionPending('short_lift_executed_review_identity_before_transport')
         if state.released_step is not None and state.holder is None:
             self.verify_release(arm)
-        if state.terminal_reached:
-            self.kit._finish({'status': 'success', 'summary':
-                              'Confirmed the same released target was regrasped and lifted to the requested terminal height.'})
-            raise InteractionPending('local_goal_confirmed_stop_physical_actions_and_finish_success')
+            if state.description.get('terminal_after_relation') is True and state.result_status == 'relation_confirmed':
+                state.terminal_reached = True
+                self.publish('completion_candidate_preserve_scene_for_review')
+                raise InteractionPending('local_goal_ready_for_completion_review')
 
     def verify_release(self, arm):
         state = self.current
@@ -932,10 +1170,14 @@ class InteractionLoop:
         if hand.gripper < .90 or np.linalg.norm(np.subtract(hand.tcp_pos, release_hand.tcp_pos)) < .06:
             return
         state.target = target
-        measured = self.refresh()
+        measured = self.observe_missing(arm) if getattr(self, 'active_perception', None) is not None else self.refresh()
         source, dest = (measured.get(k, {}) for k in ('source', 'destination'))
-        if source.get('status') != 'ok' or dest.get('status') != 'ok':
+        if not actionable(source) or not actionable(dest):
             state.result_status = 'release_unverified'
+            self.record_relation('support' if state.description['relation'] == 'place_on' else 'insertion',
+                                 'unknown', measured, reason='contact_relation_not_measured')
+            self.publish('released_relation_unknown', observation_question=(
+                self.active_perception.question(state, measured) if self.active_perception else None))
             return
         delta = np.subtract(source['xyz_m'], dest['xyz_m'])
         axis = state.approach_axis
@@ -952,6 +1194,12 @@ class InteractionLoop:
         if not stable_relation:
             state.result_status = 'relation_not_observed'
             return
+        if getattr(self, 'active_perception', None) is not None:
+            state.result_status = 'relation_observed'
+            self.record_relation('support' if state.description['relation'] == 'place_on' else 'insertion',
+                                 'relation_observed', measured, stability='not_tested')
+            self.publish('released_relation_observed', lateral_error_m=lateral, axial_error_m=axial)
+            return
         current = (measured['step'], np.asarray(source['xyz_m']), delta)
         if not state.release_observations or current[0] > state.release_observations[-1][0]:
             state.release_observations.append(current)
@@ -961,8 +1209,19 @@ class InteractionLoop:
             stable = max(np.linalg.norm(current[1] - previous[1]),
                          np.linalg.norm(current[2] - previous[2])) <= tolerance
             state.result_status = 'relation_confirmed' if stable else 'release_moving'
+        self.record_relation('support' if state.description['relation'] == 'place_on' else 'insertion',
+                             state.result_status, measured, lateral_error_m=lateral, axial_error_m=axial)
         self.publish('released_relation_observed', lateral_error_m=lateral, axial_error_m=axial,
                      distinct_observations=len(state.release_observations))
+
+    def record_relation(self, kind, status, measured, **details):
+        memory = getattr(self, 'active_perception', None)
+        if memory is None:
+            return
+        from .object_state import object_id
+        state = self.current
+        memory.objects.relation(object_id(state, 'source'), object_id(state, 'destination'),
+            kind, status, measured.get('step', state.measured_step), measured.get('evidence_id'), **details)
 
     def ensure_identity_reference(self, arm):
         """Acquire a usable wrist reference before the fingers hide the target.
@@ -1018,11 +1277,31 @@ class InteractionLoop:
         keys = ('interaction', 'reason', 'identity', 'stability', 'holder', 'measured_step',
                 'views_used', 'corrections_used', 'restages_used', 'contact', 'target',
                 'result_status', 'continuation_assessment', 'model_calls', 'vision_seconds', 'detail',
-                'reference_geometry')
+                'reference_geometry', 'observation_question')
         result = [{k: row[k] for k in keys if k in row} for row in (*decisions, rows[-1])]
+        binding = rows[-1].get('binding')
+        if (rows[-1].get('reason') == 'prepared' and binding and self.prepared_candidate_handoff
+                and self.current is not None and binding == self.current.binding):
+            adapter = self.kit.evidence_adapter
+            record = adapter.groundings.get(binding.get('binding_id'))
+            if record is not None and adapter.frame_context(record['source_image_id'])['current_camera_pixels']:
+                result[-1]['prepared_candidate'] = {
+                    key: binding[key] for key in ('binding_id', 'candidate_number', 'camera', 'source_step')
+                }
         features = rows[-1].get('features', {})
         result[-1]['features'] = {name: {k: value[k] for k in
-            ('status', 'reason', 'kind', 'xyz_m', 'axis', 'radius_m', 'sigma_m') if k in value}
+            ('status', 'reason', 'kind', 'geometry_kind', 'xyz_m', 'axis', 'radius_m', 'sigma_m', 'actionable') if k in value}
             for name in ('source', 'destination', 'grasp') if isinstance(value := features.get(name), dict)}
         result[-1]['description'] = rows[-1].get('description')
+        memory = rows[-1].get('perception_memory')
+        if memory is not None:
+            result[-1]['perception_memory'] = {
+                'objects': [{**{k: obj[k] for k in ('instance_id', 'identity', 'holder', 'prediction', 'verification')},
+                             'features': [{k: f[k] for k in ('feature_id', 'geometry_kind', 'status', 'xyz_m',
+                                 'observed_step', 'temporal_status', 'last_reliable') if k in f}
+                                 for f in obj['features'][-4:]]} for obj in memory['objects']],
+                'next_observation': memory['next_observation'],
+                'recent_view_results': [{k: row[k] for k in ('question', 'observed_gain', 'useful')}
+                                        for row in memory['observation_attempts'][-2:]],
+            }
         return result

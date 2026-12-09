@@ -13,6 +13,7 @@ from openvlharness.services.tools.zoom_in_image_by_bbox.tool import Zoom_In_Tool
 from PIL import Image
 
 from .dinov2_cube import Dinov2CubeLocator, unknown
+from .dinov2_features import Dinov2Features
 from .hosts import robodojo_tools as tools
 from .mast3r_auto_v36 import meta
 from .part_geometry import native_point, stereo_point
@@ -47,7 +48,8 @@ class FrozenObservation:
         return {"step": self.step}
 
 
-def install(kit, harness, weights=None, *, dinov2_assets=None):
+def install(kit, harness, weights=None, *, dinov2_assets=None, dinov2_device='cpu', generic_perception=False,
+            correspondence_backend='legacy'):
     from .phase_tools import supported
 
     if not supported(kit.robo):
@@ -55,7 +57,11 @@ def install(kit, harness, weights=None, *, dinov2_assets=None):
     primitives = kit.robo._backend.toolkit._primitives
     zoom = Zoom_In_Tool() if weights is not None else None
     model = None
-    cube_locator = Dinov2CubeLocator(Path(dinov2_assets)) if dinov2_assets is not None else None
+    if correspondence_backend not in ('legacy', 'roma') or correspondence_backend == 'roma' and not generic_perception:
+        raise ValueError('RoMa requires the generic perception path')
+    features = (Dinov2Features(Path(dinov2_assets), device=dinov2_device)
+                if dinov2_assets is not None and correspondence_backend == 'legacy' else None)
+    cube_locator = Dinov2CubeLocator(Path(dinov2_assets), device=dinov2_device, features=features) if features is not None else None
     adapter = getattr(kit, "evidence_adapter", None)
     if cube_locator is not None and not callable(getattr(adapter, "_current_candidate", None)):
         raise ValueError("DINOv2 part grounding requires the OpenVL grounding adapter")
@@ -114,6 +120,8 @@ def install(kit, harness, weights=None, *, dinov2_assets=None):
         return measure_cube_top(binding_id, candidate_number, source, mask, selected_rgb, wrist, "explicit")
 
     def refine_selected_cube(binding_id, candidate_number, source, mask, selected_rgb, sight):
+        if generic_perception:
+            return None
         if source["camera"] != "cam_head" or sight.center_xyz is None or sight.height_m is None:
             return None
         length, width = sight.length_m, sight.width_m
@@ -201,6 +209,23 @@ def install(kit, harness, weights=None, *, dinov2_assets=None):
         kit._globals["locate_candidate_part"] = locate_candidate_part
         kit.robo.locate_candidate_part = locate_candidate_part
         adapter.selected_part_locator = refine_selected_cube
+        from .visible_correspondence import VisibleMatcher
+        primitives.visible_matcher = VisibleMatcher(features)
+        harness.visible_matcher = primitives.visible_matcher
+    if generic_perception and cube_locator is not None:
+        harness.provenance['visible_correspondence'] = {
+            'backend': 'shared_frozen_dinov2', 'scope': 'associated_visible_material',
+            'category_rules': False, 'cube_auto_refinement': False,
+            'acceptance': 'mask + epipolar + texture uniqueness + roundtrip + triangulation'}
+    if correspondence_backend == 'roma':
+        from .roma_correspondence import RoMaMatcher
+        primitives.visible_matcher = RoMaMatcher(device=dinov2_device,cropped=None,align_roll=True)
+        harness.visible_matcher = primitives.visible_matcher
+        harness.provenance['visible_correspondence'] = {
+            'backend': 'official_roma_indoor_dinov2', 'scope': 'associated_visible_material',
+            'category_rules': False, 'cube_auto_refinement': False,
+            'acceptance': 'mask + confidence + roundtrip + calibrated point triangulation',
+            'preprocessing': 'calibrated quarter-turn alignment; contextual crops for rotated pairs; original-pixel geometry'}
     original_prompt = harness.prompt
     harness.prompt = lambda: (
         original_prompt()
@@ -220,6 +245,6 @@ def install(kit, harness, weights=None, *, dinov2_assets=None):
             "Use an accepted xyz_m for the visible top center; "
             "on unknown, reacquire the selected cube from a better synchronized view if the point is needed. "
             "An old binding must be reacquired after motion."
-            if cube_locator is not None else ""
+            if cube_locator is not None and not generic_perception else ""
         )
     )

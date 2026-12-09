@@ -1,8 +1,10 @@
 """Bind RGB instances to executed grasps and measure their response to a lift."""
 from collections import deque
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from functools import wraps
 from inspect import signature
+from time import monotonic
 
 import cv2
 import numpy as np
@@ -39,7 +41,7 @@ class PerceptionFeedback:
                 self.perception.reports.append({'status':'unknown', 'stage':'before', 'reason':str(exc)})
             # Capture only observations produced by the requested native action.
             # Its arguments, return value and exceptions remain the executor's.
-            result, trace = self.perception.capture_move(arm, original, args, kwargs)
+            result, trace = self.perception.capture_move(arm, original, args, kwargs, gripper=grip)
             try:
                 self.perception.after(name, arm, grip, result, context, trace=trace)
             except (OSError, RuntimeError, ValueError, cv2.error) as exc:
@@ -81,12 +83,32 @@ class InteractionPerception:
         self.closure_frames = {}
         self.carried = {}
         self.reports = []
+        self.review_images = []
         self.active_view = active_view
         adapter = kit.evidence_adapter
         self.bind_localizer("locate", lambda text_prompt, *args, **kw: text_prompt)
         self.bind_localizer("locate_candidate", lambda binding_id, candidate_number:
                             adapter.groundings[binding_id]["query"])
         kit._globals["locate_candidate"] = self.robo.locate_candidate
+        self.bind_native_observer()
+
+    def bind_native_observer(self):
+        """Include internal view/approach actions that bypass public move_to."""
+        original = self.robo._stateful
+
+        @wraps(original)
+        def observed(tool, params, build):
+            arm = params.get('arm')
+            enabled = (getattr(self.primitives, 'temporal_tracking', False)
+                       and getattr(self.primitives, 'active_instance_id', None) is not None)
+            if (not enabled or getattr(self, '_capturing', False)
+                    or tool not in ('move_pose', 'grip') or arm not in kin.ARMS):
+                return original(tool, params, build)
+            result, _ = self.capture_move(arm, original, (tool, params, build), {},
+                                          gripper=params.get('gripper'))
+            return result
+
+        self.robo._stateful = observed
 
     def bind_point_queries(self, adapter):
         """A pixel selected inside current OpenVL evidence selects its instance too.
@@ -173,9 +195,33 @@ class InteractionPerception:
                                       if not (target.instance_id is not None and t.instance_id == target.instance_id)
                                       and np.linalg.norm(np.subtract(t.center, target.center)) >= .025), maxlen=8)
                 self.targets.append((target, obs))
+                self.retain_selection(target, obs, camera, mask, step)
             return result
 
         setattr(self.robo, name, locate)
+
+    def retain_selection(self, target, obs, camera, mask, step):
+        """Reuse the selected SAM view before the first subsequent action.
+
+        Selection supplies pixel identity, not material depth. This also works
+        when localization and approach occur in the same planner code cell.
+        """
+        memory = getattr(self.primitives, 'instance_geometry', None)
+        identity = target.instance_id
+        if memory is None or identity is None:
+            return
+        view = tools._view(camera, tools._shown(obs))
+        image = tools._camera(obs, camera)
+        if view is None or image is None:
+            return
+        from .hosts import robodojo_sight as sight
+        robot = sight.robot_pixels(view, tools._shown(obs), own=tools._WRISTS.get(camera),
+                                   scale=1., between=False)
+        frame = dict(view=view, rgb=image['color'], mask=np.asarray(mask, bool) & ~robot)
+        evidence = f'selection:{camera}:{step}'
+        memory.retain_view(identity, step, camera, frame, evidence)
+        memory.retain_anchors(identity, {}, {camera:frame}, step, evidence)
+        self.primitives.active_instance_id = identity
 
     def before(self, name, arm, grip):
         if grip != self.robo.CLOSE or arm not in kin.ARMS:
@@ -234,27 +280,49 @@ class InteractionPerception:
             return recent
         return None
 
-    def capture_move(self, arm, move, args, kwargs):
-        frames = []
+    def capture_move(self, arm, move, args, kwargs, *, gripper=None):
+        # Keep a contiguous recent window. The old first-eleven-plus-final
+        # sampling skipped the middle of longer motions and lost track identity.
+        frames = deque(maxlen=63)  # plus the already measured reference frame
         previous = getattr(self.primitives, "contact_frame", None)
-        camera = f"cam_{arm}_wrist"
+        cameras = ('cam_head', f'cam_{arm}_wrist')
 
         def capture(obs):
             if previous is not None:
                 previous(obs)
-            image = tools._camera(obs, camera)
-            if image is not None:
-                frame = {"image_state": tools._shown(obs), "vision": {camera: image}}
-                if len(frames) < 12:
-                    frames.append(frame)
-                else:
-                    frames[-1] = frame
+            images = {}
+            for camera in cameras:
+                image = tools._camera(obs, camera)
+                if image is not None and image.get('color') is not None:
+                    images[camera] = {'color': np.array(image['color'], copy=True)}
+            if images:
+                frames.append(dict(image_state=deepcopy(tools._shown(obs)), vision=images,
+                    native_step=self.primitives.env.get_status()['step'],
+                    received_monotonic_s=monotonic(),
+                    image_timestamp=obs.get('image_timestamp')))
 
         self.primitives.contact_frame = capture
+        was_capturing = getattr(self, '_capturing', False)
+        self._capturing = True
         try:
             result = move(*args, **kwargs)
         finally:
             self.primitives.contact_frame = previous
+            self._capturing = was_capturing
+        frames = list(frames)
+        if getattr(self.primitives, 'temporal_tracking', False):
+            from .continuous_observation import update_tracks
+            try:
+                # KEEP can preserve an open or a closed hand. Use the captured
+                # sensor readings rather than treating the command as a state.
+                open_hand = bool(frames) and all(tools._opening(f['image_state'], arm) >= .9 for f in frames)
+                reports = update_tracks(self.primitives, frames, open_hand=open_hand)
+            except (OSError, RuntimeError, ValueError, cv2.error) as exc:
+                reports = [dict(status='unknown', reason='temporal_observer_unavailable', detail=str(exc))]
+            event = getattr(self.primitives, 'temporal_event', None)
+            if event is not None:
+                for report in reports:
+                    event('continuous_perception', **report)
         return result, frames
 
     def after(self, name, arm, grip, result, context, *, trace=()):
@@ -370,6 +438,7 @@ class InteractionPerception:
         if motion is not None and "active_anchor" in motion:
             motion["tracks_available_for_recheck"] = len(motion.pop("active_anchor")["pixels_xy"])
         report = {"arm": arm, "target": target.query if target else None,
+                  "instance_id": getattr(target, 'instance_id', None),
                   "source_step": target.step if target else None,
                   "anchor_xyz_m": list(target.center) if target else None,
                   "closure": closure, "preclose_native_step": start.step,
@@ -377,6 +446,25 @@ class InteractionPerception:
                   "passive_status": passive, "active_view": active,
                   "selected_motion": motion,
                   "status": evidence["status"], "evidence": evidence}
+        if target is not None and start.before is not None:
+            try:
+                frames = [('before_close', start.step, start.before),
+                          ('after_lift', self.primitives.env.get_status()['step'], tools._obs(self.primitives))]
+                delivered = []
+                for phase, step, frame in frames:
+                    for camera in ('cam_head', f'cam_{arm}_wrist'):
+                        cam = tools._camera(frame, camera)
+                        if cam is None or cam.get('color') is None:
+                            continue
+                        ok, png = cv2.imencode('.png', cv2.cvtColor(cam['color'], cv2.COLOR_RGB2BGR))
+                        if not ok:continue
+                        label = f'{camera}.{phase}_{step}.png'
+                        delivered.append((label, png.tobytes(), dict(phase=phase, native_step=step,
+                            camera=camera, instance_id=getattr(target, 'instance_id', None))))
+                self.review_images = delivered
+                report['comparison_images'] = [label for label, _, _ in delivered]
+            except (AttributeError, OSError, RuntimeError, ValueError, cv2.error) as exc:
+                report['comparison_images_unavailable'] = type(exc).__name__
         self.reports.append(report)
         self.phases.event("interaction_perception", **report)
         return report
@@ -384,3 +472,8 @@ class InteractionPerception:
     def take_reports(self):
         reports, self.reports = self.reports, []
         return reports
+
+    def take_review_images(self):
+        images = getattr(self, 'review_images', [])
+        self.review_images = []
+        return images

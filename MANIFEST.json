@@ -24,7 +24,13 @@
   ],
   "upstream_pins": {
     "sam3": "c1f6b1e83967c912f675d8975d437ccdc41e17d8",
-    "openvlharness": "abd465d1b7271b024d94ff0f0ce8ee7c4242a79a"
+    "openvlharness": "abd465d1b7271b024d94ff0f0ce8ee7c4242a79a",
+    "hexashell": "06eb49f6466a61445b921b906dfc876acb6e3b72"
+  },
+  "perception_update": {
+    "date": "2026-12-09",
+    "overview": "PERCEPTION.md",
+    "variants": ["fusion with HexaShell vision", "perception-loop"]
   },
   "historical_log_archive": {
     "projects": 20,

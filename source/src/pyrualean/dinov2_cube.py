@@ -1,10 +1,7 @@
 """DINOv2 stereo for the center of an upright RoboDojo cube's top face."""
 
-from collections import OrderedDict
 from dataclasses import dataclass
-from hashlib import sha256
 from itertools import product
-from threading import Lock
 
 import cv2
 import numpy as np
@@ -12,7 +9,9 @@ import numpy as np
 from .hosts import robodojo_kinematics as kin
 from .phase_geometry import triangulate_point
 
-PATCH = 14
+from .dinov2_features import Dinov2Features, PATCH, load_encoder, encode
+
+# Compatibility exports above also serve existing offline replay scripts.
 CUBE_SIDES_M = (.030, .035, .040)
 CORNERS = np.array(list(product((-1, 1), repeat=3)))
 FACE_GRID = np.array(list(product(np.linspace(-.8, .8, 9), repeat=2)))
@@ -62,46 +61,6 @@ def cube_faces(view, mask):
         if best is not None and best.iou >= .55:
             hypotheses.append(best)
     return hypotheses
-
-
-def load_encoder(assets):
-    import torch
-    from safetensors import SafetensorError, safe_open
-
-    repo = assets / "torch/hub/facebookresearch_dinov2_main"
-    with torch.device("meta"):
-        encoder = torch.hub.load(str(repo), "dinov2_vitg14", source="local", pretrained=False)
-    encoder.blocks = encoder.blocks[:24]
-    encoder.norm = torch.nn.Identity()
-    prefix = "encoder.model."
-    try:
-        with safe_open(assets / "map-verified.safetensors", framework="pt") as weights:
-            state = {key.removeprefix(prefix): weights.get_tensor(key)
-                     for key in weights.keys() if key.startswith(prefix)}
-    except SafetensorError as exc:
-        raise RuntimeError(f"Could not read the local DINOv2 weights: {exc}") from exc
-    loaded = encoder.load_state_dict(state, strict=False, assign=True)
-    if set(loaded.missing_keys) != {"mask_token"} or loaded.unexpected_keys:
-        raise RuntimeError(f"Unexpected DINOv2 checkpoint keys: {loaded}")
-    return encoder.eval()
-
-
-def encode(encoder, rgb):
-    import torch
-    import torch.nn.functional as F
-
-    h, w = rgb.shape[:2]
-    with torch.inference_mode():
-        pixels = torch.from_numpy(np.ascontiguousarray(rgb)).float().div(255).permute(2, 0, 1)[None]
-        pixels = F.pad(pixels, (0, -w % PATCH, 0, -h % PATCH), mode="replicate")
-        mean = torch.tensor([.485, .456, .406])[None, :, None, None]
-        std = torch.tensor([.229, .224, .225])[None, :, None, None]
-        tokens = encoder.forward_features((pixels - mean) / std)["x_prenorm"][0, 1:]
-        features = F.normalize(tokens)
-        rr, cc = np.mgrid[PATCH // 2:pixels.shape[-2]:PATCH, PATCH // 2:pixels.shape[-1]:PATCH]
-        rc = np.column_stack((rr.ravel(), cc.ravel()))
-        inside = (rc[:, 0] < h) & (rc[:, 1] < w)
-        return rc[inside], features[inside]
 
 
 def coarse_match(source, target, source_view, target_view, seed):
@@ -205,25 +164,13 @@ def refine_cube_top(views, images, seed, coarse, hypotheses):
     return {**triangulate_point(views, (seed, pixel)), **diagnostics}
 
 
-class Dinov2CubeLocator:
-    def __init__(self, assets):
-        self.assets = assets
-        self.encoder = None
-        self.frames = OrderedDict()
-        self.lock = Lock()
+class Dinov2CubeLocator(Dinov2Features):
+    def __init__(self, assets, *, device='cpu', features=None):
+        super().__init__(assets, device=device)
+        self.features = features
 
     def frame_features(self, rgb):
-        rgb = np.ascontiguousarray(rgb)
-        key = (rgb.shape, sha256(rgb).digest())
-        with self.lock:
-            if key not in self.frames:
-                if self.encoder is None:
-                    self.encoder = load_encoder(self.assets)
-                self.frames[key] = encode(self.encoder, rgb)
-            self.frames.move_to_end(key)
-            if len(self.frames) > 3:
-                self.frames.popitem(last=False)
-            return self.frames[key]
+        return self.features.frame_features(rgb) if self.features is not None else super().frame_features(rgb)
 
     def locate(self, views, images, mask):
         hypotheses = cube_faces(views[0], mask)

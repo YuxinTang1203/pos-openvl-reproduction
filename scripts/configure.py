@@ -13,11 +13,18 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--benchmark', type=Path, help='RoboDojo root containing XPolicyLab')
 parser.add_argument('--variant', choices=['baseline', 'fusion', 'multiview', 'part-grounding', 'part-grounding-dinov2',
                                          'outcome-verification', 'precision-execution',
-                                         'mug-active-view', 'mug-restage', 'interaction-recovery'], default='fusion')
+                                         'mug-active-view', 'mug-restage', 'interaction-recovery', 'perception-loop'], default='fusion')
 parser.add_argument('--mast3r-repo', type=Path, help='Local MASt3R checkout for the multiview variant')
 parser.add_argument('--mast3r-checkpoint', type=Path, help='Local MASt3R checkpoint file or directory')
 parser.add_argument('--dinov2-assets', type=Path, help='Local pretrained-transfer directory for DINOv2 part grounding')
+parser.add_argument('--dinov2-device', choices=['cpu', 'cuda'], default='cuda')
+parser.add_argument('--correspondence-backend', choices=['legacy', 'roma'], default='legacy',
+                    help='Perception-loop matcher; RoMa retains its official DINOv2 backbone')
+parser.add_argument('--temporal-tracking', action='store_true',
+                    help='Enable experimental CoTracker3 continuous observations in perception-loop')
 args = parser.parse_args()
+if (args.correspondence_backend != 'legacy' or args.temporal_tracking) and args.variant != 'perception-loop':
+    parser.error('Matcher selection and temporal tracking require --variant perception-loop')
 if args.variant == 'multiview':
     if not args.mast3r_repo or not (args.mast3r_repo / 'mast3r/model.py').is_file():
         parser.error('--variant multiview requires --mast3r-repo pointing to the MASt3R checkout')
@@ -57,16 +64,31 @@ else:
         config['part_weights'] = str(weights)
         policy_name = 'PyRUA_PartGrounding'
         output_name = 'runtime-resolved-part-grounding.json'
-    if args.variant == 'part-grounding-dinov2':
+    if args.variant in ('part-grounding-dinov2', 'perception-loop'):
         assets = (args.dinov2_assets or ROOT / 'assets/pretrained-transfer').resolve()
-        if not all((assets / f).is_file() for f in (
+        use_roma = args.variant == 'perception-loop' and args.correspondence_backend == 'roma'
+        if not use_roma and not all((assets / f).is_file() for f in (
             'map-verified.safetensors', 'torch/hub/facebookresearch_dinov2_main/hubconf.py',
         )):
             parser.error('DINOv2 part grounding requires the local MapAnything checkpoint and DINOv2 checkout')
-        config.update(part_dinov2_assets=str(assets), outcome_verification=True,
+        config.update(part_dinov2_device=args.dinov2_device, outcome_verification=True,
                       precision_execution=True, precision_active_view=True, contact_execution=True)
+        if not use_roma:
+            config['part_dinov2_assets'] = str(assets)
         policy_name = 'PyRUA_PartGroundingDINOv2'
         output_name = 'runtime-resolved-part-grounding-dinov2.json'
+        if args.variant == 'perception-loop':
+            config.update(interaction_recovery=True, scene_adaptation=True, interaction_loop=True,
+                          active_perception={'memory': True, 'view_selection': True, 'max_age_steps': 64},
+                          correspondence_backend=args.correspondence_backend, temporal_tracking=args.temporal_tracking)
+            policy_name = 'PyRUA_PerceptionLoop'
+            output_name = 'runtime-resolved-perception-loop.json'
+            if use_roma:
+                policy_name += 'RoMa'
+                output_name = 'runtime-resolved-perception-loop-roma.json'
+            if args.temporal_tracking:
+                policy_name += 'Tracking'
+                output_name = output_name.removesuffix('.json') + '-tracking.json'
     if args.variant == 'multiview':
         config = {
             'kind': 'v36_mast3r_auto',

@@ -1,0 +1,185 @@
+{
+  "query": "white tube with orange cap",
+  "start_status": {
+    "pictures_behind": 0,
+    "step": 0,
+    "step_limit": 500,
+    "task_name": "insert_tubes",
+    "eval_seed": 0,
+    "layout": 54
+  },
+  "attempts": [
+    {
+      "found": true,
+      "id": 1,
+      "views": [
+        "head",
+        "right_wrist"
+      ],
+      "center_m": [
+        0.3333,
+        -0.0119,
+        0.7794
+      ],
+      "size_m": [
+        0.1226,
+        0.0326,
+        0.0287
+      ],
+      "reported_error_mm": 3.9,
+      "warning": null,
+      "why_missing": null,
+      "notes": []
+    },
+    {
+      "found": true,
+      "id": 2,
+      "views": [
+        "head",
+        "right_wrist"
+      ],
+      "center_m": [
+        0.1936,
+        -0.1169,
+        0.7833
+      ],
+      "size_m": [
+        0.1188,
+        0.0318,
+        0.0165
+      ],
+      "reported_error_mm": 2.3,
+      "warning": null,
+      "why_missing": null,
+      "notes": [
+        "rests on something 10 mm above the table"
+      ]
+    },
+    {
+      "found": true,
+      "id": 3,
+      "views": [
+        "head",
+        "left_wrist"
+      ],
+      "center_m": [
+        -0.2974,
+        -0.137,
+        0.7822
+      ],
+      "size_m": [
+        0.1039,
+        0.0317,
+        0.0345
+      ],
+      "reported_error_mm": 3.2,
+      "warning": null,
+      "why_missing": null,
+      "notes": [
+        "may reach up to 10 mm further on its -y (near) side (behind the left arm in head, outside the left_wrist picture)"
+      ]
+    }
+  ],
+  "before": {
+    "found": true,
+    "id": 1,
+    "views": [
+      "head"
+    ],
+    "center_m": [
+      0.3147,
+      -0.0305,
+      0.8072
+    ],
+    "size_m": [
+      0.0552,
+      0.0304,
+      0.0845
+    ],
+    "reported_error_mm": 41.6,
+    "warning": "1 view (head): height guessed - for a position within a few mm, look down on it with a wrist camera: robot.goto('right', (0.315, -0.045, 0.999), pitch=60, yaw=0), then measure this Thing again",
+    "why_missing": null,
+    "notes": []
+  },
+  "initial_view_condition": "head_only_control",
+  "prior_before": {
+    "geometry": {
+      "center_xyz": [
+        0.3364,
+        -0.0018,
+        0.7751
+      ],
+      "top_z": 0.7851,
+      "height_m": 0.0201,
+      "length_m": 0.124,
+      "width_m": 0.0322,
+      "long_axis_deg": 52.6,
+      "grasp_yaw": -37.4,
+      "points": 609
+    },
+    "views": 2,
+    "guess": "the cameras agree only roughly: its height may be centimetres off (locate it again from above before a grasp)"
+  },
+  "suggested_pose": {
+    "arm": "right",
+    "position_m": [
+      0.315,
+      -0.045,
+      0.999
+    ],
+    "pitch": 60,
+    "yaw": 0
+  },
+  "dry_run": "Move right (dry run): reachable, 22 steps by line  target (0.315, -0.045, 0.999) pitch 60 yaw 0 roll 0",
+  "motion": "Move right: at (0.315, -0.045, 0.999) pitch 60 yaw 0 roll 0  \u00b10 mm 0\u00b0  21 steps (line)  [479 steps left]",
+  "after_status": {
+    "pictures_behind": 0,
+    "step": 21,
+    "step_limit": 500,
+    "task_name": "insert_tubes",
+    "eval_seed": 0,
+    "layout": 54
+  },
+  "after": {
+    "found": true,
+    "id": 1,
+    "views": [
+      "head",
+      "right_wrist"
+    ],
+    "center_m": [
+      0.3327,
+      -0.0119,
+      0.781
+    ],
+    "size_m": [
+      0.1139,
+      0.0331,
+      0.032
+    ],
+    "reported_error_mm": 2.7,
+    "warning": null,
+    "why_missing": null,
+    "notes": [
+      "2.6 cm from where the earlier one-camera measurement put it"
+    ]
+  },
+  "head_mask_iou": 0.9951923076923077,
+  "prior_after": {
+    "geometry": {
+      "center_xyz": [
+        0.3316,
+        -0.0076,
+        0.7891
+      ],
+      "top_z": 0.8131,
+      "height_m": 0.0481,
+      "length_m": 0.1089,
+      "width_m": 0.0307,
+      "long_axis_deg": 53.6,
+      "grasp_yaw": -36.4,
+      "points": 609
+    },
+    "views": 2
+  }
+}

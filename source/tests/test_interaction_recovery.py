@@ -9,6 +9,46 @@ from pyrualean import interaction_recovery as recovery, interaction_perception a
 from pyrualean.hosts import robodojo_kinematics as kin
 
 
+@pytest.mark.parametrize('enabled,identity,expected',[(True,'instance-1',True),(False,'instance-1',False),(True,None,False)])
+def test_bound_temporal_observer_captures_ordinary_open_hand_approach(monkeypatch,enabled,identity,expected):
+    captured=[];native=[]
+    def move_to(xyz,arm='left',gripper=-1):
+        native.append((xyz,arm,gripper))
+        return SimpleNamespace(steps_used=3)
+    def capture(arm,original,args,kwargs,**options):
+        captured.append(arm)
+        return original(*args,**kwargs),[]
+    percept=SimpleNamespace(primitives=SimpleNamespace(temporal_tracking=enabled,active_instance_id=identity),
+        before=lambda *args:None,after=lambda *args,**kwargs:None,capture_move=capture,
+        take_reports=lambda:[])
+    monkeypatch.setattr(recovery,'InteractionPerception',lambda *args:percept)
+    robo=SimpleNamespace(OPEN=-1,CLOSE=1,move_to=move_to,set_gripper=lambda arm,gripper:None,
+        _ledger=SimpleNamespace(records=[]))
+    controller=recovery.InteractionRecovery(SimpleNamespace(robo=robo,_cell_index=0),None)
+    controller.running=True
+    result=robo.move_to([.1,.2,.8])
+    assert result.steps_used==3
+    assert native==[([.1,.2,.8],'left',-1)]
+    assert captured==(['left'] if expected else [])
+
+
+@pytest.mark.parametrize('step',[20,21])
+def test_comparison_images_keep_capture_time_after_later_motion(step):
+    controller=recovery.InteractionRecovery.__new__(recovery.InteractionRecovery)
+    controller.loop=None;controller.operation_assistance=True
+    frames=[('cam_head.before_close_10.png',b'before',{'phase':'before_close','native_step':10}),
+            ('cam_head.after_lift_20.png',b'after',{'phase':'after_lift','native_step':20})]
+    controller.perception=SimpleNamespace(take_reports=lambda:[],take_review_images=lambda:frames,
+        primitives=SimpleNamespace(env=SimpleNamespace(get_status=lambda:{'step':step})))
+    native=ArmResult({'images':['old.png'],'visual_images':[{'old':True}]},[b'old'])
+    result=controller.execute(lambda *a,**k:native,'',{})
+    assert result.images==[b'before',b'after',b'old']
+    sources=result.result['image_provenance']
+    assert not sources['cam_head.before_close_10.png']['current_at_delivery']
+    assert sources['cam_head.after_lift_20.png']['current_at_delivery']==(step==20)
+    assert result.result['visual_images']==[None,None,{'old':True}]
+
+
 def test_operation_assistance_keeps_unknown_lift_in_diagnostics_only():
     controller = recovery.InteractionRecovery.__new__(recovery.InteractionRecovery)
     controller.operation_assistance = True

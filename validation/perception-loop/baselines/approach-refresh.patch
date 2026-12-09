@@ -1,0 +1,21 @@
+--- a/src/pyrualean/interaction_loop.py
++++ b/src/pyrualean/interaction_loop.py
+@@ -1071,8 +1071,17 @@
+             self.last_release = state.reference
+         state.invalidate("physical_action")
+         memory = getattr(self, 'active_perception', None)
++        unheld_approach = (name == 'move_to' and params['gripper'] == self.robo.OPEN
++                          and state.target is not None and state.holder is None and previous_holder is None
++                          and state.released_step is None and observed is None)
+         if memory is not None:
+-            memory.after_action(state, observed, self.observer.primitives.env.get_status()['step'])
++            memory.after_action(state, observed, self.observer.primitives.env.get_status()['step'],
++                                object_may_have_moved=not unheld_approach)
++        if memory is not None and unheld_approach:
++            # Ordinary approach motion already produced a new calibrated view.
++            # Consume it before closing; otherwise the next measurement may be
++            # after contact, when the old static reference is no longer valid.
++            self.refresh(semantic=False)
+         if state.holder == arm and name == 'move_to':
+             hand = self.robo.state().arm(arm)
+             if state.last_hand is not None and kin.rotation_error(

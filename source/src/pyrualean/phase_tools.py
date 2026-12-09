@@ -12,6 +12,7 @@ import numpy as np
 
 from .openvl_geometry import calibrated_view
 from .phase_geometry import triangulate_point
+from .perception_quality import record_observation as _record
 
 
 PROMPT = """
@@ -86,6 +87,50 @@ class ObservationPhases:
         with (self.root / "events.jsonl").open("a") as stream:
             stream.write(json.dumps({"type": kind, **values}, ensure_ascii=False) + "\n")
 
+    def record_observation(self, source, execute):
+        """One operation may contain several moves; nested entries count once."""
+        if getattr(self, '_recording_observation', False):
+            return execute()
+        from time import monotonic
+        from .perception_quality import observation_gain, accepted_native_measurements
+        # Public action records count native steps, including multi-step moves.
+        native_step = lambda: sum(getattr(r, 'env_steps', 0) or 0 for r in self.robo._ledger.records)
+        loop = getattr(self, 'interaction_loop', None)
+        state = loop.current if loop is not None else None
+        before = copy.deepcopy(state.measurements) if state is not None else {}
+        identity = state.identity if state is not None else None
+        start = native_step()
+        ledger_start = len(self.robo._ledger.records)
+        started, result, error = monotonic(), None, None
+        self._recording_observation = True
+        try:
+            result = execute()
+            return result
+        except Exception as exc:
+            error = type(exc).__name__
+            raise
+        finally:
+            self._recording_observation = False
+            end = native_step()
+            change = observation_gain(before, state.measurements if state is not None else {})
+            native = accepted_native_measurements(result)
+            reading = result.get('reading') or {} if isinstance(result, dict) else {}
+            identity_resolved = bool(state is not None and identity != state.identity
+                                     and state.identity in ('confirmed', 'stationary'))
+            identity_resolved |= bool(end > start and reading.get('status') in ('confirmed', 'stationary'))
+            useful = bool(change['observed_gain'] > 0 or identity_resolved or end > start and native > 0)
+            # prepare_contact is also a normal action hook; None with no motion
+            # means it never requested observation, so it is not an attempt.
+            if source != 'contact_view' or result is not None or end > start or error is not None:
+                moves = [r.index for r in self.robo._ledger.records[ledger_start:]
+                         if getattr(r, 'tool', None) == 'move_pose' and (r.env_steps or 0) > 0]
+                self.event('perception_observation', source=source, before_step=start, after_step=end,
+                    physical_steps=end-start, move_calls=moves, moved=end > start,
+                    elapsed_s=monotonic()-started, error=error,
+                    status=result.get('status', result.get('reason')) if isinstance(result, dict) else None,
+                    useful=useful, native_measurements=native, identity_resolved=identity_resolved,
+                    geometry_gain=change, effect_evaluated=True)
+
     def stamp(self):
         return (self.robo.state().step,
                 sum(bool(r.stateful) for r in self.robo._ledger.records))
@@ -97,6 +142,7 @@ class ObservationPhases:
             raise ValueError("Select one to three distinct public RGB cameras")
         return cameras
 
+    @_record('observe_scene')
     def observe_scene(self, *, cameras=None):
         cameras = self.cameras(cameras)
         before = self.stamp()
@@ -137,6 +183,7 @@ class ObservationPhases:
         self.event("observation", **result)
         return result
 
+    @_record('move_and_observe')
     def move_and_observe(self, position, *, arm="right", pitch=None, yaw=None, roll=None,
                          path="auto", cameras=None, locate_query=None, locate_camera=None):
         cameras = self.cameras(cameras)  # Reject bad options before any motion.

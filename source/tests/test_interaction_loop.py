@@ -10,6 +10,53 @@ from pyrualean.precision_execution import PrecisionExecution
 from pyrualean.ablation_v17 import validate_options
 
 
+def test_held_relation_view_is_not_vetoed_by_coarse_robot_silhouette():
+    import json
+    from pathlib import Path
+    from pyrualean.interaction_loop import candidate_view_score
+    from pyrualean.precision_execution import select_wrist_pose
+    from pyrualean.active_perception import view_score
+    from pyrualean.hosts import robodojo_sight as sight
+    data=json.loads((Path(__file__).parent/'fixtures/held_observation_state.json').read_text())
+    robot=data['public_state'];points=np.asarray(data['points']);fixed={}
+    for arm in ('left','right'):
+        s=robot[arm]
+        fixed[arm+'_arm_joint_state']=s['joints']
+        fixed[arm+'_ee_pose']=s['eef_pos']+s['eef_quat']
+        fixed[arm+'_ee_joint_state']=s['gripper']
+    initial=SimpleNamespace(**robot['right']);holder=SimpleNamespace(**robot['left'])
+    initial_view=sight.wrist_view(initial.eef_pos+initial.eef_quat)
+    def plan(approximate):
+        return select_wrist_pose('right',initial,'left',holder,points.mean(axis=0),
+            score_view=lambda view:candidate_view_score(view,points,fixed,'right',
+                lambda v:view_score(v,list(points),initial_view.pos),approximate_occlusion=approximate),
+            step_budget=200,near_views=True)
+    assert plan(False) is None
+    result=plan(True)
+    assert result is not None
+    assert np.linalg.norm(np.subtract(result[0],initial.tcp_pos))>.02
+
+
+@pytest.mark.parametrize('missing', [None, {}, {'kind': None}])
+def test_lift_intent_does_not_require_destination_contact_features(missing):
+    from pyrualean.interaction_observation import contact_intent, describe
+    raw = dict(relation='lift', source_feature=missing, destination_feature=missing,
+               object_query='selected visible object')
+    intent = contact_intent('Pick up the selected object', lambda *args: raw)
+    assert intent['destination_feature'] == {'kind':'point', 'description':'none'}
+    description = describe({}, 'Pick up the selected object', lambda *args:
+        {'target':'selected visible object', 'relation':'lift', 'reference':None}, intent=intent, generic=True)
+    assert description['source_feature']['kind'] == 'point'
+    assert description['reference'] is None
+
+
+def test_contact_intent_keeps_missing_destination_unknown_when_contact_is_requested():
+    from pyrualean.interaction_observation import contact_intent
+    with pytest.raises(ValueError, match='Unresolved instructed contact feature'):
+        contact_intent('Insert it into the opening', lambda *args:
+            dict(relation='pass_through', source_feature={'kind':'axis'}, destination_feature=None))
+
+
 def test_instance_geometry_does_not_share_height_between_masks_or_after_motion():
     from pyrualean.interaction_state import InstanceGeometry
     memory=InstanceGeometry()
@@ -50,7 +97,7 @@ def test_instance_prediction_is_not_a_new_visual_measurement():
     np.testing.assert_allclose(memory.records[identity]['prediction']['center_xyz'], center)
     memory.attach(identity, 'left', a, b, center=center, surface=surface)
     np.testing.assert_allclose(memory.records[identity]['prediction']['center_xyz'], center + [0, 0, .1])
-    assert memory.records[identity]['pose']['frame'] == (0, 'frame')
+    assert memory.records[identity]['pose']['native_source_frame'] == (0, 'frame')
     assert memory.prior(identity, (1, 'new')) is None
     memory.advance({'left': b}, {'left': a}, {'left': 1.})
     assert memory.records[identity]['holder'] is None
@@ -61,6 +108,36 @@ def test_instance_prediction_is_not_a_new_visual_measurement():
 
 def state():
     return InteractionState('one', 'move selected object', {}, {}, None)
+
+
+def test_prepared_candidate_delivery_reuses_current_binding_only():
+    loop = InteractionLoop.__new__(InteractionLoop)
+    loop.current = state()
+    loop.prepared_candidate_handoff = True
+    binding = {'binding_id': 'selected', 'candidate_number': 2, 'camera': 'cam_head', 'source_step': 7}
+    loop.current.binding = binding
+    frame = {'current_camera_pixels': True}
+    loop.kit = SimpleNamespace(evidence_adapter=SimpleNamespace(
+        groundings={'selected': {'source_image_id': 'frame_0001'}},
+        frame_context=lambda ref: frame,
+    ))
+    report = {'reason': 'prepared', 'binding': binding, 'target': {'query': 'block'}}
+    loop.reports = [report]
+    assert loop.take_reports()[0]['prepared_candidate'] == binding
+
+    frame['current_camera_pixels'] = False
+    loop.reports = [report]
+    assert 'prepared_candidate' not in loop.take_reports()[0]
+
+    frame['current_camera_pixels'] = True
+    loop.current.binding = {**binding, 'candidate_number': 1}
+    loop.reports = [report]
+    assert 'prepared_candidate' not in loop.take_reports()[0]
+
+    loop.current.binding = binding
+    loop.prepared_candidate_handoff = False
+    loop.reports = [report]
+    assert 'prepared_candidate' not in loop.take_reports()[0]
 
 
 def test_identity_survives_geometry_invalidation_and_budget_does_not_reset():
@@ -138,6 +215,46 @@ def test_live_configuration_rejects_missing_precision_capability():
         validate_options({**config, 'precision_execution': False})
     with pytest.raises(ValueError, match='sole action coordinator'):
         validate_options({**config, 'task_relations': True})
+    validate_options({**config, 'grasp_approach_arms': ['left', 'right']})
+    with pytest.raises(ValueError, match='distinct allowed arms'):
+        validate_options({**config, 'grasp_approach_arms': ['right', 'right']})
+
+
+def test_grasp_arm_preflight_respects_fresh_binding_and_allowed_open_arms():
+    goal = [-.134, -.039, .885]
+    step = 3
+    hands = {arm: SimpleNamespace(joints=[0.] * 6, gripper=1.) for arm in ('left', 'right')}
+    robot_state = SimpleNamespace(arm=hands.__getitem__, truncated=False)
+    loop = InteractionLoop.__new__(InteractionLoop)
+    loop.robo = SimpleNamespace(state=lambda step=-1: robot_state)
+    loop.observer = SimpleNamespace(primitives=SimpleNamespace(
+        env=SimpleNamespace(get_status=lambda: {'step': step})))
+    reports = []
+    loop.recovery = SimpleNamespace(phases=SimpleNamespace(
+        event=lambda name, **report: reports.append((name, report))))
+    loop.current = state()
+    loop.current.target = SimpleNamespace(center=[-.134, -.039, .780], top_z=.795)
+    loop.current.binding['source_step'] = step
+    loop.grasp_approach_arms = ('left', 'right')
+
+    def preview(preferred='right'):
+        return loop.select_grasp_arm(goal, preferred=preferred, pitch=90., yaw=0.)
+
+    report = preview()
+    assert report['arm'] == 'left' and report['candidates']['right']['status'] == 'unreachable'
+    assert reports[-1][0] == 'grasp_arm_preflight' and reports[-1][1]['native_step'] == step
+    assert preview('left')['arm'] == 'left'
+
+    hands['left'].gripper = .2
+    report = preview()
+    assert report['arm'] is None and report['candidates']['left']['status'] == 'gripper_not_open'
+    loop.grasp_approach_arms = ('right',)
+    assert set(preview()['candidates']) == {'right'}
+
+    loop.current.binding['source_step'] = step - 1
+    assert preview()['status'] == 'stale_grasp_binding'
+    loop.current.holder = 'right'
+    assert preview()['status'] == 'no_bound_pregrasp'
 
 
 def test_unknown_identity_does_not_authorize_release_after_unhelpful_view():
@@ -283,6 +400,66 @@ def test_new_closure_never_inherits_previous_lift_confirmation(method, holding):
     assert loop.current.holder == ('left' if holding else None)
 
 
+def test_shared_native_release_still_enters_release_verification():
+    from pyrualean.object_state import ObjectState, object_id
+    loop = InteractionLoop.__new__(InteractionLoop)
+    loop.busy, loop.new_close_arm = False, None
+    loop.current = state()
+    memory = ObjectState()
+    loop.current.use_objects(memory)
+    loop.current.holder = 'left'
+    obj = memory.records[object_id(loop.current, 'source')]
+    obj['prediction'] = dict(center_xyz=np.array([0., 0., .8]), surface=None,
+                             source_frame=(1, 'rgb'), kind='held_prediction')
+    previous_holder = loop.current.holder
+    memory.advance({'left':np.eye(4)}, {'left':np.eye(4)}, {'left':1.}, step=8)
+    assert loop.current.holder is None
+    loop.robo = SimpleNamespace(OPEN=-1, CLOSE=1)
+    loop.observer = SimpleNamespace(primitives=SimpleNamespace(env=SimpleNamespace(
+        get_status=lambda: {'step':8})))
+    loop.publish = lambda *args, **kwargs: None
+    verified = []
+    loop.verify_release = verified.append
+    loop.after('set_gripper', {'arm':'left', 'gripper':-1}, SimpleNamespace(steps_used=4), None,
+               previous_holder=previous_holder)
+    assert loop.current.released_step == 8
+    assert loop.current.result_status == 'release_unverified'
+    assert loop.last_release == loop.current.reference
+    assert verified == ['left']
+
+
+@pytest.mark.parametrize('steps,grip,previous_holder,released_step,expected', [
+    (4, -1, None, None, [False]),
+    (0, -1, None, None, []),
+    (4, 0, None, None, []),
+    (4, -1, 'left', None, []),
+    (4, -1, None, 6, []),
+])
+def test_normal_approach_consumes_new_geometry_before_contact(
+        steps, grip, previous_holder, released_step, expected):
+    loop = InteractionLoop.__new__(InteractionLoop)
+    loop.busy, loop.new_close_arm = False, None
+    loop.current = state()
+    loop.current.target = SimpleNamespace()
+    loop.current.released_step = released_step
+    loop.robo = SimpleNamespace(OPEN=-1, CLOSE=1)
+    loop.observer = SimpleNamespace(primitives=SimpleNamespace(env=SimpleNamespace(
+        get_status=lambda: {'step': 8})))
+    advanced, measured = [], []
+    loop.active_perception = SimpleNamespace(after_action=lambda *args, **kw:
+        advanced.append((args[-1], kw['object_may_have_moved'])))
+    def refresh(*, semantic=True):
+        assert advanced == [(8, False)]
+        assert loop.current.measured_step == -1
+        measured.append(semantic)
+    loop.refresh = refresh
+    loop.publish = lambda *args, **kwargs: None
+    loop.verify_release = lambda *args: None
+    loop.after('move_to', {'arm': 'left', 'gripper': grip},
+               SimpleNamespace(steps_used=steps), None, previous_holder=previous_holder)
+    assert measured == expected
+
+
 def test_passage_release_uses_preserved_signed_axis_and_observed_approach():
     loop = InteractionLoop.__new__(InteractionLoop)
     loop.current = state()
@@ -376,6 +553,33 @@ def test_unknown_continuation_does_not_block_reliable_native_grasp(vision_fails)
     np.testing.assert_allclose(contact['xyz_m'], [0., 0., .79])
     assert loop.current.continuation_assessment == 'unknown'
     assert loop.current.requires_restage is None
+
+
+@pytest.mark.parametrize('relation', ['lift', 'place_on', 'align'])
+def test_two_view_native_grasp_runs_geometry_without_part_api_or_extra_move(monkeypatch, relation):
+    from pyrualean import interaction_loop as module
+    loop = InteractionLoop.__new__(InteractionLoop)
+    loop.current = state()
+    loop.current.description = {'relation': relation}
+    loop.current.target = SimpleNamespace(views=2)
+    loop.active_perception = SimpleNamespace()
+    calls = []
+    def refresh(*, semantic=True):
+        calls.append(semantic)
+        return {'source': {'status': 'unknown', 'visible_surface': {
+            'status': 'ok', 'xyz_m': [.01, .02, .9]}}}
+    loop.refresh = refresh
+    loop.observe_missing = lambda *a: pytest.fail('No required part is missing for this grasp')
+    loop.publish = lambda *a, **kw: None
+    hand = SimpleNamespace(joints=[0.] * 6)
+    loop.robo = SimpleNamespace(state=lambda: SimpleNamespace(arm=lambda _: hand))
+    pose = np.eye(4)
+    pose[:3, 3] = [.05, .06, .79]
+    monkeypatch.setattr(module.tools, '_target', lambda *a: (pose, None))
+    contact = loop.choose_grasp('left', proposed={'xyz': pose[:3, 3].tolist()})
+    assert calls == [False]
+    assert contact['geometry_source'] == 'native'
+    np.testing.assert_allclose(contact['xyz_m'], pose[:3, 3])
 
 
 def test_optional_semantic_metadata_cannot_break_native_grasp_preparation():
@@ -494,7 +698,8 @@ def test_terminal_goal_latch_blocks_release_and_extra_motion_before_robot_read()
 
 
 @pytest.mark.parametrize('identity, expected_finish', [('confirmed', True), ('unknown', False), ('stationary', False)])
-def test_terminal_regrasp_requires_identity_and_stops_same_cell(identity, expected_finish):
+@pytest.mark.parametrize('short_lift', [False, True])
+def test_terminal_regrasp_requires_identity_and_stops_same_cell(identity, expected_finish, short_lift):
     loop = InteractionLoop.__new__(InteractionLoop)
     loop.busy = False
     loop.current = state()
@@ -502,6 +707,7 @@ def test_terminal_regrasp_requires_identity_and_stops_same_cell(identity, expect
     loop.current.regrasp_origin = [0., 0., .8]
     loop.current.holder = 'left'
     loop.new_close_arm = None
+    loop.short_lift_pending = 'left' if short_lift else None
     hand = SimpleNamespace(tcp_pos=[0., 0., .87], eef_quat=[1., 0., 0., 0.])
     loop.robo = SimpleNamespace(OPEN=-1, CLOSE=1, state=lambda: SimpleNamespace(arm=lambda a: hand))
     finishes = []
@@ -510,11 +716,32 @@ def test_terminal_regrasp_requires_identity_and_stops_same_cell(identity, expect
     call = lambda: loop.after('move_to', {'arm': 'left', 'gripper': 0},
                               SimpleNamespace(steps_used=2), {'status': identity})
     if expected_finish:
-        with pytest.raises(InteractionPending, match='finish_success'):
+        with pytest.raises(InteractionPending, match='completion_review'):
+            call()
+    elif short_lift:
+        with pytest.raises(InteractionPending, match='short_lift_executed_review_identity'):
             call()
     else:
         call()
-    assert bool(finishes) == expected_finish
+    assert loop.current.terminal_reached == expected_finish
+    assert finishes == []  # A local interaction must reach the whole-task reviewer.
+
+
+@pytest.mark.parametrize('terminal,relation,identity,review', [
+    (True,'lift','confirmed',True), (False,'lift','confirmed',False),
+    (True,'place_on','confirmed',False), (True,'lift','unknown',False)])
+def test_only_a_confirmed_instruction_endpoint_requests_review(terminal,relation,identity,review):
+    loop=InteractionLoop.__new__(InteractionLoop)
+    loop.busy=False;loop.current=state();loop.new_close_arm=None;loop.short_lift_pending=None
+    loop.current.description={'relation':relation,'terminal_after_relation':terminal}
+    hand=SimpleNamespace(tcp_pos=[0.,0.,.9],eef_quat=[1.,0.,0.,0.])
+    loop.robo=SimpleNamespace(OPEN=-1,CLOSE=1,state=lambda:SimpleNamespace(arm=lambda a:hand))
+    loop.publish=lambda *a,**k:None
+    call=lambda:loop.after('move_to',{'arm':'left','gripper':0},SimpleNamespace(steps_used=2),{'status':identity})
+    if review:
+        with pytest.raises(InteractionPending,match='completion_review'):call()
+    else:call()
+    assert loop.current.terminal_reached==review
 
 
 def test_missing_reference_repairs_only_owner_not_target_or_relation():
@@ -622,13 +849,15 @@ def test_executor_choice_binds_only_unambiguous_permitted_instance_before_grasp(
         targets.append((target, 'fresh RGB'))
         return SimpleNamespace(found=True, center_xyz=xyz, views=2)
     loop.robo = SimpleNamespace(locate_candidate=locate)
-    loop.measurement_cache = {0: 'old target'}
+    loop.current.measurements = {'old_target': True}
+    loop.current.measured_step = 5
     loop.publish = lambda *a, **kw: None
     assert loop.bind_approach_instance([.2, 0., .8]) is expected
     if expected:
         assert loop.current.binding['candidate_number'] == 1
         assert loop.current.binding['source'] == 'executor_approach_live_RGB'
-        assert loop.bound_staging == 'fresh RGB' and not loop.measurement_cache
+        assert loop.bound_staging == 'fresh RGB' and not loop.current.measurements
+        assert loop.current.measured_step == -1
     else:
         assert loop.current.target is old
 

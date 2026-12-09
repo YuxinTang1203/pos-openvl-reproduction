@@ -1,0 +1,672 @@
+[
+  {
+    "scene": "general_pickup",
+    "target": "segment_the_mint_green_scissors:1",
+    "query": "the mint green scissors",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 1
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head",
+        "right_wrist"
+      ],
+      "center_m": [
+        0.3801,
+        -0.0315,
+        0.7694
+      ],
+      "size_m": [
+        0.2143,
+        0.0768,
+        0.0089
+      ],
+      "reported_error_mm": 4.9,
+      "warning": null,
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.30400658305734396,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 2,
+      "height_m": 0.006,
+      "match": 0.961769012035907,
+      "measure_s": 0.8871625829488039
+    }
+  },
+  {
+    "scene": "general_pickup_close",
+    "target": "segment_the_mint_green_scissors:1",
+    "query": "the mint green scissors",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 0
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head"
+      ],
+      "center_m": [
+        0.3758,
+        -0.0274,
+        0.7781
+      ],
+      "size_m": [
+        0.188,
+        0.014,
+        0.0262
+      ],
+      "reported_error_mm": 13.3,
+      "warning": "1 view (head): height guessed - for a position within a few mm, look down on it with a wrist camera: robot.goto('right', (0.376, -0.041, 0.950), pitch=60, yaw=0), then measure this Thing again; partly hidden: may reach up to 45 mm further on its +x (right) side (behind the right arm in head); center and size may be off - move the right arm out of the way",
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.03245950001291931,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 1,
+      "height_m": 0.01,
+      "match": null,
+      "measure_s": 0.3588130830321461
+    }
+  },
+  {
+    "scene": "press_by_number",
+    "target": "segment_red_round_button:1",
+    "query": "red round button",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 0
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head"
+      ],
+      "center_m": [
+        -0.1529,
+        -0.1662,
+        0.7797
+      ],
+      "size_m": [
+        0.056,
+        0.056,
+        0.0294
+      ],
+      "reported_error_mm": 8.0,
+      "warning": "1 view (head): height guessed - for a position within a few mm, look down on it with a wrist camera: robot.goto('left', (-0.153, -0.180, 0.950), pitch=60, yaw=0), then measure this Thing again",
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.032729874830693007,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 1,
+      "height_m": 0.04,
+      "match": null,
+      "measure_s": 0.3318299581296742
+    }
+  },
+  {
+    "scene": "press_by_number",
+    "target": "segment_red_round_button:2",
+    "query": "red round button",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 0
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head"
+      ],
+      "center_m": [
+        -0.0007,
+        -0.1663,
+        0.781
+      ],
+      "size_m": [
+        0.0566,
+        0.053,
+        0.032
+      ],
+      "reported_error_mm": 7.2,
+      "warning": "1 view (head, looking straight down on it): height unknown - for a position within a few mm, look down on it with a wrist camera: robot.goto('left', (-0.001, -0.180, 0.950), pitch=60, yaw=0), then measure this Thing again",
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.025385082932189107,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 1,
+      "height_m": 0.05,
+      "match": null,
+      "measure_s": 0.17341716610826552
+    }
+  },
+  {
+    "scene": "press_by_number",
+    "target": "segment_blue_round_button:1",
+    "query": "blue round button",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 0
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head"
+      ],
+      "center_m": [
+        0.1519,
+        -0.1652,
+        0.7797
+      ],
+      "size_m": [
+        0.058,
+        0.054,
+        0.0295
+      ],
+      "reported_error_mm": 8.0,
+      "warning": "1 view (head): height guessed - for a position within a few mm, look down on it with a wrist camera: robot.goto('right', (0.152, -0.179, 0.950), pitch=60, yaw=0), then measure this Thing again",
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.027536540990695357,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 1,
+      "height_m": 0.04,
+      "match": null,
+      "measure_s": 0.33170791692100465
+    }
+  },
+  {
+    "scene": "press_by_number",
+    "target": "segment_wooden_number_card:1",
+    "query": "wooden number card",
+    "wrist_candidates": {
+      "left_wrist": 1,
+      "right_wrist": 0
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head",
+        "left_wrist"
+      ],
+      "center_m": [
+        -0.1503,
+        -0.0325,
+        0.805
+      ],
+      "size_m": [
+        0.0974,
+        0.0949,
+        0.08
+      ],
+      "reported_error_mm": 2.3,
+      "warning": null,
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.22287262487225235,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 2,
+      "height_m": 0.076,
+      "match": 0.9262898460488406,
+      "measure_s": 1.324206749908626
+    }
+  },
+  {
+    "scene": "press_by_number",
+    "target": "segment_wooden_number_card:2",
+    "query": "wooden number card",
+    "wrist_candidates": {
+      "left_wrist": 1,
+      "right_wrist": 0
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head"
+      ],
+      "center_m": [
+        -0.0014,
+        -0.037,
+        0.7916
+      ],
+      "size_m": [
+        0.104,
+        0.09,
+        0.0532
+      ],
+      "reported_error_mm": 19.2,
+      "warning": "1 view (head): height guessed - for a position within a few mm, look down on it with a wrist camera: robot.goto('left', (-0.001, -0.051, 0.968), pitch=60, yaw=0), then measure this Thing again",
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.05705866706557572,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 1,
+      "height_m": 0.038,
+      "match": null,
+      "measure_s": 0.3861941669601947
+    }
+  },
+  {
+    "scene": "press_by_number_close",
+    "target": "segment_red_round_button:1",
+    "query": "red round button",
+    "wrist_candidates": {
+      "left_wrist": 2,
+      "right_wrist": 0
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head",
+        "left_wrist"
+      ],
+      "center_m": [
+        -0.1498,
+        -0.171,
+        0.7815
+      ],
+      "size_m": [
+        0.0581,
+        0.0581,
+        0.0331
+      ],
+      "reported_error_mm": 2.1,
+      "warning": null,
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.11011725012212992,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 2,
+      "height_m": 0.038,
+      "match": 0.9574129964358875,
+      "measure_s": 1.0540926249232143
+    }
+  },
+  {
+    "scene": "press_by_number_close",
+    "target": "segment_red_round_button:2",
+    "query": "red round button",
+    "wrist_candidates": {
+      "left_wrist": 2,
+      "right_wrist": 0
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head"
+      ],
+      "center_m": [
+        -0.0007,
+        -0.1663,
+        0.781
+      ],
+      "size_m": [
+        0.0566,
+        0.053,
+        0.032
+      ],
+      "reported_error_mm": 7.2,
+      "warning": "1 view (head, looking straight down on it): height unknown - for a position within a few mm, look down on it with a wrist camera: robot.goto('left', (-0.001, -0.180, 0.950), pitch=60, yaw=0), then measure this Thing again",
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.061264207819476724,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 1,
+      "height_m": 0.05,
+      "match": null,
+      "measure_s": 0.16966437501832843
+    }
+  },
+  {
+    "scene": "press_by_number_close",
+    "target": "segment_blue_round_button:1",
+    "query": "blue round button",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 0
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head"
+      ],
+      "center_m": [
+        0.1519,
+        -0.1652,
+        0.7797
+      ],
+      "size_m": [
+        0.058,
+        0.054,
+        0.0295
+      ],
+      "reported_error_mm": 8.0,
+      "warning": "1 view (head): height guessed - for a position within a few mm, look down on it with a wrist camera: robot.goto('right', (0.152, -0.179, 0.950), pitch=60, yaw=0), then measure this Thing again",
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.02874287497252226,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 1,
+      "height_m": 0.04,
+      "match": null,
+      "measure_s": 0.33931754087097943
+    }
+  },
+  {
+    "scene": "press_by_number_close",
+    "target": "segment_wooden_number_card:1",
+    "query": "wooden number card",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 0
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head"
+      ],
+      "center_m": [
+        -0.1201,
+        -0.005,
+        0.7907
+      ],
+      "size_m": [
+        0.026,
+        0.022,
+        0.0515
+      ],
+      "reported_error_mm": 21.0,
+      "warning": "1 view (head): height guessed - for a position within a few mm, look down on it with a wrist camera: robot.goto('left', (-0.120, -0.019, 0.966), pitch=60, yaw=0), then measure this Thing again; partly hidden: may reach up to 60 mm further on its -x (left) side (behind the left arm in head); center and size may be off - move the left arm out of the way",
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.04097654111683369,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 1,
+      "height_m": 0.02,
+      "match": null,
+      "measure_s": 0.39571191696450114
+    }
+  },
+  {
+    "scene": "press_by_number_close",
+    "target": "segment_wooden_number_card:2",
+    "query": "wooden number card",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 0
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head"
+      ],
+      "center_m": [
+        -0.0014,
+        -0.037,
+        0.7916
+      ],
+      "size_m": [
+        0.104,
+        0.09,
+        0.0532
+      ],
+      "reported_error_mm": 19.2,
+      "warning": "1 view (head): height guessed - for a position within a few mm, look down on it with a wrist camera: robot.goto('left', (-0.001, -0.051, 0.968), pitch=60, yaw=0), then measure this Thing again",
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.02868483285419643,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 1,
+      "height_m": 0.038,
+      "match": null,
+      "measure_s": 0.38314191601239145
+    }
+  },
+  {
+    "scene": "stack_blocks",
+    "target": "segment_wooden_cube_block:1",
+    "query": "wooden cube block",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 2
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head"
+      ],
+      "center_m": [
+        0.2427,
+        -0.227,
+        0.7828
+      ],
+      "size_m": [
+        0.036,
+        0.034,
+        0.0355
+      ],
+      "reported_error_mm": 10.3,
+      "warning": "1 view (head): height guessed - for a position within a few mm, look down on it with a wrist camera: robot.goto('right', (0.243, -0.241, 0.951), pitch=60, yaw=0), then measure this Thing again",
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.05528058297932148,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 1,
+      "height_m": 0.034,
+      "match": null,
+      "measure_s": 0.32328445883467793
+    }
+  },
+  {
+    "scene": "stack_blocks",
+    "target": "segment_wooden_cube_block:2",
+    "query": "wooden cube block",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 2
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head",
+        "right_wrist"
+      ],
+      "center_m": [
+        0.3223,
+        -0.0526,
+        0.781
+      ],
+      "size_m": [
+        0.035,
+        0.033,
+        0.032
+      ],
+      "reported_error_mm": 3.7,
+      "warning": null,
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.11947954096831381,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 2,
+      "height_m": 0.032,
+      "match": 0.9861421526658766,
+      "measure_s": 0.7817187909968197
+    }
+  },
+  {
+    "scene": "stack_blocks",
+    "target": "segment_wooden_cube_block:3",
+    "query": "wooden cube block",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 2
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head",
+        "right_wrist"
+      ],
+      "center_m": [
+        0.3744,
+        -0.1667,
+        0.7819
+      ],
+      "size_m": [
+        0.0416,
+        0.0348,
+        0.0338
+      ],
+      "reported_error_mm": 5.9,
+      "warning": "partly hidden: may reach up to 60 mm further on its -y (near) side (behind the right arm in head, outside the right_wrist picture) and 60 mm further on its +x (right) side (outside the right_wrist picture); center and size may be off - move the right arm out of the way",
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.1453569158911705,
+      "unavailable_point_segment_calls": 1
+    },
+    "pyrua": {
+      "found": true,
+      "views": 2,
+      "height_m": 0.026000000000000002,
+      "match": 0.9599497038883669,
+      "measure_s": 0.8867074169684201
+    }
+  },
+  {
+    "scene": "stack_blocks_close",
+    "target": "segment_wooden_cube_block:1",
+    "query": "wooden cube block",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 1
+    },
+    "hexashell": {
+      "found": true,
+      "views": [
+        "head",
+        "right_wrist"
+      ],
+      "center_m": [
+        0.2442,
+        -0.2275,
+        0.78
+      ],
+      "size_m": [
+        0.0357,
+        0.0346,
+        0.0299
+      ],
+      "reported_error_mm": 2.0,
+      "warning": null,
+      "why_missing": null,
+      "notes": [],
+      "measure_s": 0.08489595889113843,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 2,
+      "height_m": 0.032,
+      "match": 0.9805404918205171,
+      "measure_s": 0.774311708053574
+    }
+  },
+  {
+    "scene": "stack_blocks_close",
+    "target": "segment_wooden_cube_block:2",
+    "query": "wooden cube block",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 1
+    },
+    "hexashell": {
+      "found": false,
+      "views": [],
+      "center_m": null,
+      "size_m": null,
+      "reported_error_mm": null,
+      "warning": null,
+      "why_missing": "the outline does not reach the table",
+      "notes": [],
+      "measure_s": 0.01879774988628924,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 1,
+      "height_m": 0.034,
+      "match": null,
+      "measure_s": 0.37219899985939264
+    }
+  },
+  {
+    "scene": "stack_blocks_close",
+    "target": "segment_wooden_cube_block:3",
+    "query": "wooden cube block",
+    "wrist_candidates": {
+      "left_wrist": 0,
+      "right_wrist": 1
+    },
+    "hexashell": {
+      "found": false,
+      "views": [],
+      "center_m": null,
+      "size_m": null,
+      "reported_error_mm": null,
+      "warning": null,
+      "why_missing": "the outline does not reach the table",
+      "notes": [],
+      "measure_s": 0.02697179210372269,
+      "unavailable_point_segment_calls": 0
+    },
+    "pyrua": {
+      "found": true,
+      "views": 1,
+      "height_m": 0.03,
+      "match": null,
+      "measure_s": 0.36846520798280835
+    }
+  }
+]
