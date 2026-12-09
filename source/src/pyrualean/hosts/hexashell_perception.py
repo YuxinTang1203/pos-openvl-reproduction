@@ -2,18 +2,62 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
 import json
+from threading import Lock
+from time import perf_counter
+
+import numpy as np
 
 from hexashell.errors import Refused
 from hexashell.robot.host import RobotHost
 from hexashell.state import CAMERA_KEYS, STATUS_KEY, parse_obs
 from hexashell.vision.cameras import cameras_for, check_cam
-from hexashell.vision.sam3_client import Sam3Client, Sam3Error
+from hexashell.vision.sam3_client import Sam3Client, Sam3Error, image_id
 from hexashell.vision.scene import Scene, views_of
 
 from . import robodojo_sight as sight
 from . import robodojo_tools as tools
 from .sam3_local import Segmented
+
+
+class SharedMasks:
+    """Adaptive-only cache shared by OpenVL and upstream Scene's segmentation calls."""
+
+    def __init__(self, client, step, log, limit):
+        self.client, self.step, self.log, self.limit = client, step, log, limit
+        self.cache, self.calls, self.lock = OrderedDict(), 0, Lock()
+
+    def __getattr__(self, name):
+        return getattr(self.client, name)
+
+    def segment(self, image, *, min_score=0., max_masks=8, **prompt):
+        if prompt.get("text") is not None:
+            prompt["text"] = " ".join(prompt["text"].strip().split())
+        step = self.step()
+        key = (step, image_id(image), json.dumps(prompt, sort_keys=True))
+        with self.lock:
+            entry = self.cache.get(key)
+            hit = entry is not None and entry[0] >= max_masks
+            start = perf_counter()
+            if not hit:
+                if self.calls >= self.limit:
+                    raise Sam3Error("adaptive SAM3 episode budget exhausted")
+                self.calls += 1
+                cap = max(16, max_masks) if prompt.get("text") else max(8, max_masks)
+                try:
+                    masks = self.client.segment(image, min_score=0., max_masks=cap, **prompt)
+                except Sam3Error as exc:
+                    self.log(dict(kind="adaptive_sam3", step=step, cache_hit=False, calls=self.calls,
+                                  status="error", error_type=type(exc).__name__, seconds=perf_counter()-start))
+                    raise
+                self.cache[key] = (cap, masks)
+            self.cache.move_to_end(key)
+            while len(self.cache) > 48:
+                self.cache.popitem(last=False)
+            self.log(dict(kind="adaptive_sam3", step=step, rgb_id=key[1], cache_hit=hit,
+                          calls=self.calls, seconds=perf_counter()-start))
+            return [mask for mask in self.cache[key][1] if mask.score >= min_score][:max_masks]
 
 
 class Segmenter:
@@ -43,6 +87,13 @@ class Segmenter:
 
 class _Scene(Scene):
     view_pose = None
+    last_shape = None
+    retain_shape = False
+
+    def _thing(self, target, shape, *args, **kwargs):
+        if self.retain_shape and kwargs.get("remember"):
+            self.last_shape = shape
+        return super()._thing(target, shape, *args, **kwargs)
 
     def look_command(self, arm, point, got):
         # The original scene chooses the pose. PoS can execute it through its normal movement tool.
@@ -79,6 +130,7 @@ class HexaShellPerception:
         self.primitives = toolkit._primitives
         self.event_file = toolkit.state.root.parent / "hexashell-perception.jsonl"
         self.view_poses = {}
+        self.adaptive = None
         client = Sam3Client(url)
         try:
             self.scene = _Scene(url, client=client, log=self.log)
@@ -91,6 +143,12 @@ class HexaShellPerception:
         self.primitives.multiview_provider = self
         toolkit._tools.update(hexashell_remeasure=self.remeasure, hexashell_things=self.things,
                               hexashell_to_world=self.project, hexashell_view_pose=self.view_pose)
+
+    def enable_adaptive(self, adaptive):
+        self.adaptive = adaptive
+        self.scene.retain_shape = True
+        self.scene.sam = self.segmenter.client = SharedMasks(
+            self.scene.sam, adaptive.step, self.log, adaptive.options.max_sam3_calls)
 
     def log(self, event):
         with self.event_file.open("a") as out:
@@ -128,12 +186,19 @@ class HexaShellPerception:
         self.sync(obs)
         try:
             view = self.scene.view(check_cam(camera))
+            binding = None
+            if self.adaptive is not None:
+                binding = self.adaptive.mask_binding(camera, mask, base.get("text_prompt"))
+                cached = self.adaptive.cached_measurement(binding)
+                if cached is not None:
+                    return {**base, **cached}
             text = base.get("text_prompt")
             source = self.scene.register(view, mask, text or "selected OpenVL mask", base["score"],
                                          {"text": text} if text else {})
-            return self._measure(source, base)
+            return self._measure(source, base, binding=binding)
         except Refused as exc:
-            return {**base, "geometry_source": "hexashell", "geometry_error": str(exc)}
+            return {**base, "found": False, "geometry_source": "hexashell", "geometry_error": str(exc)} if (
+                self.adaptive is not None) else {**base, "geometry_source": "hexashell", "geometry_error": str(exc)}
 
     def remeasure(self, instance_id):
         self.sync(tools._obs(self.primitives))
@@ -173,6 +238,13 @@ class HexaShellPerception:
                       thing.center_xyz, thing.top, thing.step, view=self._lift_camera(view))
         return measurement, target
 
+    def grasp_clearance(self, instance_id, error_mm, *, allow_tight=False):
+        from ..grasp_clearance import GraspClearance
+
+        return GraspClearance(self.host.rig, self.host.driver.chains, self.host._solids(),
+                              instance_id, error_mm, check_palm=self.adaptive is not None,
+                              allow_tight=allow_tight)
+
     @staticmethod
     def _lift_camera(view):
         camera = view.camera
@@ -198,14 +270,57 @@ class HexaShellPerception:
     def things(self):
         return {"things": [_result(t) for t in self.scene.things()]}
 
-    def _measure(self, target, base=None):
+    def _measure(self, target, base=None, *, binding=None):
+        if self.adaptive is not None and not self.adaptive.take_primary():
+            return {**(base or {}), "found": False, "status": "BUDGET_EXHAUSTED",
+                    "geometry_error": "HexaShell episode measurement budget exhausted"}
         self.scene.view_pose = None
+        self.scene.last_shape = None
         thing = self.scene.measure(target)
         if thing.id:
             self.view_poses.pop(str(thing.id), None)
             if thing.found and self.scene.view_pose is not None:
                 self.view_poses[str(thing.id)] = (self.host.snap.step, self.scene.view_pose)
-        return _result(thing, base)
+        result = _result(thing, base)
+        if self.adaptive is not None:
+            result = self.adaptive.record_primary(target, thing, result, binding)
+        return result
+
+    def targeted_view(self, instance_id, shape, exclude=()):
+        pose = self.view_pose(instance_id)
+        if "error" not in pose and pose["arm"] not in exclude:
+            return pose
+        if shape is None:
+            return None
+        busy = set(exclude) | {arm for arm in self.host.rig.arms if self.host.driver.squeezing(arm)}
+        if busy == set(self.host.rig.arms):
+            return None
+        suggestion = self.scene._look_pose(shape, busy)
+        if suggestion is None or suggestion[0] in busy:
+            return None
+        arm, point, pitch, visible = suggestion
+        wrist = self.scene.wrist_of(arm)
+        if visible.get(wrist, 0.) < .50:
+            return None
+        return dict(arm=arm, xyz=[round(float(v), 3) for v in point], pitch=pitch, yaw=0., roll=0.)
+
+    def shared_frames(self, thing):
+        """Use the exact mask, RGB pixels and camera pose accepted by HexaShell."""
+        frames = {}
+        for name, mask in thing.masks.items():
+            registered, view = self.scene.mask_and_view(mask)
+            if registered.seq != thing.seq or view.seq != thing.seq:
+                continue
+            camera = f"cam_{name}"
+            calibration = self._lift_camera(view)
+            pixels = np.asarray(mask.pixels, dtype=bool)
+            if pixels.shape != calibration.shape:
+                continue
+            frames[camera] = dict(view=calibration, rgb=view.image, mask=pixels, robot=view.blind,
+                                  camera_id=camera, frame_id=thing.seq, capture_step=thing.step,
+                                  calibration_version=thing.seq, mask_id=mask.id, score=mask.score,
+                                  prompt=dict(mask.prompt), distortion="pinhole")
+        return frames
 
     def view_pose(self, instance_id):
         pose = self.view_poses.get(str(instance_id))

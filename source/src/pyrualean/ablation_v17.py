@@ -18,7 +18,7 @@ ALLOWED = {'kind', 'profile', 'pos', 'openvl', 'static_rules', 'action_focus', '
            'sam3_grasp', 'instance_geometry', 'operation_assistance',
            'mug_active_view', 'mug_restage', 'mug_execution', 'mug_match_motion_target',
            'interaction_perception', 'interaction_recovery', 'scene_adaptation', 'interaction_loop', 'interaction_selection_scope', 'grasp_approach_arms',
-           'prepared_candidate_handoff',
+           'prepared_candidate_handoff', 'gaph',
            'part_weights', 'part_dinov2_assets', 'part_dinov2_device', 'correspondence_backend', 'temporal_tracking', 'active_perception', 'outcome_verification', 'task_relations', 'instruction_grounding',
            'precision_execution', 'precision_active_view', 'contact_execution', 'legacy_feedback', 'surface_contact_xy', 'press_cycle_gate', 'pixel_height_recheck', 'ordered_contacts', 'reachable_contact_strokes', 'guarded_contact_strokes', 'contact_speed_schedule', 'ordered_transport', 'rgb3d_localization', 'rgb3d_closed_loop'}
 
@@ -41,6 +41,15 @@ def validate_options(config):
         raise ValueError('unknown V17 ablation option')
     if config.get('profile') not in PROFILES:
         raise ValueError('profile must be pos, fusion or next_action')
+    if 'gaph' in config:
+        from .adaptive_perception import Options
+
+        Options.parse(config['gaph'])
+        incompatible = ('sam3_grasp', 'instance_geometry', 'interaction_loop', 'active_perception',
+                        'temporal_tracking', 'correspondence_backend', 'part_dinov2_assets',
+                        'part_weights', 'precision_execution')
+        if config['profile'] != 'fusion' or any(config.get(key) for key in incompatible):
+            raise ValueError('GAPH requires fusion without the other perception or grasp controllers')
     for name in ('static_rules', 'action_focus', 'reliability', 'outcome_verification', 'sam3_grasp', 'instance_geometry', 'operation_assistance',
                  'mug_active_view', 'mug_restage', 'mug_execution', 'mug_match_motion_target',
                  'interaction_perception', 'interaction_recovery', 'scene_adaptation', 'interaction_loop',
@@ -268,11 +277,19 @@ class _FusionControl(_StaticRules, MinimalFusionHarness):
                      "after choosing an OpenVL candidate. After `target = robo.locate(...)`, use "
                      "`robo.grasp_instance(target, arm=...)` or pass the exact `target.instance_id`. "
                      "The arm is your preference; read "
-                     "which arm and wrist pose the preflight selected. The tool checks both approach poses, "
+                     "which arm and wrist pose the preflight selected. It ranks the reachable grasps after "
+                     "checking jaw opening and the open fingers along the path. Use robo.plan_grasp(target, arm=...) "
+                     "to inspect candidates without moving. The first ranked candidate is the default; pass "
+                     "a returned candidate_id to robo.grasp_instance if you prefer a different one. The tool "
                      "retracts and remeasures on a failed descent, and verifies a 3 cm short lift from new "
                      "camera images. Use the returned measurement and instance_id for retries. If "
                      "needs_observation includes a wrist_view, call hexashell_reobserve(instance_id) first. "
-                     "Otherwise clear the occluding arm and remeasure. Continue lifting or carrying only "
+                     "For jaw_clearance_uncertain, get another calibrated wrist view of the target "
+                     "and remeasure. If the fresh unobstructed measurement still has a small positive gap, "
+                     "preview with robo.plan_grasp(target, arm=..., allow_tight=True). To try a returned pose, "
+                     "pass its candidate_id and allow_tight=True to robo.grasp_instance. "
+                     "Clear the occluding arm when views disagree. "
+                     "Continue lifting or carrying only "
                      "after confirmed. On unknown, keep the grasping arm still, improve the view if needed, "
                      "and call robo.verify_grasp(arm). Release and remeasure before a new grasp if "
                      "verification is still inconclusive.")
@@ -391,6 +408,9 @@ def build_harness(kit, config, task, initial_images=()):
     validate_options(config)
     toolkit = getattr(kit.robo._backend, 'toolkit', None)
     hexashell = getattr(toolkit, 'hexashell_perception', None)
+    gaph = 'gaph' in config
+    if gaph and hexashell is None:
+        raise ValueError('GAPH BACKEND_ERROR: configure the RGB RoboDojo host with HexaShell SAM3')
     if config['profile'] == 'pos':
         cls = _PoSControl
     else:
@@ -416,7 +436,7 @@ def build_harness(kit, config, task, initial_images=()):
         'added_model_calls': 0, 'added_sensing_calls': 0, 'added_action_gates': False,
     }
     harness._log('v17_ablation_configured', config=harness.provenance['v17_ablation'])
-    if hexashell is not None:
+    if hexashell is not None and not gaph:
         from .hosts.hexashell_perception import bind_planner
 
         bind_planner(kit, harness)
@@ -424,7 +444,11 @@ def build_harness(kit, config, task, initial_images=()):
         from .interaction_state import InstanceGeometry
         kit.robo._backend.toolkit._primitives.instance_geometry = InstanceGeometry()
         harness.provenance['instance_geometry'] = {'identity': 'bound_mask', 'pose_prior': 'same_observation_only'}
-    if config.get("sam3_grasp") or hexashell is not None:
+    if gaph:
+        from .adaptive_perception import Options, install
+
+        install(kit, harness, hexashell, Options.parse(config['gaph']))
+    elif config.get("sam3_grasp") or hexashell is not None:
         from .sam3_grasp import SHORT_LIFT_M, install
 
         harness.sam3_grasps = install(kit.evidence_adapter, hexashell=hexashell)
@@ -438,9 +462,11 @@ def build_harness(kit, config, task, initial_images=()):
             from .hexashell_grasp import SHORT_LIFT_M as HEXASHELL_SHORT_LIFT_M
 
             harness.provenance["sam3_grasp"].update(
-                instance_tool="grasp_instance", source="upstream HexaShell masks and calibration",
+                instance_tool="grasp_instance", preview_tool="plan_grasp",
+                source="upstream HexaShell masks and calibration",
                 wrist_check_before_close=False, short_lift_m=HEXASHELL_SHORT_LIFT_M,
-                preflight="native pregrasp and descent paths", retry="retreat and remeasure same instance")
+                preflight="ranked native paths checked with open finger bounds against measured scene",
+                retry="retreat and remeasure same instance")
         harness._log("sam3_grasp_configured", **harness.provenance["sam3_grasp"])
     if config.get("part_weights") or config.get("part_dinov2_assets") or config.get('correspondence_backend') == 'roma':
         from .part_grounding import install

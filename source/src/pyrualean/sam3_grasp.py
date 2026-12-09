@@ -459,19 +459,34 @@ def install(adapter, *, hexashell=None):
     robo.grasp_candidate = grasp_candidate
     adapter.kit._globals["grasp_candidate"] = grasp_candidate
     if controller is not None:
+        from .hexashell_grasp import preview
         from .robodojo_xpl_rgb import ObjectSight
 
-        def grasp_instance(instance_id, *, arm, pitch=90., yaw=None, roll=0.):
-            """Grasp from a located ObjectSight or its HexaShell instance ID."""
-            step = primitives.env.get_status()["step"]
+        def instance_key(instance_id):
             if isinstance(instance_id, ObjectSight):
                 instance_id = instance_id.instance_id
-            if not isinstance(instance_id, (int, str)) or not str(instance_id).isdigit():
+            return str(instance_id) if isinstance(instance_id, (int, str)) and str(instance_id).isdigit() else None
+
+        def plan_grasp(target, *, arm, pitch=90., yaw=None, roll=0., allow_tight=False):
+            """Inspect the ranked grasp poses for a measured instance without moving either arm."""
+            instance_id = instance_key(target)
+            if instance_id is None:
+                raise ValueError("Pass the result of robo.locate or its instance_id field.")
+            return preview(robo, hexashell, instance_id, arm=arm, pitch=pitch, yaw=yaw, roll=roll,
+                           allow_tight=allow_tight)
+
+        def grasp_instance(instance_id, *, arm, pitch=90., yaw=None, roll=0., candidate_id=None, allow_tight=False):
+            """Grasp a located instance, using the best current pose or a previewed candidate ID."""
+            step = primitives.env.get_status()["step"]
+            instance_id = instance_key(instance_id)
+            if instance_id is None:
                 return publish({"status": "no_geometry", "closed": False,
                                 "reason": "Pass the result of robo.locate or its instance_id field."}, None, None, step)
-            report = controller.grasp(instance_id, arm=arm, pitch=pitch, yaw=yaw, roll=roll)
+            report = controller.grasp(instance_id, arm=arm, pitch=pitch, yaw=yaw, roll=roll,
+                                      candidate_id=candidate_id, allow_tight=allow_tight)
             return publish(report, None, None, step)
 
+        robo.plan_grasp = adapter.kit._globals["plan_grasp"] = plan_grasp
         robo.grasp_instance = adapter.kit._globals["grasp_instance"] = grasp_instance
         robo.verify_grasp = adapter.kit._globals["verify_grasp"] = controller.verify
     return receipts

@@ -2,6 +2,50 @@
 
 两套实现都在 RoboDojo 的 PyRUA `fusion` 入口运行。PoS 维护任务进度并安排动作，OpenVL 将自然语言请求路由到视觉工具，原有运动工具执行动作。两套实现使用头部和腕部 RGB、相机标定及公开机器人状态。实验中的仿真真值只参与评分。
 
+## GAPH v3
+
+GAPH 由配置启用。它把 HexaShell 选定的实例掩码、同帧 RGB 和相机标定交给共享的 `ObjectState`。几何不足时可用 RoMa 补测，或请当前 PyRUA 程序移动腕相机。复杂请求可先使用冻结图程序，也可以把明确的几何缺口交回同一个 Coding Agent，让它编写、运行和修订图程序。离线和在线共用执行器与证据验证。
+
+```bash
+export PYTHONPATH="/path/to/HexaShell:$PWD/source/src"
+export PYRUALEAN_HEXASHELL_SAM3_URL="http://127.0.0.1:18300"
+export TORCH_HOME="/path/to/existing/torch-cache"
+python scripts/configure.py --variant gaph --gaph-profile full_hybrid
+pyrualean play --robot robodojo_xpl_rgb --arm cells --primitives no-vla \
+  --runtime openai --task general_pickup --seed 23 --eval-seed 0 \
+  --source-root /path/to/RoboDojo --out /path/to/run \
+  --general-harness-config "$PWD/configs/runtime-resolved-gaph-full_hybrid.json"
+```
+
+启动方式和依赖见[复现指南](REPRODUCTION.md)。RoMa 从已有 `$TORCH_HOME/hub/checkpoints` 读取 `roma_indoor.pth` 和官方特征主干 `dinov2_vitl14_pretrain.pth`。旧独立 DINOv2 匹配和 CoTracker3 保留在原配置中。
+
+| 配置 | 功能 |
+| --- | --- |
+| `fast` | 主测量、按需 RoMa、主动补拍和状态复用 |
+| `l1` | fast 加只读冻结程序库 |
+| `l2` | fast 加当前主 Agent 的有界在线程序搜索 |
+| `full_hybrid` | fast、冻结程序和在线搜索 |
+| `m0`、`m1`、`m2` | 依次启用 HexaShell 候选层、RoMa、主动补拍 |
+| `no-roma`、`no-view`、`no-reuse` | 在 fast 上关闭一个组件 |
+| `--variant fusion` | 原 fusion。设置 HexaShell 服务 URL 使用旧 HexaShell 链路，移除此环境变量使用原 RGB 链路。 |
+
+PyRUA cell 可调用 `task_geometry(instance_id, required_fields=[...])`。位置、支撑面及相对位置查询共用这一入口。相对位置结果记录所有实例版本。抓取用 `propose_grasps(instance_id)` 读取少量候选，依次调用 `grasp_motion(candidate_id, stage)` 的 `pregrasp`、`approach`、`close`、`lift`。每步返回 OK 后再执行下一步，最后用 `verify_grasp(arm)` 查看已有视觉试抬验证。正式任务成功仍由 RoboDojo 判定。
+
+`NEED_VIEW` 会给出经原生规划检查的视点请求。程序通过 `move_grasp_view(view_request_id)` 明确执行，再用 `refresh_object(instance_id, view_request_id=...)` 刷新同一实例。日志区分相机移动、捕获新帧和实际证据增益。`NEED_GEOMETRY_PROGRAM` 包含当前缺口和观测引用。在线模式可以在同一 session 调用 `run_geometry_program(request_id, program)` 提交 JSON 图。`STATE_STALE` 要求重新确认状态，`CHECK_UNAVAILABLE` 表示缺少必要的原生检查或观测。
+
+```bash
+# 仅重放并独立验证冻结库，不调用模型
+python validation/perception-loop/gaph_discovery.py \
+  --dataset /path/to/frozen-dataset --out /path/to/replay \
+  --validate-registry validation/perception-loop/gaph-registry.json
+
+# 使用已配置的 PyRUA 模型凭据，在分组开发样本上发现程序
+python validation/perception-loop/gaph_discovery.py \
+  --dataset /path/to/frozen-dataset --out /path/to/discovery --discover --max-calls 2
+```
+
+当前抓取检查的覆盖范围是标定桌面、原生 IK 与路径、夹爪掌部及手指扫掠、已测目标及障碍几何。未观测空间保持未知。实验条件、证据和未验收项见 [GAPH v3 结果](ADAPTIVE_PERCEPTION_RESULTS.md)。
+
 ## HexaShell 感知接入
 
 1. OpenVL Grounding 把文本或点提示交给 HexaShell 的 SAM3 服务，从候选掩码中选定目标。

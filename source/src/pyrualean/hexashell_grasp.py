@@ -1,6 +1,8 @@
 """Execute one instance-bound grasp using native RoboDojo motion and original RGB perception."""
 
+from collections import Counter
 from dataclasses import asdict
+from hashlib import blake2b
 import math
 
 from .hosts import robodojo_kinematics as kin
@@ -71,48 +73,100 @@ class GraspController:
         return result
 
 
-def attempt(robo, perception, instance_id, *, arm, pitch, yaw, roll, pending=None):
+def _prepare(robo, perception, instance_id, *, arm, pitch, yaw, roll, allow_tight=False):
     if arm not in kin.ARMS:
         raise ValueError("arm must be left or right")
     report = {"instance_id": str(instance_id), "closed": False}
     try:
         measurement, target = perception.grasp_reference(instance_id)
     except (ValueError, RuntimeError) as exc:
-        return {**report, "status": "no_geometry", "reason": str(exc)}
+        return {**report, "status": "no_geometry", "reason": str(exc)}, None
     report["measurement"] = measurement
     if target is None:
-        return {**report, "status": "no_geometry"}
+        return {**report, "status": "no_geometry"}, None
     if any("does not fit" in note for note in measurement.get("notes", ())):
-        return {**report, "status": "needs_observation", "reason": "cross_view_disagreement"}
+        return {**report, "status": "needs_observation", "reason": "cross_view_disagreement"}, None
     if measurement.get("wrist_view") or "partly hidden" in (measurement.get("height_guess") or ""):
-        return {**report, "status": "needs_observation", "reason": "insufficient_visibility"}
+        return {**report, "status": "needs_observation", "reason": "insufficient_visibility"}, None
 
     state = robo.state()
     if state.truncated:
-        return {**report, "status": "motion_budget_exhausted"}
+        return {**report, "status": "motion_budget_exhausted"}, None
     driver = perception.host.driver
     arms = [a for a in (arm, *[a for a in kin.ARMS if a != arm]) if driver.holding(a) is not True]
     if not arms:
-        return {**report, "status": "no_free_gripper"}
+        return {**report, "status": "no_free_gripper"}, None
     angles = (pitch, (measurement.get("grasp_yaw") or 0.) if yaw is None else yaw, roll)
     if not all(math.isfinite(v) for v in angles):
         raise ValueError("Grasp orientation must be finite")
     contact = [*target.center[:2], max(target.center[2], kin.TABLE_Z + .015)]
+    higher_z = (target.center[2] + target.top_z) / 2
+    higher = [*contact[:2], higher_z] if higher_z > contact[2] + .002 else None
+    clearance = perception.grasp_clearance(instance_id, measurement.get("error_estimate_mm"),
+                                          allow_tight=allow_tight)
     plan = tools.preview_grasp_path(state, robo.state(0), contact, arms=arms,
-                                    angles=angles, approach_m=PREGRASP_M)
+                                    angles=angles, approach_m=PREGRASP_M, clearance=clearance,
+                                    higher_contact=higher)
+    rejected = plan.pop("candidates")
+    plan["rejected_counts"] = dict(Counter(
+        c["failed_stage"] if c["failed_stage"] in {"pregrasp", "descent"} else c.get("reason") or c["failed_stage"]
+        for c in rejected
+    ))
+    plan["rejection_examples"] = list({c["failed_stage"]: c for c in reversed(rejected)}.values())
     report["preflight"] = plan
+    if not plan["feasible"]:
+        if "jaw_clearance_uncertain" in plan["rejected_counts"]:
+            return {**report, "status": "needs_observation", "reason": "jaw_clearance_uncertain"}, None
+        return {**report, "status": "no_feasible_grasp"}, None
+    report["measurement_step"] = target.step
+    for candidate in plan["feasible"]:
+        fingerprint = (str(instance_id), target.step, candidate["arm"], candidate["angles_deg"],
+                       candidate["contact_xyz"], candidate["pregrasp_xyz"], allow_tight)
+        candidate["candidate_id"] = blake2b(repr(fingerprint).encode(), digest_size=8).hexdigest()
+    plan.update(plan["feasible"][0])
+    return {**report, "status": "grasp_candidates"}, (state, target, clearance)
+
+
+def preview(robo, perception, instance_id, **pose):
+    """Return ranked paths without moving, using the current HexaShell observation."""
+    report, _ = _prepare(robo, perception, instance_id, **pose)
+    return report
+
+
+def attempt(robo, perception, instance_id, *, arm, pitch, yaw, roll, pending=None,
+            candidate_id=None, allow_tight=False):
+    report, prepared = _prepare(robo, perception, instance_id, arm=arm, pitch=pitch, yaw=yaw, roll=roll,
+                                allow_tight=allow_tight)
+    if prepared is None:
+        return report
+    state, target, clearance = prepared
+    options = report["preflight"]["feasible"]
+    plan = options[0] if candidate_id is None else next((c for c in options if c["candidate_id"] == candidate_id), None)
+    if plan is None:
+        return {**report, "status": "stale_grasp_preview"}
+    report["selected_candidate"] = plan["candidate_id"]
     arm = plan["arm"]
-    if arm is None:
-        return {**report, "status": "kinematic_path_unavailable"}
     report["arm"] = arm
     angles = plan["angles_deg"]
     pregrasp = plan["pregrasp_xyz"]
+    contact = plan["contact_xyz"]
 
-    def move(xyz, gripper, path="line", orientation=angles):
+    def move(xyz, gripper, path="line", orientation=angles, *, check=None):
         # Use the exact wrist orientation already previewed, including any selected half-turn.
         params = dict(arm=arm, xyz=list(xyz), gripper=gripper, path=path,
                       allow_half_turn=False, **dict(zip(("pitch", "yaw", "roll"), orientation, strict=True)))
-        return robo._stateful("move_pose", params, lambda result: robo._move(arm, xyz, result))
+        primitives = perception.primitives
+        previous_check = getattr(primitives, "grasp_path_check", None)
+        if check is not None:
+            primitives.grasp_path_check = lambda side, q, ways: clearance.path_clearance(side, q, ways, closing=check)
+        try:
+            return robo._stateful("move_pose", params, lambda result: robo._move(arm, xyz, result))
+        finally:
+            if check is not None:
+                if previous_check is None:
+                    del primitives.grasp_path_check
+                else:
+                    primitives.grasp_path_check = previous_check
 
     def arrived(result):
         return result.reached and not result.blocked and not result.truncated
@@ -124,14 +178,25 @@ def attempt(robo, perception, instance_id, *, arm, pitch, yaw, roll, pending=Non
         return {**report, "status": status}
 
     previous = state.arm(arm)
-    hover = move(pregrasp, robo.OPEN, plan["path"])
+    hover = move(pregrasp, robo.OPEN, plan["path"], check=False)
     report["pregrasp"] = asdict(hover)
     if not arrived(hover):
         return recover("approach_failed", hover, previous.tcp_pos, (previous.pitch, previous.yaw, previous.roll))
-    down = move(contact, robo.OPEN)
+    opening = clearance.opening_at(robo.state().arm(arm).gripper)
+    if opening < plan["required_opening_m"] - 1e-7:
+        opened = robo.set_gripper(arm, robo.OPEN)
+        report["gripper_open"] = asdict(opened)
+        if clearance.opening_at(opened.opening) < plan["required_opening_m"] - 1e-7:
+            return {**report, "status": "opening_insufficient"}
+    down = move(contact, robo.OPEN, check=True)
     report["descent"] = asdict(down)
     if not arrived(down):
         return recover("descent_failed", down, pregrasp)
+    hand = robo.state().arm(arm)
+    fit = clearance.contact_clearance(clearance.chains[arm].grasp_pose(hand.joints), opening=hand.gripper)
+    report["reached_jaw_fit"] = fit
+    if fit.get("reason"):
+        return recover("contact_clearance_failed", down, pregrasp)
 
     closed = robo.set_gripper(arm, robo.CLOSE)
     report.update(closed=True, gripper=asdict(closed))

@@ -60,6 +60,38 @@ class ObjectState:
             features=OrderedDict(), prediction=None, verification={}, identity='selected',
             holder=None, stability='unknown', motion_step=-1))
 
+    def adaptive_observation(self, identity, measurement, frames, reference, step):
+        entry = self.ensure(identity)
+        previous = entry.get('adaptive', {})
+        status = 'VALID' if reference is not None and len(frames) >= 2 else 'PARTIAL'
+        if measurement.get('identity_ambiguous'):
+            status = 'AMBIGUOUS'
+        elif not measurement.get('found'):
+            status = 'LOST'
+        attachment = previous.get('attachment', 'FREE')
+        if attachment not in ('FREE', 'HELD_VERIFIED'):
+            attachment = 'UNKNOWN'
+        entry['adaptive'] = dict(version=previous.get('version', 0) + 1, source_step=step,
+            status=status, attachment=attachment, measurement=measurement, frames=frames,
+            reference=reference, local=None)
+        return entry['adaptive']
+
+    def adaptive_local(self, identity, evidence):
+        entry = self.records[identity]['adaptive']
+        entry['local'] = evidence
+        if evidence['status'] == 'ok':
+            entry['version'] += 1
+
+    def adaptive_invalidate(self, *, reason, identity=None, attachment=None):
+        for key, entry in self.records.items():
+            state = entry.get('adaptive')
+            if state is None or (identity is not None and key != identity):
+                continue
+            updated = attachment if attachment is not None else state['attachment']
+            if state['status'] != 'STALE' or state['attachment'] != updated:
+                state.update(version=state['version'] + 1, status='STALE',
+                             attachment=updated, invalid_reason=reason)
+
     def ingest(self, reading):
         obj = self.ensure(reading['instance_id'])
         if obj is None:

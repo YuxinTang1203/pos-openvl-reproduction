@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-09T09:38:43.129791+00:00",
+  "development_hash": "cf32e34dee7c534af32cc92ad98f8df914d53658c050e687578cded7f554373a",
+  "validation_hash": "52f25641ba9140c21465d93054d246906629cfe77d47d27ee4b1a691d6dbe973",
+  "dataset_sha256": "d4bd8700f8eb7bf47bebb60da52dcbe006b3a0c546a51993801b9e9e1548f327",
+  "provenance": "model-generated development-only candidates",
+  "runtime_sha256": "b6e839e11b3801ca98d1390aa2645eb2bdb4f9cdb190bf2a1092684a4fbdd429",
+  "recipes": [
+    {
+      "id": "region-e4855019faa9",
+      "fields": [
+        "region_3d"
+      ],
+      "min_views": 2,
+      "program": {
+        "schema": 1,
+        "steps": [
+          {
+            "id": "n0",
+            "op": "outline"
+          },
+          {
+            "id": "n1",
+            "op": "trim",
+            "inputs": [
+              "n0"
+            ],
+            "fraction": 0.25
+          },
+          {
+            "id": "n2",
+            "op": "bounds",
+            "inputs": [
+              "n1"
+            ]
+          }
+        ],
+        "outputs": {
+          "region_3d": "n2"
+        }
+      },
+      "program_hash": "e4855019faa9fc93cc465b3e5a17490b9ada40618a9f2f101d058ba3b8868f59",
+      "validation_scenes": 3,
+      "development_supported": 2,
+      "validation_mean_s": 0.0021817306987941265,
+      "limitations": "coarse visual hull only; no contact or external accuracy certified"
+    }
+  ]
+}

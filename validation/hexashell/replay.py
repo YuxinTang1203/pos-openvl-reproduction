@@ -73,7 +73,7 @@ class FrozenSegmenter:
         return candidates
 
 
-def replay(query, table_z, images, cameras, masks):
+def replay(query, table_z, images, cameras, masks, *, observe=None):
     if not np.isclose(table_z, ROBODOJO.table_z):
         raise ValueError(f"Frozen table height {table_z} differs from the upstream rig")
     # The manifests document q=0. Recover link6 from its recorded camera pose.
@@ -100,6 +100,8 @@ def replay(query, table_z, images, cameras, masks):
         started = perf_counter()
         thing = scene.measure(source)
         elapsed = perf_counter() - started
+        if observe is not None:
+            observe(scene, thing)
     finally:
         scene.close()
 

@@ -13,7 +13,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--benchmark', type=Path, help='RoboDojo root containing XPolicyLab')
 parser.add_argument('--variant', choices=['baseline', 'fusion', 'multiview', 'part-grounding', 'part-grounding-dinov2',
                                          'outcome-verification', 'precision-execution',
-                                         'mug-active-view', 'mug-restage', 'interaction-recovery', 'perception-loop'], default='fusion')
+                                         'mug-active-view', 'mug-restage', 'interaction-recovery', 'perception-loop',
+                                         'gaph'], default='fusion')
 parser.add_argument('--mast3r-repo', type=Path, help='Local MASt3R checkout for the multiview variant')
 parser.add_argument('--mast3r-checkpoint', type=Path, help='Local MASt3R checkpoint file or directory')
 parser.add_argument('--dinov2-assets', type=Path, help='Local pretrained-transfer directory for DINOv2 part grounding')
@@ -22,6 +23,10 @@ parser.add_argument('--correspondence-backend', choices=['legacy', 'roma'], defa
                     help='Perception-loop matcher; RoMa retains its official DINOv2 backbone')
 parser.add_argument('--temporal-tracking', action='store_true',
                     help='Enable experimental CoTracker3 continuous observations in perception-loop')
+parser.add_argument('--gaph-profile', default='full_hybrid',
+                    choices=['fast', 'l1', 'l2', 'full_hybrid', 'm0', 'm1', 'm2',
+                             'no-roma', 'no-view', 'no-reuse'])
+parser.add_argument('--gaph-registry', type=Path)
 args = parser.parse_args()
 if (args.correspondence_backend != 'legacy' or args.temporal_tracking) and args.variant != 'perception-loop':
     parser.error('Matcher selection and temporal tracking require --variant perception-loop')
@@ -39,6 +44,19 @@ else:
     config['openvl']['config'] = str(ROOT / 'source/integrations/migrations/openvl/capabilities_visual.yml')
     policy_name = 'PyRUA_Reproduction'
     output_name = 'runtime-resolved.json'
+    if args.variant == 'gaph':
+        profile = args.gaph_profile
+        registry = (args.gaph_registry or ROOT / 'validation/perception-loop/gaph-registry.json').resolve()
+        config['gaph'] = dict(local=profile not in ('m0', 'no-roma'),
+                              active_view=profile not in ('m0', 'm1', 'no-view'),
+                              reuse=profile not in ('m0', 'm1', 'm2', 'no-reuse'),
+                              recipes=profile in ('l1', 'full_hybrid'),
+                              online=profile in ('l2', 'full_hybrid'),
+                              roma_device=args.dinov2_device)
+        if config['gaph']['recipes']:
+            config['gaph']['registry'] = str(registry)
+        policy_name = 'PyRUA_GAPH_' + profile.replace('-', '_')
+        output_name = f'runtime-resolved-gaph-{profile}.json'
     if args.variant == 'outcome-verification':
         config['outcome_verification'] = True
         policy_name = 'PyRUA_OutcomeVerification'

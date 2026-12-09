@@ -4,6 +4,8 @@ No object category, plane, simulator state or inferred hidden surface is used.
 The neural network and weights are the upstream implementation; this adapter
 only handles crops, coordinates, instance support and measured geometry.
 """
+from pathlib import Path
+
 import numpy as np
 import cv2
 
@@ -75,10 +77,11 @@ def sample_correspondences(pair, seeds):
 class RoMaMatcher(VisibleMatcher):
     max_queries = 64
 
-    def __init__(self, *, device='cuda', cropped=False, model=None, align_roll=False):
+    def __init__(self, *, device='cuda', cropped=False, model=None, align_roll=False, cached_weights_only=False):
         super().__init__(None)
         self.device, self.cropped, self.model = device, cropped, model
         self.align_roll = align_roll
+        self.cached_weights_only = cached_weights_only
 
     def fields(self, images):
         import torch
@@ -93,7 +96,16 @@ class RoMaMatcher(VisibleMatcher):
             with torch.autocast(torch.device(self.device).type, enabled=False), torch.inference_mode():
                 if self.model is None:
                     from romatch import roma_indoor
-                    self.model = roma_indoor(device=self.device, use_custom_corr=False, do_compile=False)
+                    options = {}
+                    if self.cached_weights_only:
+                        cache = Path(torch.hub.get_dir()) / 'checkpoints'
+                        checkpoint = cache / 'roma_indoor.pth'
+                        backbone = cache / 'dinov2_vitl14_pretrain.pth'
+                        if not checkpoint.is_file() or not backbone.is_file():
+                            raise FileNotFoundError('GAPH requires the existing RoMa v1 and backbone weights in TORCH_HOME')
+                        options.update(weights=torch.load(checkpoint, map_location='cpu', weights_only=True),
+                                       dinov2_weights=torch.load(backbone, map_location='cpu', weights_only=True))
+                    self.model = roma_indoor(device=self.device, use_custom_corr=False, do_compile=False, **options)
                 warp, certainty = self.model.match(*[Image.fromarray(im) for im in images], device=self.device)
         finally:
             torch.set_float32_matmul_precision(previous_precision)

@@ -30,4 +30,8 @@ OpenVL 的 Grounding、选中实例定位和像素查询使用同一上游服务
 
 桌面抓取用 `robo.grasp_candidate(binding_id, candidate_number, arm=...)`，也可将 `robo.locate` 的返回值或其 `instance_id` 传给 `robo.grasp_instance(target, arm=...)`。`arm` 是首选机械臂，返回值记录预检选中的机械臂和姿态。工具先检查预抓和下探两段运动。下探受阻或未到位时，工具尝试退回预抓位置，再返回 HexaShell 对同一实例的最新测量。已定位桌面物体附近的直接闭爪会提示使用抓取工具。
 
+`robo.plan_grasp(target, arm=...)` 在不移动手臂的情况下列出可行候选。抓取模块用原版 HexaShell 的目标轮廓和夹爪模型，在目标中心及沿轮廓向两侧取样的位置生成闭爪点。腕角会让手指接近桌面时，模块会按手指几何加一档较高的闭爪点。`contact_offset_xy_m` 是闭爪点相对中心的水平偏移。排序优先选间隙大的候选，间隙相同时优先靠近中心，再比较运动步数。抓取默认采用第一名，也可把同一帧返回的 `candidate_id` 传给 `robo.grasp_instance`。实际下探前会重查可用开口和执行路径，闭爪前会再查到位姿态的开口余量。
+
+默认按当前感知误差估计检查夹爪与目标之间的余量，缺少有效估计时采用 1.5 毫米。补拍后如果余量仍偏紧，可用 `robo.plan_grasp(target, arm=..., allow_tight=True)` 查找模型间隙为正的候选，再把 `candidate_id` 与 `allow_tight=True` 一起传给 `robo.grasp_instance`。桌面净空仍使用 HexaShell 的 1.5 毫米阈值。
+
 闭爪后约 3 厘米的试抬由现有视觉验证流程判定，结果为 `confirmed` 时策略才继续抬升或搬运。`needs_observation` 表示抓取前应先补拍。夹持仍待确认时可调用 `robo.verify_grasp(arm)` 用当前画面重验。释放或验证通过后可以继续移动该臂。

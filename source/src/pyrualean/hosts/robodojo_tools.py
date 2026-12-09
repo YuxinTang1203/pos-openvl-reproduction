@@ -31,6 +31,7 @@ import hashlib
 import zlib
 from collections.abc import Sequence
 from functools import partial
+from itertools import product
 from typing import Any
 
 import numpy as np
@@ -373,41 +374,106 @@ def preview_grasp_arm(state, start_state, xyz, *, preferred, allowed_arms, pitch
     return {'arm': None, 'candidates': results}
 
 
-def preview_grasp_path(state, start_state, contact, *, arms, angles, approach_m):
-    """Plan the open-hand approach and its straight descent before taking either leg."""
+def preview_grasp_path(state, start_state, contact, *, arms, angles, approach_m,
+                       clearance=None, higher_contact=None, extra_contacts=(), max_raw=None,
+                       max_plans=None):
+    """Rank open-hand approaches whose hover and straight descent both pass preflight."""
     def arrives(arm, ways, target, note):
         if not ways:
             return False
         if note is None:
             return True
+        if max_plans is not None:
+            # The adaptive execution boundary requires this exact pose.
+            return False
         planned = _pose_of(arm, ways[-1])
         return (np.linalg.norm(planned[:3, 3] - target[:3, 3]) <= ARRIVE_M
                 and kin.rotation_error(planned[:3, :3], target[:3, :3]) <= ARRIVE_DEG)
 
     starts = {arm: start_state.arm(arm).joints for arm in arms}
     pitch, yaw, roll = angles
-    candidates = []
-    for tilt in (pitch, *(p for p in (60., 45.) if p < pitch)):
+    yaws = (yaw, yaw + 90., yaw - 20., yaw + 20.) if clearance else (yaw,)
+    contacts = (contact, *extra_contacts)
+    if higher_contact is not None:
+        contacts += (higher_contact,)
+    nominal_high_z = higher_contact[2] if higher_contact is not None else contact[2]
+    feasible, rejected = [], []
+    samples = []
+    # Check the jaw geometry before trying inverse kinematics for both arms.
+    alternative_tilts = (75., 60., 45.) if clearance else (60., 45.)
+    tilts = (pitch, *(p for p in alternative_tilts if p < pitch))
+    for orientation in product(tilts, yaws, (roll, roll + 180.)):
+        rotation = kin.orientation(*orientation)
+        offsets = [(0., 0.)]
+        orientation_contacts = contacts
+        if clearance:
+            offsets = clearance.contact_offsets(rotation)
+            raised = clearance.table_clear_contact_z(rotation)
+            if raised > nominal_high_z + 1e-6:
+                orientation_contacts = (*contacts, [*contact[:2], raised])
+        for xyz, offset in product(orientation_contacts, offsets):
+            target = np.eye(4)
+            target[:3, :3] = rotation
+            target[:3, 3] = xyz
+            target[:2, 3] += offset
+            base = {"angles_deg": list(orientation), "contact_xyz": target[:3, 3].tolist(),
+                    "contact_offset_xy_m": [float(v) for v in offset]}
+            samples.append((xyz, target, base))
+    if max_raw is not None:
+        # Interleave wrist directions before spending the expensive planning budget
+        # on small position changes.
+        samples.sort(key=lambda sample: np.linalg.norm(sample[2]["contact_offset_xy_m"]))
+        samples = samples[:max_raw]
+    eligible = []
+    for xyz, target, base in samples:
+        nominal = {}
+        if clearance:
+            nominal = clearance.contact_clearance(target)
+            if nominal.get("reason"):
+                rejected.append({**base, "failed_stage": "jaw_fit", **nominal})
+                continue
+        hover = target.copy()
+        hover[:3, 3] -= approach_m * target[:3, 0]
+        eligible.append((xyz, target, hover, base, nominal))
+    if max_plans is not None:
+        eligible.sort(key=lambda sample: -sample[4].get("jaw_clearance_m", 0.))
+    plans = 0
+    for xyz, target, hover, base, nominal in eligible:
         for arm in arms:
-            for wrist_roll in (roll, roll + 180.):
-                orientation = (tilt, yaw, wrist_roll)
-                target = np.eye(4)
-                target[:3, :3] = kin.orientation(*orientation)
-                target[:3, 3] = contact
-                hover = target.copy()
-                hover[:3, 3] -= approach_m * target[:3, 0]
-                report = {"arm": arm, "angles_deg": list(orientation)}
-                ways, path, reason, note = _plan(arm, state.arm(arm).joints, hover, "auto", starts)
-                if not arrives(arm, ways, hover, note):
-                    candidates.append({**report, "failed_stage": "pregrasp", "reason": reason or note})
-                    continue
-                down, _, reason, note = _plan(arm, ways[-1], target, "line", starts)
-                if not arrives(arm, down, target, note):
-                    candidates.append({**report, "failed_stage": "descent", "reason": reason or note})
-                    continue
-                return {**report, "pregrasp_xyz": hover[:3, 3].tolist(), "path": path,
-                        "contact_xyz": list(contact), "candidates": candidates}
-    return {"arm": None, "candidates": candidates}
+            if max_plans is not None and plans >= max_plans:
+                break
+            plans += 1
+            report = {**base, "arm": arm}
+            start = state.arm(arm).joints
+            ways, path, reason, note = _plan(arm, start, hover, "auto", starts)
+            if not arrives(arm, ways, hover, note):
+                rejected.append({**report, "failed_stage": "pregrasp", "reason": reason or note})
+                continue
+            down, _, reason, note = _plan(arm, ways[-1], target, "line", starts)
+            if not arrives(arm, down, target, note):
+                rejected.append({**report, "failed_stage": "descent", "reason": reason or note})
+                continue
+            checks = clearance.path_clearance(arm, start, [*ways, *down], closing=True) if clearance else {}
+            if checks.get("reason"):
+                rejected.append({**report, "failed_stage": "finger_path", **checks})
+                continue
+            feasible.append({**report, **checks, "pregrasp_xyz": hover[:3, 3].tolist(),
+                             "path": path, "planned_steps": len(ways) + len(down),
+                             **({"local_geometry": any(xyz is p for p in extra_contacts)} if extra_contacts else {})})
+
+    def rank(candidate):
+        jaw = candidate.get("jaw_clearance_m", 0.) - candidate.get("required_clearance_m", 0.)
+        sweep = candidate.get("sweep_clearance_m")
+        return (-min(jaw, sweep if sweep is not None else math.inf),
+                math.hypot(*candidate["contact_offset_xy_m"]),
+                candidate["planned_steps"], arms.index(candidate["arm"]))
+
+    feasible.sort(key=rank)
+    for number, candidate in enumerate(feasible, 1):
+        candidate["candidate_number"] = number
+    winner = feasible[0] if feasible else {"arm": None}
+    return {**winner, "candidates": rejected, "feasible": feasible,
+            **({"raw_samples": len(samples), "expensive_checks": plans} if max_raw is not None else {})}
 
 
 def _pose_plans(arm, q, target, flipped, path, start_joints):
@@ -545,6 +611,16 @@ def move_pose(
         )
         return result
     _near, _travel, ways, taken, goal, note = options[0]
+    grasp_path_check = getattr(primitives, "grasp_path_check", None)
+    if grasp_path_check is not None:
+        issue = grasp_path_check(arm, q, ways)
+        if issue.get("reason"):
+            now = _pose_summary(arm, q)
+            return {**result, "reached": False, "final_xyz": now["xyz"],
+                    "final_angles": {k: now[k] for k in ("pitch", "yaw", "roll")},
+                    "dist_to_target_m": round(float(np.linalg.norm(np.asarray(now["xyz"]) - xyz)), 4),
+                    "orientation_error_deg": round(kin.rotation_error(kin.fk(arm, q)[:3, :3], target[:3, :3]), 1),
+                    "ik_error": issue["reason"], "path_clearance": issue}
     result["path"] = taken
     if goal is flipped:
         half = (

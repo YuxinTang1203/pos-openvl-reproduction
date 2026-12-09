@@ -619,6 +619,9 @@ def run_openai_agent(
     if arm_toolkit.evidence_adapter and hasattr(arm_toolkit.evidence_adapter, "native_names"):
         arm_toolkit.evidence_adapter.remaining = remaining
         arm_toolkit.evidence_adapter.stopped = over
+    gaph = getattr(arm_toolkit, "gaph", None)
+    if gaph is not None:
+        gaph.runtime_limits(remaining, budget_s)
 
     def wait(seconds: float) -> None:
         """Sleep, in slices short enough to notice that the episode has been ended."""
@@ -1051,7 +1054,19 @@ def run_openai_agent(
                         'function':{'name':scheduled_observation['name'],
                                     'arguments':json.dumps(scheduled_observation['arguments'])}}]}}], 'usage':{}}
             else:
-                response = chat()
+                gaph_window = gaph.planner_budget() if gaph is not None else None
+                if gaph_window is None:
+                    response = chat()
+                else:
+                    begin, prior_requests = time.perf_counter(), requests
+                    response = chat(fatal=False, request_ceiling=requests + 1,
+                                    deadline=begin + min(gaph_window, request_timeout_s))
+                    gaph.planner_cost(time.perf_counter()-begin, requests-prior_requests)
+                    if response is None and remaining() > 0 and not over():
+                        transcript.add({"role": "user", "content":
+                                        "The bounded GAPH repair turn timed out. Continue the original task "
+                                        "from the current state without another geometry-only repair call."})
+                        response = chat()
             if response is None:
                 if over():
                     pass  # ended from outside while a request was being retried
