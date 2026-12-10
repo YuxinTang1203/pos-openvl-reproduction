@@ -206,7 +206,7 @@ class HexaShellPerception:
         if thing is None:
             return {"error": f"Unknown HexaShell instance {instance_id!r}"}
         try:
-            return self._measure(thing)
+            return self._measure(thing, expected_instance_id=str(instance_id))
         except Refused as exc:
             return {"error": str(exc)}
 
@@ -270,20 +270,29 @@ class HexaShellPerception:
     def things(self):
         return {"things": [_result(t) for t in self.scene.things()]}
 
-    def _measure(self, target, base=None, *, binding=None):
-        if self.adaptive is not None and not self.adaptive.take_primary():
-            return {**(base or {}), "found": False, "status": "BUDGET_EXHAUSTED",
-                    "geometry_error": "HexaShell episode measurement budget exhausted"}
+    def _measure(self, target, base=None, *, binding=None, expected_instance_id=None):
+        adaptive = self.adaptive
+        if adaptive is not None:
+            if not adaptive.take_primary():
+                return {**(base or {}), "found": False, "status": "BUDGET_EXHAUSTED",
+                        "geometry_error": "HexaShell episode measurement budget exhausted"}
+            snapshot = adaptive.step(), adaptive.scene_revision
         self.scene.view_pose = None
         self.scene.last_shape = None
         thing = self.scene.measure(target)
-        if thing.id:
-            self.view_poses.pop(str(thing.id), None)
-            if thing.found and self.scene.view_pose is not None:
-                self.view_poses[str(thing.id)] = (self.host.snap.step, self.scene.view_pose)
         result = _result(thing, base)
-        if self.adaptive is not None:
-            result = self.adaptive.record_primary(target, thing, result, binding)
+        if adaptive is not None:
+            if (self.adaptive is not adaptive or snapshot != (adaptive.step(), adaptive.scene_revision)):
+                adaptive.event("gaph_primary_discarded", instance_id=expected_instance_id,
+                               capture_step=snapshot[0], capture_revision=snapshot[1])
+                return {**(base or {}), "found": False, "status": "STATE_STALE",
+                        "geometry_error": "stale_primary_dependencies"}
+            result = adaptive.record_primary(thing, result, binding, expected_instance_id=expected_instance_id)
+        if (thing.id and result.get("status") != "STATE_STALE"
+                and (adaptive is None or result["instance_id"] == str(thing.id))):
+            self.view_poses.pop(str(thing.id), None)
+            if result["found"] and self.scene.view_pose is not None:
+                self.view_poses[str(thing.id)] = (self.host.snap.step, self.scene.view_pose)
         return result
 
     def targeted_view(self, instance_id, shape, exclude=()):

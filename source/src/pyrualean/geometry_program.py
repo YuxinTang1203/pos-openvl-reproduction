@@ -14,17 +14,24 @@ from .visible_correspondence import contains
 
 SCHEMA_VERSION = 1
 MAX_STEPS = 16
-FIELDS = frozenset({"surface_normal", "axis", "region_3d", "surface_points"})
+FIELDS = frozenset({"surface_normal", "axis", "region_3d", "surface_points", "contact_center"})
 PROGRAM_HELP = (
-    'Submit JSON with schema=1, steps (a list of nodes with id and op), and '
-    'outputs (an object mapping each requested field to a node ID). '
-    'Use "inputs":["earlier_node_id"] for a single input. Source nodes take only id and op. '
-    'Ops: anchors (associated triangulated pixels), outline '
-    '(coarse visual hull), trim (one point set, fraction 0–0.25), enough (one value, minimum 1–64), '
-    'plane or axis (one point set), bounds (one set), choose (condition, then, else). '
-    'Both anchors and outline take zero inputs. Bounds takes a point set, such as trim output. '
-    'Enough returns a boolean for choose or a gate. Use surface_points for anchors or a filtered subset. '
-    'Use when/unless (a node ID) to skip a node based on a boolean. Omit unused outputs. '
+    'Submit JSON with schema=1, steps (nodes with id and op), and '
+    'outputs (map requested field names to node IDs). Use inputs to list earlier node IDs. '
+    'anchors and outline are zero-input point sources. Inspect validated_anchor_count: '
+    'if zero, anchors cannot support a result; associated silhouettes may support a coarse outline. '
+    'trim takes one point input and requires a top-level numeric "fraction" between 0 and 0.25. '
+    'enough takes one point input and requires a top-level integer "minimum" between 1 and 64. '
+    'It returns a boolean. choose requires exactly "inputs":["condition_id","true_value_id","false_value_id"], '
+    'with matching value types. There are no separate then/else keys. '
+    'plane, axis and bounds each take one point set; bounds gives a region_3d. '
+    'slice_axis takes a point set and an axis node from the same source. Give it a top-level '
+    '"interval":[low,high] within [0,1] along the observed extent, increasing toward the positive fitted axis. '
+    'contact_center takes one point set and proposes a supported local point for native grasp sampling. '
+    'Outline support is coarse and does not establish surface contact or bypass the full collision checks. '
+    'A node may use when or unless with an earlier boolean ID. Omit unsupported or unrequested outputs. '
+    'An optional top-level request_view_unless names a boolean node. It requests a new observation '
+    'only if the node is false and the validated geometry is still missing a requested field. '
     'Only requested fields that pass independent validation are returned.'
 )
 
@@ -147,8 +154,28 @@ def fit_direction(points, kind):
     return direction if direction[np.argmax(np.abs(direction))] >= 0 else -direction
 
 
+def local_surface_center(points):
+    points = np.asarray(points, dtype=float)
+    if (len(points) >= 4 and np.linalg.svd(points - points.mean(axis=0), compute_uv=False)[1] >= .003):
+        return np.median(points, axis=0)
+    return None
+
+
+def contact_center(points):
+    if len(points) < 6:
+        return None
+    center = local_surface_center(points)
+    if center is None or np.linalg.svd(points[:, :2] - points[:, :2].mean(axis=0),
+                                       compute_uv=False)[1] < .003:
+        return None
+    # Keep the seed on a supported point, including its measured/visual-hull height.
+    return points[np.argmin(np.sum((points - center) ** 2, axis=1))]
+
+
 def parse_program(program, requested, max_steps):
-    if (not isinstance(program, dict) or set(program) != {"schema", "steps", "outputs"}
+    required = {"schema", "steps", "outputs"}
+    if (not isinstance(program, dict) or not required <= program.keys()
+            or program.keys() - required - {"request_view_unless"}
             or type(program["schema"]) is not int or program["schema"] != SCHEMA_VERSION):
         raise ProgramRejected("invalid_program_schema")
     steps, outputs = program["steps"], program["outputs"]
@@ -157,7 +184,7 @@ def parse_program(program, requested, max_steps):
     if not outputs or not set(outputs) <= FIELDS.intersection(requested):
         raise ProgramRejected("undeclared_or_unrequested_output")
     arity = {"anchors": 0, "outline": 0, "trim": 1, "enough": 1, "plane": 1, "axis": 1,
-             "bounds": 1, "choose": 3}
+             "bounds": 1, "choose": 3, "slice_axis": 2, "contact_center": 1}
     known = {}
     for step in steps:
         if not isinstance(step, dict):
@@ -165,12 +192,16 @@ def parse_program(program, requested, max_steps):
         op, name = step.get("op"), step.get("id")
         if not isinstance(op, str) or op not in arity:
             raise ProgramRejected("unregistered_operation")
-        fields = {"id", "op", "inputs", "when", "unless"}
-        fields |= {"fraction"} if op == "trim" else {"minimum"} if op == "enough" else set()
-        if set(step) - fields or ("when" in step and "unless" in step):
-            raise ProgramRejected("illegal_node_fields")
         if not isinstance(name, str) or not name.isidentifier() or len(name) > 32 or name in known:
             raise ProgramRejected("invalid_node_id")
+        fields = {"id", "op", "inputs", "when", "unless"}
+        fields |= {"fraction"} if op == "trim" else {"minimum"} if op == "enough" else set()
+        if op == "slice_axis":
+            fields.add("interval")
+        if set(step) - fields:
+            raise ProgramRejected(f"{name}:{op} allows only {', '.join(sorted(fields))}")
+        if "when" in step and "unless" in step:
+            raise ProgramRejected(f"{name}:{op} accepts only one of when and unless")
         refs = step.get("inputs", [])
         gates = [step[key] for key in ("when", "unless") if key in step]
         if not isinstance(refs, list) or len(refs) != arity[op]:
@@ -181,9 +212,17 @@ def parse_program(program, requested, max_steps):
             raise ProgramRejected(f"{name}:{op} gate must reference a boolean node")
         if op == "trim" and (type(step.get("fraction")) not in (float, int)
                              or not 0 <= step["fraction"] <= .25):
-            raise ProgramRejected("invalid_trim")
+            raise ProgramRejected(f"{name}:trim requires numeric fraction in [0, 0.25]")
         if op == "enough" and (type(step.get("minimum")) is not int or not 1 <= step["minimum"] <= 64):
-            raise ProgramRejected("invalid_minimum")
+            raise ProgramRejected(f"{name}:enough requires integer minimum in [1, 64]")
+        if op == "slice_axis":
+            interval = step.get("interval")
+            if (not isinstance(interval, list) or len(interval) != 2
+                    or not all(type(v) in (int, float) for v in interval)
+                    or not 0 <= interval[0] < interval[1] <= 1):
+                raise ProgramRejected(f"{name}:slice_axis requires interval [low, high] within [0, 1]")
+            if tuple(known[ref] for ref in refs) != ("points", "axis"):
+                raise ProgramRejected(f"{name}:slice_axis requires a point set and an axis")
         if op == "choose":
             condition, first, second = (known[ref] for ref in refs)
             if condition != "bool" or first != second:
@@ -192,21 +231,27 @@ def parse_program(program, requested, max_steps):
         else:
             if refs and known[refs[0]] != "points":
                 raise ProgramRejected(f"{name}:{op} requires a point set")
-            known[name] = {"anchors": "points", "outline": "points", "trim": "points", "enough": "bool"}.get(op, op)
+            known[name] = {"anchors": "points", "outline": "points", "trim": "points",
+                           "slice_axis": "points", "enough": "bool"}.get(op, op)
     if not all(isinstance(ref, str) and ref in known for ref in outputs.values()):
         raise ProgramRejected("invalid_output_reference")
-    return steps, outputs
+    view_gate = program.get("request_view_unless")
+    if "request_view_unless" in program and (not isinstance(view_gate, str) or known.get(view_gate) != "bool"):
+        raise ProgramRejected("request_view_unless requires a boolean node ID")
+    return steps, outputs, view_gate
 
 
 def validate_output(field, result, anchors, outline):
     """Determine trusted field values from observation support and node lineage."""
     if result is None:
         return None
-    kind = {"surface_points": "points", "surface_normal": "plane", "axis": "axis", "region_3d": "bounds"}[field]
+    kind = {"surface_points": "points", "surface_normal": "plane", "axis": "axis",
+            "region_3d": "bounds", "contact_center": "contact_center"}[field]
     if result.kind != kind or result.source not in ("anchors", "outline"):
         return None
     source = anchors if result.source == "anchors" else outline
-    if not result.supports or len(set(result.supports)) != len(result.supports):
+    if (source is None or not result.supports or len(set(result.supports)) != len(result.supports)
+            or any(i < 0 or i >= len(source) for i in result.supports)):
         return None
     points = source[list(result.supports)]
     if not np.isfinite(points).all():
@@ -215,12 +260,21 @@ def validate_output(field, result, anchors, outline):
         if len(points) < 4 or np.count_nonzero(np.ptp(points, axis=0) > .003) < 2:
             return None
         value = np.stack((points.min(axis=0), points.max(axis=0)))
-    elif result.source != "anchors":
+    elif kind == "contact_center":
+        value = contact_center(points)
+    elif result.source != "anchors" and kind != "axis":
         return None
     elif kind == "points":
         value = points if len(points) >= 4 else None
     else:
         value = fit_direction(points, kind)
+        if kind == "axis" and result.source == "outline":
+            full_axis = fit_direction(source, "axis")
+            # Silhouette points only support a coarse tabletop heading. A trim
+            # must not create a direction absent from the full visual hull.
+            if (value is None or full_axis is None or abs(value[2]) > .15 or abs(full_axis[2]) > .15
+                    or abs(value @ full_axis) < np.cos(np.deg2rad(15.))):
+                return None
         if value is not None:
             # Check withheld material points when the program trimmed the fit.
             remainder = np.delete(source, list(result.supports), axis=0)
@@ -230,10 +284,14 @@ def validate_output(field, result, anchors, outline):
                     return None
     if value is None or not np.allclose(value, result.data, atol=1e-7, rtol=0.):
         return None
-    return dict(value=value.tolist(), source=result.source, point_count=len(points),
-                grade="OBSERVED_LOCAL" if result.source == "anchors" else "COARSE_VISUAL_HULL",
-                frame="world", unit="unit_vector" if kind in ("plane", "axis") else "m",
-                independently_measured_error=False, support_indices=list(result.supports))
+    evidence = dict(value=value.tolist(), source=result.source, point_count=len(points),
+                    grade="OBSERVED_LOCAL" if result.source == "anchors" else "COARSE_VISUAL_HULL",
+                    frame="world", unit="unit_vector" if kind in ("plane", "axis") else "m",
+                    independently_measured_error=False, support_indices=list(result.supports))
+    if kind == "contact_center":
+        column = source[np.linalg.norm(source[:, :2] - value[:2], axis=1) <= .003]
+        evidence["max_supported_z_m"] = float(column[:, 2].max())
+    return evidence
 
 
 def run_program(program, snapshot, requested, *, deadline, max_steps=MAX_STEPS):
@@ -241,7 +299,7 @@ def run_program(program, snapshot, requested, *, deadline, max_steps=MAX_STEPS):
     trace, values, fields = [], {}, {}
     fingerprint = None
     try:
-        steps, outputs = parse_program(program, requested, max_steps)
+        steps, outputs, view_gate = parse_program(program, requested, max_steps)
         fingerprint = program_hash(program)
         anchor_points = np.asarray([row["xyz_m"] for row in snapshot.get("anchors", ())]).reshape(-1, 3)
         if snapshot.get("region_hint") is not None:
@@ -277,9 +335,24 @@ def run_program(program, snapshot, requested, *, deadline, max_steps=MAX_STEPS):
                     distances = np.linalg.norm(points - np.median(points, axis=0), axis=1)
                     indices = np.argsort(distances, kind="stable")[:max(1, int(len(points) * (1 - node["fraction"])))]
                     result = Value("points", points[indices], tuple(item.supports[i] for i in indices), item.source)
+                elif op == "slice_axis":
+                    axis = args[1]
+                    if axis is not None and axis.source == item.source:
+                        distances = points @ axis.data
+                        span = np.ptp(distances)
+                        if span > .003:
+                            positions = (distances - distances.min()) / span
+                            low, high = node["interval"]
+                            indices = np.flatnonzero((low <= positions) & (positions <= high))
+                            result = Value("points", points[indices],
+                                           tuple(item.supports[i] for i in indices), item.source)
                 else:
-                    value = (np.stack((points.min(axis=0), points.max(axis=0))) if op == "bounds"
-                             else fit_direction(points, op))
+                    if op == "bounds":
+                        value = np.stack((points.min(axis=0), points.max(axis=0)))
+                    elif op == "contact_center":
+                        value = contact_center(points)
+                    else:
+                        value = fit_direction(points, op)
                     if value is not None:
                         result = Value(op, value, item.supports, item.source)
             values[name] = result
@@ -298,6 +371,11 @@ def run_program(program, snapshot, requested, *, deadline, max_steps=MAX_STEPS):
                 fields[field] = result
         status = "OK" if set(requested) <= fields.keys() else "PARTIAL" if fields else "REJECTED"
         reason = None if fields else "no_independently_supported_output"
+        gate = values.get(view_gate)
+        if status != "OK" and gate is not None and gate.data is False:
+            status, reason = "NEED_VIEW", "program_observation_gap"
+        if monotonic() >= deadline:
+            raise TimeoutError("program_deadline")
     except (ProgramRejected, TimeoutError) as exc:
         status, fields, reason = ("TIMEOUT" if isinstance(exc, TimeoutError) else "REJECTED"), {}, str(exc)
     return dict(status=status, reason=reason, program_hash=fingerprint, trace=trace, fields=fields,

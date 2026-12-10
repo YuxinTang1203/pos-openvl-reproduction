@@ -70,6 +70,39 @@ def substitute(provider, state, identity, truth, group):
     provider.grasp_clearance = clearance
 
 
+def replay_pregrasp(controller, identity, program):
+    """Exercise a normal proposal request without explicitly asking for a graph."""
+    initial = controller.proposals(identity)
+    request = initial
+    views = []
+    while request["status"] == "NEED_VIEW":
+        ticket = request["view_suggestion"]["view_request_id"]
+        move = controller.move_grasp_view(ticket)
+        view = dict(request_id=ticket, move=move)
+        views.append(view)
+        if move["status"] != "OK":
+            break
+        view["refresh"] = controller.refresh(identity, view_request_id=ticket)
+        request = controller.proposals(identity)
+    diagnostics = dict(initial=initial, views=views, request=request)
+    if request["status"] != "NEED_GEOMETRY_PROGRAM":
+        return diagnostics, request, None
+    run = controller.run_geometry_program(request["request_id"], program)
+    diagnostics["program"] = run
+    proposal = run.get("query_result", request)
+    committed = {field["evidence_id"] for field in run.get("fields", {}).values()}
+    ready = [*proposal.get("candidates", ()), *proposal.get("fallback_candidates", ())]
+    pending = proposal.get("pending_precheck_candidates", ())
+    for item in (*ready, *pending):
+        candidate_id = item["candidate_id"]
+        full = controller.candidates.get(candidate_id, {})
+        if not committed.intersection(full.get("evidence_refs", ())):
+            continue
+        if controller.validate_candidate(candidate_id)["status"] == "OK":
+            return diagnostics, proposal, item
+    return diagnostics, proposal, None
+
+
 def trial(env, args, mode):
     from pyrualean.adaptive_perception import AdaptivePerception, Options
     from pyrualean.hosts.robodojo_native import NativeBackend, NativeToolkit
@@ -88,7 +121,8 @@ def trial(env, args, mode):
         robo = RobodojoOfficialColourRobot(NativeBackend(toolkit), primitives="no-vla")
         provider = toolkit.hexashell_perception
         gaph = AdaptivePerception(SimpleNamespace(robo=robo), provider,
-                                  Options(local=False, active_view=False), provider.log)
+                                  Options(local=False, active_view=args.replay_pregrasp, online=args.replay_pregrasp),
+                                  provider.log)
         provider.enable_adaptive(gaph)
         target = robo.locate(args.query)
         output = dict(mode=mode, task="general_pickup", layout=args.layout, seed=args.seed, actual_model_calls=0,
@@ -100,10 +134,23 @@ def trial(env, args, mode):
             output["horizontal_error_m"] = float(np.linalg.norm(np.subtract(target.center_xyz[:2], truth["center_xyz"][:2])))
             if mode in ("O1", "O2") and record.get("reference") is not None:
                 substitute(toolkit.hexashell_perception, record, identity, truth, mode)
-            proposal = gaph.proposals(identity, top_k=1)
+            candidate = None
+            if args.replay_pregrasp:
+                diagnostics, proposal, candidate = replay_pregrasp(gaph, identity, args.replay_program)
+                output["pregrasp_replay"] = diagnostics
+            elif args.replay_program is not None:
+                output["proposal_before_program"] = gaph.proposals(identity, top_k=1)
+                gaph.options = replace(gaph.options, online=True)
+                request = gaph.task_geometry(identity, required_fields=("axis",))
+                output["geometry_request"] = request
+                if request["status"] == "NEED_GEOMETRY_PROGRAM":
+                    output["program_replay"] = gaph.run_geometry_program(request["request_id"], args.replay_program)
+            if not args.replay_pregrasp:
+                proposal = gaph.proposals(identity, top_k=1)
+                candidate = proposal["candidates"][0] if proposal["status"] == "OK" else None
             output["proposal"] = proposal
-            if proposal["status"] == "OK":
-                candidate, = proposal["candidates"]
+            if candidate is not None:
+                output["executed_candidate_id"] = candidate["candidate_id"]
                 for stage in ("pregrasp", "approach", "close", "lift"):
                     result = gaph.grasp_motion(candidate["candidate_id"], stage)
                     output["actions"].append(dict(stage=stage, **result))
@@ -129,25 +176,41 @@ def main():
     parser.add_argument("--layout", type=int, default=23)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--query", default="golden waffle cookie")
+    parser.add_argument("--modes", nargs="+", choices=("observed", "O1", "O2"),
+                        default=("observed", "O1", "O2"),
+                        help="Run a single mode per process if repeated resets make the simulator unstable")
+    parser.add_argument("--replay-program", type=Path, help="Replay a saved axis graph on actual observations")
+    parser.add_argument("--replay-pregrasp", action="store_true",
+                        help="Submit the archived graph only if normal grasp proposals request refinement")
     AppLauncher.add_app_launcher_args(parser)
     args = parser.parse_args()
+    if args.replay_pregrasp and args.replay_program is None:
+        parser.error("--replay-pregrasp requires --replay-program")
+    if args.replay_program is not None:
+        if list(args.modes) != ["observed"]:
+            parser.error("--replay-program requires --modes observed")
+        args.replay_program = json.loads(args.replay_program.read_text())
     args.enable_cameras = True
     args.out.mkdir(parents=True, exist_ok=False)
     launcher = AppLauncher(args)
+    completed = False
     try:
         env = make_environment(launcher.app, "general_pickup", need_planner=False, eval_seed=args.seed)
         rows = []
-        for mode in ("observed", "O1", "O2"):
+        for mode in args.modes:
             rows.append(trial(env, args, mode))
             (args.out/"oracle-results.json").write_text(json.dumps(rows, indent=2, default=str)+"\n")
             print(mode, rows[-1].get("score"), rows[-1].get("proposal", {}).get("status"), flush=True)
+        completed = True
     except Exception as exc:
         failure = dict(status="error", type=type(exc).__name__, message=str(exc), traceback=traceback.format_exc())
         (args.out/"oracle-error.json").write_text(json.dumps(failure, indent=2)+"\n")
         traceback.print_exc()
         raise
     finally:
-        launcher.app.close()
+        # Each diagnostic process has already saved its JSON and policy logs.
+        # It has no pending Replicator writers to wait for at shutdown.
+        launcher.app.close(wait_for_replicator=False, skip_cleanup=completed)
 
 
 if __name__ == "__main__":

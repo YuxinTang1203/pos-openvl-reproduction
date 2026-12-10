@@ -72,7 +72,8 @@ class ObjectState:
         if attachment not in ('FREE', 'HELD_VERIFIED'):
             attachment = 'UNKNOWN'
         entry['adaptive'] = dict(version=previous.get('version', 0) + 1, source_step=step,
-            status=status, attachment=attachment, measurement=measurement, frames=frames,
+            status=status, attachment=attachment, attachment_arm=previous.get('attachment_arm'),
+            measurement=measurement, frames=frames,
             reference=reference, local=None)
         return entry['adaptive']
 
@@ -82,15 +83,16 @@ class ObjectState:
         if evidence['status'] == 'ok':
             entry['version'] += 1
 
-    def adaptive_invalidate(self, *, reason, identity=None, attachment=None):
+    def adaptive_invalidate(self, *, reason, identity=None, attachment=None, attachment_arm=None):
         for key, entry in self.records.items():
             state = entry.get('adaptive')
             if state is None or (identity is not None and key != identity):
                 continue
             updated = attachment if attachment is not None else state['attachment']
-            if state['status'] != 'STALE' or state['attachment'] != updated:
+            arm = None if updated == 'FREE' else attachment_arm or state.get('attachment_arm')
+            if state['status'] != 'STALE' or state['attachment'] != updated or state.get('attachment_arm') != arm:
                 state.update(version=state['version'] + 1, status='STALE',
-                             attachment=updated, invalid_reason=reason)
+                             attachment=updated, attachment_arm=arm, invalid_reason=reason)
 
     def ingest(self, reading):
         obj = self.ensure(reading['instance_id'])

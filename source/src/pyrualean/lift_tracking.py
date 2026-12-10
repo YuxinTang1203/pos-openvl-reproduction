@@ -1,12 +1,48 @@
 """Follow selected RGB points through the lift and compare two rigid-motion hypotheses."""
+from contextlib import contextmanager
+from copy import deepcopy
+
 import cv2
 import numpy as np
 
 from . import sam3_grasp
-from .hosts import robodojo_kinematics as kin, robodojo_tools as tools
+from .hosts import robodojo_kinematics as kin, robodojo_sight as sight, robodojo_tools as tools
 
 
-def bound_seed_mask(primitives, target, observation, camera, view, robot, masks):
+@contextmanager
+def capture_lift_frames(primitives, arm, observations):
+    """Keep the bound action's sensor frames without changing its commands."""
+    previous = getattr(primitives, "contact_frame", None)
+    other = "left" if arm == "right" else "right"
+    cameras = ("cam_head", f"cam_{arm}_wrist", f"cam_{other}_wrist")
+
+    def record(obs):
+        if len(observations) >= 32:
+            return
+        images = {}
+        for camera in cameras:
+            frame = tools._camera(obs, camera)
+            if frame and frame.get("color") is not None:
+                images[camera] = {"color": np.array(frame["color"], copy=True)}
+        if images:
+            observations.append(dict(image_state=deepcopy(tools._shown(obs)), vision=images))
+
+    def capture(obs):
+        if previous is not None:
+            previous(obs)
+        record(obs)
+
+    primitives.contact_frame = capture
+    try:
+        if not observations:
+            record(tools._obs(primitives))
+        yield
+    finally:
+        primitives.contact_frame = previous
+
+
+def bound_seed_mask(primitives, target, observation, camera, view, robot, masks, *, allow_point_prompt=True,
+                    projected_match=None):
     """Transfer an intact source-camera identity to a close-up, using its 3D anchor.
 
     A flattened top silhouette can leave the wrist image even while the target
@@ -41,6 +77,10 @@ def bound_seed_mask(primitives, target, observation, camera, view, robot, masks)
             return whole, {**log, 'reason': 'bound_source_point_transfer', 'anchor_rc': [row, col],
                            'segment_source': 'whole_instance_candidate', 'candidate_count': len(containing)}
         return None, {**log, 'reason': 'ambiguous_anchor_candidates'}
+    if not allow_point_prompt:
+        if projected_match is not None:
+            return masks[projected_match], {**log, 'reason': 'bound_source_and_unique_wrist_projection'}
+        return None, {**log, 'reason': 'no_mask_at_bound_anchor'}
     rgb = tools._camera(observation, camera)['color']
     result = primitives.sam3_client.segment(rgb, point=[row, col], min_score=.2)
     mask = None if result.mask is None else np.asarray(result.mask, dtype=bool)
@@ -91,10 +131,11 @@ def appearance_motion(primitives, target, observations, camera, source_mask, sur
             "checkpoints": checks, "carry_appearance_conflict": contradiction}
 
 
-def selected_motion(primitives, target, arm, observations, *, camera=None, motion_start=0):
+def selected_motion(primitives, target, arm, observations, *, camera=None, motion_start=0, short_lift=False,
+                    pivot_tracks=None):
     """Track only points seeded on the pre-close instance mask."""
     camera = camera or f"cam_{arm}_wrist"
-    views, images, poses, aligned = [], [], [], []
+    views, images, poses, aligned, occlusions = [], [], [], [], []
     for obs in observations:
         shown = tools._shown(obs)
         view = tools._view(camera, shown)
@@ -106,6 +147,8 @@ def selected_motion(primitives, target, arm, observations, *, camera=None, motio
         views.append(view)
         images.append(cv2.cvtColor(np.asarray(color)[..., :3], cv2.COLOR_RGB2GRAY))
         poses.append(kin.fk(arm, joints))
+        if short_lift:
+            occlusions.append(sight.robot_pixels(view, shown, own=tools._WRISTS.get(camera), scale=1., between=False))
     report = {"status": "unknown", "camera": camera, "frames": len(images)}
     if len(images) < 3 or aligned[0] is not observations[0]:
         return report
@@ -122,7 +165,9 @@ def selected_motion(primitives, target, arm, observations, *, camera=None, motio
     index, _, overlap = sam3_grasp.associate(sam3_grasp.expected_region(view, target.surface, robot), masks)
     report["seed_overlap"] = overlap
     if index is None or overlap < .40:
-        seed_mask, transfer = bound_seed_mask(primitives, target, observations[0], camera, view, robot, masks)
+        seed_mask, transfer = bound_seed_mask(primitives, target, observations[0], camera, view, robot, masks,
+            allow_point_prompt=not short_lift,
+            projected_match=index if short_lift and overlap >= .30 else None)
         report['seed_transfer'] = transfer
         if seed_mask is None:
             return report
@@ -133,17 +178,20 @@ def selected_motion(primitives, target, arm, observations, *, camera=None, motio
     surface = np.column_stack((xy[valid_surface], np.full(valid_surface.sum(), target.top_z)))
     if len(surface) < 20:
         return report
-    interior = cv2.erode(seed_mask.astype(np.uint8), np.ones((5, 5), np.uint8))
+    erosion = 3 if pivot_tracks is not None else 5
+    interior = cv2.erode(seed_mask.astype(np.uint8), np.ones((erosion, erosion), np.uint8))
     seeds = cv2.goodFeaturesToTrack(images[0], 60, .008, 4, mask=interior)
     if seeds is not None and len(seeds) >= 5:
-        report.update(point_motion(views, images, poses, seeds, target.top_z, motion_start=motion_start))
-    if report["status"] == "unknown":
+        report.update(point_motion(views, images, poses, seeds, target.top_z, motion_start=motion_start,
+                                   short_lift=short_lift, occlusions=occlusions, pivot_tracks=pivot_tracks))
+    if report["status"] == "unknown" and not short_lift:
         check = appearance_motion(primitives, target, aligned, camera, seed_mask, surface, poses)
         report.update(appearance=check, status=check["status"])
     return report
 
 
-def point_motion(views, images, poses, seeds, top_z, *, motion_start=0):
+def point_motion(views, images, poses, seeds, top_z, *, motion_start=0, short_lift=False, occlusions=(),
+                 pivot_tracks=None):
     if not 0 <= motion_start < len(images):
         raise ValueError('Motion reference must be an observed frame')
     pixels = seeds[:, 0]
@@ -155,6 +203,8 @@ def point_motion(views, images, poses, seeds, top_z, *, motion_start=0):
     initial = poses[0]
     baseline = None
     active_anchor = None
+    closure_pixels = pixels
+    pivot_frames = []
     for i, image in enumerate(images[1:], 1):
         # Use free image tracking, without initializing the flow at either hypothesis.
         options = dict(winSize=(19, 19), maxLevel=3)
@@ -166,6 +216,12 @@ def point_motion(views, images, poses, seeds, top_z, *, motion_start=0):
             break
         valid &= (found.ravel().astype(bool) & reverse.ravel().astype(bool) & (error.ravel() <= 20)
                   & (np.linalg.norm((back - previous)[:, 0], axis=1) < 1.5))
+        if short_lift:
+            h, w = images[i].shape
+            tracked_xy = tracked[:, 0]
+            inside = ((tracked_xy >= 0) & (tracked_xy < [w - 1, h - 1])).all(axis=1)
+            x, y = np.rint(np.where(inside[:, None], tracked_xy, 0)).astype(int).T
+            valid &= inside & ~occlusions[i][y, x]
         flow_trace.append({'frame': i, 'valid_points': int(valid.sum())})
         previous = tracked
         if valid.sum() < 5:
@@ -180,10 +236,13 @@ def point_motion(views, images, poses, seeds, top_z, *, motion_start=0):
                 valid &= forward
                 world = np.column_stack((xy, np.full(len(xy), top_z)))
                 initial = current
+                closure_pixels = tracked[:, 0].copy()
             continue
         lift = kin.tcp(current)[2] - kin.tcp(initial)[2]
-        if lift < .015:
+        if lift < (.010 if short_lift else .015):
             continue
+        if pivot_tracks is not None:
+            pivot_frames.append((i, lift, tracked[:, 0].copy()))
         moved = (world - initial[:3, 3]) @ (current[:3, :3] @ initial[:3, :3].T).T + current[:3, 3]
         rest_r, rest_c, rest_d = views[i].project(world)
         move_r, move_c, move_d = views[i].project(moved)
@@ -194,7 +253,7 @@ def point_motion(views, images, poses, seeds, top_z, *, motion_start=0):
         carry = np.column_stack((move_c, move_r))[keep]
         actual = tracked[:, 0][keep]
         gap = np.linalg.norm(rest - carry, axis=1)
-        if np.median(gap) < 7:
+        if np.median(gap) < (5 if short_lift else 7):
             continue
         rest_error = np.linalg.norm(actual - rest, axis=1)
         carry_error = np.linalg.norm(actual - carry, axis=1)
@@ -219,11 +278,85 @@ def point_motion(views, images, poses, seeds, top_z, *, motion_start=0):
               'flow_trace': flow_trace}
     if active_anchor is not None:
         report["active_anchor"] = active_anchor
-    if len(checkpoints) >= 2 and checkpoints[-1]["frame"] == len(images) - 1 and checkpoints[-1]["lift_mm"] >= 30:
+    if (pivot_tracks is not None and len(pivot_frames) >= 2 and pivot_frames[-1][0] == len(images) - 1
+            and pivot_frames[-1][1] >= .025):
+        first = next((f for f in pivot_frames if pivot_frames[-1][1] - f[1] >= .008), None)
+        if first is not None:
+            selected = (first, pivot_frames[-1])
+            pivot_tracks.update(anchor=kin.tcp(initial), view=views[motion_start], pixels=closure_pixels[valid],
+                frames=[(views[i], kin.tcp(poses[i]), lift, pixels[valid]) for i, lift, pixels in selected])
+    if (len(checkpoints) >= 2 and checkpoints[-1]["frame"] == len(images) - 1
+            and checkpoints[-1]["lift_mm"] >= (25 if short_lift else 30)):
         for hypothesis, status in (("rest", "stationary"), ("carry", "confirmed")):
             fractions = [check[f"{hypothesis}_fraction"] for check in checkpoints]
             if min(fractions[-2:]) >= .75 and min(fractions) >= .60:
                 report["status"] = status
+    return report
+
+
+def pivot_lift_evidence(tracks):
+    """Compare a grasp-anchored pivot to rest using withheld tracks at two heights."""
+    from scipy.optimize import least_squares
+    from scipy.spatial.transform import Rotation
+
+    samples = []
+    for camera, data in tracks.items():
+        if not data:
+            continue
+        anchor, view, pixels = data["anchor"], data["view"], data["pixels"]
+        # Use the contact height as a local depth hypothesis. Accept it only
+        # if it predicts held-out RGB motion in two calibrated views.
+        xy, valid = view.on_plane(pixels[:, 1], pixels[:, 0], anchor[2])
+        world = np.column_stack((xy, np.full(len(xy), anchor[2])))
+        valid &= np.linalg.norm(world - anchor, axis=1) <= .18
+        if valid.sum() < 6:
+            continue
+        # Partition interleaved spatial tracks, independent of motion residual.
+        ranked = np.argsort(pixels[valid, 0], kind="stable")
+        world = world[valid][ranked]
+        frames = [(v, tcp, lift, observations[valid][ranked]) for v, tcp, lift, observations in data["frames"]]
+        samples.append((camera, anchor, view.pos, world, frames))
+    if len(samples) < 2 or max(np.linalg.norm(a[2]-b[2]) for a in samples for b in samples) < .06:
+        return {"status": "unknown", "reason": "insufficient_pivot_views"}
+
+    def residuals(sample, rotation, selection, *, stationary=False):
+        _, anchor, _, points, frames = sample
+        model_points = points[selection]
+        offsets = []
+        for view, tcp, lift, pixels in frames:
+            world = model_points
+            if not stationary:
+                revolved = Rotation.from_rotvec(rotation * (lift / frames[-1][2])).apply(model_points-anchor)
+                world = revolved + tcp
+            row, col, depth = view.project(world)
+            offset = np.column_stack((col, row)) - pixels[selection]
+            offset[depth <= .02] = 1e3
+            offsets.append(offset)
+        return np.asarray(offsets)
+
+    train, held_out = slice(None, None, 2), slice(1, None, 2)
+
+    def objective(rot):
+        return np.concatenate([residuals(sample, rot, train).ravel() for sample in samples])
+
+    fit = least_squares(objective, np.zeros(3), bounds=(-.22, .22), loss="soft_l1", max_nfev=24)
+    turn = float(np.linalg.norm(fit.x))
+    report = {"status": "unknown", "rotation_deg": float(np.degrees(turn)), "views": {}}
+    if turn > .25:
+        return {**report, "reason": "pivot_rotation_outside_bound"}
+    for sample in samples:
+        camera = sample[0]
+        carry = np.linalg.norm(residuals(sample, fit.x, held_out), axis=2)
+        rest = np.linalg.norm(residuals(sample, fit.x, held_out, stationary=True), axis=2)
+        agree = ((carry <= 2.5) & (rest - carry >= np.array([[.45], [1.35]]))).all(axis=0)
+        supports = (np.count_nonzero(agree) >= 3 and agree.mean() >= .60
+                    and np.median(rest[-1]) >= 2.5)
+        report["views"][camera] = dict(points=len(agree), supporting_points=int(agree.sum()),
+            lift_mm=[frame[2]*1000. for frame in sample[-1]],
+            carry_px=np.median(carry, axis=1).tolist(), rest_px=np.median(rest, axis=1).tolist(),
+            supports=bool(supports))
+    if sum(view["supports"] for view in report["views"].values()) >= 2:
+        report["status"] = "confirmed"
     return report
 
 

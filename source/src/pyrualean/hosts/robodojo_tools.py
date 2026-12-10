@@ -43,6 +43,9 @@ from . import robodojo_sight as sight
 ARMS = kin.ARMS
 #: Extra native actions at the end of a motion while the joints settle on the target.
 SETTLE_ACTIONS = 8
+#: Joint and Cartesian convergence must agree before the final command can stop settling.
+SETTLE_JOINT_RAD = 0.01
+TRACKING_TOL_M = 0.005
 #: The motion has arrived when the grasp point is this close (metres) and turned this little.
 ARRIVE_M = 0.01
 ARRIVE_DEG = 5.0
@@ -374,30 +377,47 @@ def preview_grasp_arm(state, start_state, xyz, *, preferred, allowed_arms, pitch
     return {'arm': None, 'candidates': results}
 
 
-def preview_grasp_path(state, start_state, contact, *, arms, angles, approach_m,
-                       clearance=None, higher_contact=None, extra_contacts=(), max_raw=None,
-                       max_plans=None):
-    """Rank open-hand approaches whose hover and straight descent both pass preflight."""
-    def arrives(arm, ways, target, note):
+def check_grasp_approach(arm, start, starts, hover, target, clearance, *, exact):
+    """Dry-run both legs of one grasp with the native planner."""
+    def arrives(ways, target, note):
         if not ways:
             return False
         if note is None:
             return True
-        if max_plans is not None:
-            # The adaptive execution boundary requires this exact pose.
+        if exact:
             return False
         planned = _pose_of(arm, ways[-1])
         return (np.linalg.norm(planned[:3, 3] - target[:3, 3]) <= ARRIVE_M
                 and kin.rotation_error(planned[:3, :3], target[:3, :3]) <= ARRIVE_DEG)
 
+    ways, path, reason, note = _plan(arm, start, hover, "auto", starts)
+    if not arrives(ways, hover, note):
+        return dict(failed_stage="pregrasp", reason=reason or note or "no_path")
+    down, _, reason, note = _plan(arm, ways[-1], target, "line", starts)
+    if not arrives(down, target, note):
+        return dict(failed_stage="descent", reason=reason or note or "no_path")
+    checks = clearance.path_clearance(arm, start, [*ways, *down], closing=True) if clearance else {}
+    if checks.get("reason"):
+        return {**checks, "failed_stage": "finger_path"}
+    return {**checks, "path": path, "planned_steps": len(ways) + len(down)}
+
+
+def preview_grasp_path(state, start_state, contact, *, arms, angles, approach_m,
+                       clearance=None, higher_contact=None, extra_contacts=(), max_raw=None,
+                       max_plans=None, axis_yaw=None, program_contact=None, program_contact_max_z=None):
+    """Rank open-hand approaches whose hover and straight descent both pass preflight."""
     starts = {arm: start_state.arm(arm).joints for arm in arms}
     pitch, yaw, roll = angles
     yaws = (yaw, yaw + 90., yaw - 20., yaw + 20.) if clearance else (yaw,)
+    if axis_yaw is not None and abs((axis_yaw - yaw + 90.) % 180. - 90.) > 3.:
+        yaws = (axis_yaw, *yaws)
+    else:
+        axis_yaw = None
     contacts = (contact, *extra_contacts)
     if higher_contact is not None:
         contacts += (higher_contact,)
     nominal_high_z = higher_contact[2] if higher_contact is not None else contact[2]
-    feasible, rejected = [], []
+    feasible, rejected, deferred = [], [], []
     samples = []
     # Check the jaw geometry before trying inverse kinematics for both arms.
     alternative_tilts = (75., 60., 45.) if clearance else (60., 45.)
@@ -406,24 +426,39 @@ def preview_grasp_path(state, start_state, contact, *, arms, angles, approach_m,
         rotation = kin.orientation(*orientation)
         offsets = [(0., 0.)]
         orientation_contacts = contacts
+        seed = program_contact
         if clearance:
             offsets = clearance.contact_offsets(rotation)
             raised = clearance.table_clear_contact_z(rotation)
             if raised > nominal_high_z + 1e-6:
                 orientation_contacts = (*contacts, [*contact[:2], raised])
-        for xyz, offset in product(orientation_contacts, offsets):
+            if seed is not None and program_contact_max_z is not None and raised > seed[2]:
+                seed = [*seed[:2], raised] if raised <= program_contact_max_z else None
+        seeded = ((seed, (0., 0.)),) if seed is not None else ()
+        for xyz, offset in (*seeded, *product(orientation_contacts, offsets)):
             target = np.eye(4)
             target[:3, :3] = rotation
             target[:3, 3] = xyz
             target[:2, 3] += offset
             base = {"angles_deg": list(orientation), "contact_xyz": target[:3, 3].tolist(),
                     "contact_offset_xy_m": [float(v) for v in offset]}
+            if orientation[1] == axis_yaw:
+                base["uses_geometry_axis"] = True
+            if xyz is seed:
+                base["uses_geometry_contact"] = True
             samples.append((xyz, target, base))
     if max_raw is not None:
         # Interleave wrist directions before spending the expensive planning budget
         # on small position changes.
         samples.sort(key=lambda sample: np.linalg.norm(sample[2]["contact_offset_xy_m"]))
-        samples = samples[:max_raw]
+        if program_contact is None:
+            samples = samples[:max_raw]
+        else:
+            # Bound the new family without crowding out the existing alternatives.
+            contact_limit = max(1, max_raw // 4)
+            seeded = [s for s in samples if s[2].get("uses_geometry_contact")][:contact_limit]
+            baseline = [s for s in samples if not s[2].get("uses_geometry_contact")]
+            samples = [*seeded, *baseline[:max_raw - len(seeded)]]
     eligible = []
     for xyz, target, base in samples:
         nominal = {}
@@ -437,29 +472,33 @@ def preview_grasp_path(state, start_state, contact, *, arms, angles, approach_m,
         eligible.append((xyz, target, hover, base, nominal))
     if max_plans is not None:
         eligible.sort(key=lambda sample: -sample[4].get("jaw_clearance_m", 0.))
+        # Check one sample from the observation-supported direction before
+        # nominal clearance uses the entire IK budget on the default family.
+        reserved = []
+        for flag in ("uses_geometry_contact", "uses_geometry_axis"):
+            if max_plans <= len(arms) * (len(reserved) + 1):
+                break
+            if any(sample[3].get(flag) for sample in reserved):
+                continue
+            index = next((i for i, sample in enumerate(eligible) if sample[3].get(flag)), None)
+            if index is not None:
+                reserved.append(eligible.pop(index))
+        eligible[:0] = reserved
     plans = 0
     for xyz, target, hover, base, nominal in eligible:
         for arm in arms:
+            report = {**base, "arm": arm, "pregrasp_xyz": hover[:3, 3].tolist(),
+                      **({"local_geometry": any(xyz is p for p in extra_contacts)} if extra_contacts else {})}
             if max_plans is not None and plans >= max_plans:
-                break
+                deferred.append({**report, **nominal})
+                continue
             plans += 1
-            report = {**base, "arm": arm}
-            start = state.arm(arm).joints
-            ways, path, reason, note = _plan(arm, start, hover, "auto", starts)
-            if not arrives(arm, ways, hover, note):
-                rejected.append({**report, "failed_stage": "pregrasp", "reason": reason or note})
+            checks = check_grasp_approach(arm, state.arm(arm).joints, starts, hover, target, clearance,
+                                          exact=max_plans is not None)
+            if "failed_stage" in checks:
+                rejected.append({**base, "arm": arm, **checks})
                 continue
-            down, _, reason, note = _plan(arm, ways[-1], target, "line", starts)
-            if not arrives(arm, down, target, note):
-                rejected.append({**report, "failed_stage": "descent", "reason": reason or note})
-                continue
-            checks = clearance.path_clearance(arm, start, [*ways, *down], closing=True) if clearance else {}
-            if checks.get("reason"):
-                rejected.append({**report, "failed_stage": "finger_path", **checks})
-                continue
-            feasible.append({**report, **checks, "pregrasp_xyz": hover[:3, 3].tolist(),
-                             "path": path, "planned_steps": len(ways) + len(down),
-                             **({"local_geometry": any(xyz is p for p in extra_contacts)} if extra_contacts else {})})
+            feasible.append({**report, **checks})
 
     def rank(candidate):
         jaw = candidate.get("jaw_clearance_m", 0.) - candidate.get("required_clearance_m", 0.)
@@ -473,7 +512,10 @@ def preview_grasp_path(state, start_state, contact, *, arms, angles, approach_m,
         candidate["candidate_number"] = number
     winner = feasible[0] if feasible else {"arm": None}
     return {**winner, "candidates": rejected, "feasible": feasible,
-            **({"raw_samples": len(samples), "expensive_checks": plans} if max_raw is not None else {})}
+            **({"raw_samples": len(samples), "expensive_checks": plans, "deferred": deferred}
+               if max_raw is not None else {}),
+            **({"axis_samples": sum(sample[2].get("uses_geometry_axis", False) for sample in samples)}
+               if max_raw is not None and axis_yaw is not None else {})}
 
 
 def _pose_plans(arm, q, target, flipped, path, start_joints):
@@ -655,15 +697,20 @@ def move_pose(
         if stopped_on_contact or _spent(status):
             break
     final_q = ways[-1]
+    planned = kin.tcp(kin.fk(arm, final_q))
+    settle_steps = 0
     for _ in range(SETTLE_ACTIONS):
         if stopped_on_contact or _spent(status):
             break
-        err = max(abs(a - b) for a, b in zip(_joints(state, arm), final_q, strict=True))
-        if err < 0.01:
+        actual_q = _joints(state, arm)
+        joint_error = max(abs(a - b) for a, b in zip(actual_q, final_q, strict=True))
+        if (joint_error < SETTLE_JOINT_RAD
+                and np.linalg.norm(kin.tcp(kin.fk(arm, actual_q)) - planned) <= TRACKING_TOL_M):
             break
         primitives._check_cancelled()
         state, status = _act(primitives, state, {arm: final_q}, {arm: grip})
         steps += 1
+        settle_steps += 1
         stopped_on_contact = contact_stop is not None and contact_stop()
     q_now = _joints(state, arm)
     now = _pose_summary(arm, q_now)
@@ -676,13 +723,14 @@ def move_pose(
         orientation_error_deg=round(turn, 1),
         reached=bool(dist <= ARRIVE_M and turn <= ARRIVE_DEG),
         steps_used=steps,
+        settle_steps=settle_steps,
         ik_error=None,
     )
     # behind the planned pose by more than a few mm: a joint lag of 0.03 rad is already ~1 cm
     # at the grasp point (a press stalled 1.5 cm short read as no lag at all)
-    planned = kin.tcp(kin.fk(arm, final_q))
     lag_m = float(np.linalg.norm(np.asarray(kin.tcp(kin.fk(arm, q_now))) - planned))
-    if lag_m > 0.005 and not _spent(status):
+    result["tracking_error_m"] = round(lag_m, 5)
+    if lag_m > TRACKING_TOL_M and not _spent(status):
         result["blocked"] = "the arm stopped short of the planned pose: something is in the way"
     return result
 

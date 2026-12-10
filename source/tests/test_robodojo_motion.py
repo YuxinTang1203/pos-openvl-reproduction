@@ -295,6 +295,30 @@ def test_move_pose_reports_an_arm_that_was_stopped(sim):
     assert r["reached"] is False and "something is in the way" in r["blocked"]
 
 
+@pytest.mark.parametrize("settles", [True, False])
+def test_move_pose_requires_cartesian_tracking_before_ending_settle(sim, monkeypatch, settles):
+    env, prims, start = sim
+    xyz = [0.25, -0.15, 0.90]
+    target, _ = tools._target("right", start["right"], xyz, 90, 0, 0)
+    goal = kin.best_solution("right", target, start["right"]).q
+    lagging = np.add(goal, [.009, -.009, .009, .009, -.009, .009])
+    assert np.max(np.abs(np.subtract(lagging, goal))) < tools.SETTLE_JOINT_RAD
+    assert np.linalg.norm(kin.tcp(kin.fk("right", lagging)) - kin.tcp(kin.fk("right", goal))) > tools.TRACKING_TOL_M
+    monkeypatch.setattr(tools, "_plan", lambda _arm, _q, _target, path, _starts: ([goal], path, None, None))
+    step = env.step
+
+    def track(action):
+        step(action)
+        env.joints["right"] = list(goal if settles and env.step_count > 1 else lagging)
+        return env.get_obs(), 0., False, {"status": {"step": env.step_count, "step_limit": env.step_limit}}
+
+    env.step = track
+    result = tools.move_pose(prims, start, xyz, pitch=90, yaw=0, allow_half_turn=False)
+    assert result["settle_steps"] == (1 if settles else tools.SETTLE_ACTIONS)
+    assert ("blocked" in result) is not settles
+    assert (result["tracking_error_m"] <= tools.TRACKING_TOL_M) is settles
+
+
 def test_keep_squeezes_what_the_last_command_closed_on(sim):
     env, prims, start = sim
     env.block["right"] = 0.40

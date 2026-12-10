@@ -191,3 +191,18 @@ def test_occluded_carry_needs_positive_stationary_evidence(monkeypatch):
     assert check() == "stationary"
     masks[:] = [box(20, 25, 38, 38)]
     assert check() == "unknown"
+
+
+@pytest.mark.parametrize("occluded,expected", [(True, "unknown"), (False, "wrong_object")])
+def test_bound_lift_cannot_vote_wrong_object_from_unobservable_carry(monkeypatch, occluded, expected):
+    view = tabletop_view()
+    rest, carry = box(20, 25, 40, 45), box(55, 60, 75, 80)
+    robot = carry if occluded else np.zeros_like(carry)
+    target = SimpleNamespace(query="selected", surface=np.full((30, 3), .78))
+    monkeypatch.setattr(grasp, "observe", lambda *args: (view, [rest], robot))
+    monkeypatch.setattr(grasp, "projected_mask", lambda view, points: rest if points is target.surface else carry)
+    start = SimpleNamespace(tcp_pos=[0, 0, .78], joints=[0.] * 6)
+    end = SimpleNamespace(tcp_pos=[0, 0, .81], joints=[0.] * 6, gripper=.2)
+    report = grasp.verify_bound_short_lift(SimpleNamespace(env=SimpleNamespace(get_obs=lambda: {})),
+                                          target, "left", start, end, True)
+    assert report["status"] == expected

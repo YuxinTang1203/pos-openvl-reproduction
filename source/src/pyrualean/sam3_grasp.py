@@ -331,8 +331,9 @@ def verify_bound_short_lift(primitives, target, arm, start, end, close_holding):
     readings = {}
     for camera in ("cam_head", f"cam_{arm}_wrist", f"cam_{other}_wrist"):
         try:
-            reading = compare_lift_view(primitives, target, obs, camera, target.surface,
-                                        carried, holding, allow_occluded_carry=True)
+            # If the carried projection is hidden, a rest-mask overlap alone
+            # cannot distinguish a stationary object from a tilted or occluded one.
+            reading = compare_lift_view(primitives, target, obs, camera, target.surface, carried, holding)
         except (OSError, RuntimeError, ValueError, cv2.error) as exc:
             reading = {"status": "unknown", "reason": type(exc).__name__}
         readings[camera] = reading

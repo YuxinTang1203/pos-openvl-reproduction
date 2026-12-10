@@ -1054,10 +1054,15 @@ def run_openai_agent(
                         'function':{'name':scheduled_observation['name'],
                                     'arguments':json.dumps(scheduled_observation['arguments'])}}]}}], 'usage':{}}
             else:
-                gaph_window = gaph.planner_budget() if gaph is not None else None
-                if gaph_window is None:
+                gaph_turn = gaph.planner_budget() if gaph is not None else None
+                if gaph_turn is None:
                     response = chat()
                 else:
+                    gaph_window, geometry_context = gaph_turn
+                    if max_requests is not None and requests + 1 == max_requests:
+                        geometry_context += " This is the last model request in the current budget."
+                    transcript.add({"role": "user", "content": geometry_context})
+                    event("gaph_decision_context", context=geometry_context)
                     begin, prior_requests = time.perf_counter(), requests
                     response = chat(fatal=False, request_ceiling=requests + 1,
                                     deadline=begin + min(gaph_window, request_timeout_s))

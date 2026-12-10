@@ -149,8 +149,8 @@ class Move:
     note: set when the exact pose was out of reach but one within 2 cm and
         8 degrees was not: the arm went there instead (``dist_to_target_m``
         and ``orientation_error_deg`` say how far off it is).
-    blocked: the arm stopped short of a planned pose it could reach: something
-        is in the way, or a held object is pushing against something.
+    blocked: after settling, the grasp point still lags the planned endpoint by
+        more than 5 mm. Contact or joint tracking error may cause this.
     steps_used: native actions consumed.
     truncated: the native-action budget ran out.
     """
@@ -172,6 +172,8 @@ class Move:
     steps_used: int
     truncated: bool
     contact_result: dict | None = None
+    tracking_error_m: float | None = None
+    settle_steps: int | None = None
 
 
 @dataclass(frozen=True)
@@ -610,6 +612,8 @@ class RobodojoRobot(RobotBase):
         "final_xyz",
         "path",
         "blocked",
+        "tracking_error_m",
+        "settle_steps",
         "steps_used",
         "max_joint_error_rad",
         "holding",
@@ -1081,6 +1085,8 @@ class RobodojoRobot(RobotBase):
             blocked=bool(p.get("blocked")),
             steps_used=int(p.get("steps_used", 0)),
             truncated=self._latest_state().truncated,
+            tracking_error_m=p.get("tracking_error_m"),
+            settle_steps=p.get("settle_steps"),
         )
 
     def _state_from_envelope(self, envelope: dict[str, Any]) -> State:

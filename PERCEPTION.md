@@ -4,7 +4,15 @@
 
 ## GAPH v3
 
-GAPH 由配置启用。它把 HexaShell 选定的实例掩码、同帧 RGB 和相机标定交给共享的 `ObjectState`。几何不足时可用 RoMa 补测，或请当前 PyRUA 程序移动腕相机。复杂请求可先使用冻结图程序，也可以把明确的几何缺口交回同一个 Coding Agent，让它编写、运行和修订图程序。离线和在线共用执行器与证据验证。
+GAPH 由配置启用。主链路按以下职责运行。
+
+1. **OpenVL + SAM3** 确认目标并分割。选定实例后用 `locate_candidate` 传递已选掩码。OpenVL 和 HexaShell 共用 SAM3 服务及分割缓存。
+2. **Adaptive Perception** 以 HexaShell 为主几何来源。已有证据满足请求时直接复用，局部几何缺失时才用同一实例的关联帧调用 RoMa。当前帧不足时，向 PyRUA 返回有明确目标的补拍请求。
+3. **Unified ObjectState** 保存当前实例身份、几何、观测证据和版本。几何查询和抓取候选读取这里的当前状态。
+4. **Grasp Proposal Generator** 按操作约束采样和排序抓取位姿，调用原生运动栈做 IK 和可观测碰撞预检。只需要几何的操作可以直接查询 ObjectState 中的证据。
+5. **PyRUA + PoS** 生成程序、决定选哪条候选、逐步执行并处理失败。接触、短抬、释放等反馈驱动状态更新或失效，再按需感知。
+
+`fast` 对应这条主链路。V3 的 `full_hybrid` 在 Adaptive Perception 出现明确几何缺口时允许使用冻结程序（L1），或请求同一个 PyRUA Coding Agent 生成和修订程序（L2）。两者经同一执行器独立验证后写回同一个 ObjectState。
 
 ```bash
 export PYTHONPATH="/path/to/HexaShell:$PWD/source/src"
@@ -29,9 +37,29 @@ pyrualean play --robot robodojo_xpl_rgb --arm cells --primitives no-vla \
 | `no-roma`、`no-view`、`no-reuse` | 在 fast 上关闭一个组件 |
 | `--variant fusion` | 原 fusion。设置 HexaShell 服务 URL 使用旧 HexaShell 链路，移除此环境变量使用原 RGB 链路。 |
 
-PyRUA cell 可调用 `task_geometry(instance_id, required_fields=[...])`。位置、支撑面及相对位置查询共用这一入口。相对位置结果记录所有实例版本。抓取用 `propose_grasps(instance_id)` 读取少量候选，依次调用 `grasp_motion(candidate_id, stage)` 的 `pregrasp`、`approach`、`close`、`lift`。每步返回 OK 后再执行下一步，最后用 `verify_grasp(arm)` 查看已有视觉试抬验证。正式任务成功仍由 RoboDojo 判定。
+PyRUA cell 可调用 `task_geometry(instance_id, required_fields=[...])`。位置、支撑面及相对位置查询共用这一入口。例如，为插入操作查询试管中心相对架子中心的位置，可以传入 `required_fields=["relative_position"]` 和 `reference_instance_ids=[rack.instance_id]`。结果以世界坐标系中的米为单位，并记录参与计算的每个实例版本。架子的槽孔净空当前会返回 `INSUFFICIENT_GEOMETRY`。图程序补出的字段携带实际来源 `L1` 或 `L2` 以及证据 ID。
 
-`NEED_VIEW` 会给出经原生规划检查的视点请求。程序通过 `move_grasp_view(view_request_id)` 明确执行，再用 `refresh_object(instance_id, view_request_id=...)` 刷新同一实例。日志区分相机移动、捕获新帧和实际证据增益。`NEED_GEOMETRY_PROGRAM` 包含当前缺口和观测引用。在线模式可以在同一 session 调用 `run_geometry_program(request_id, program)` 提交 JSON 图。`STATE_STALE` 要求重新确认状态，`CHECK_UNAVAILABLE` 表示缺少必要的原生检查或观测。
+抓取用 `propose_grasps(instance_id)` 读取候选。`candidates` 只返回具有 `executable=True` 的 `READY` 候选。`pending_precheck_candidates` 返回已通过基础几何筛选的 `NEEDS_NATIVE_PRECHECK` 候选，可以用 `validate_grasp_candidate(candidate_id)` 调用原生预抓、下探和观测空间预检。`candidate_diagnostics` 提供 `DIAGNOSTIC_ONLY` 和 `REJECTED` 的原因。
+
+原生 `READY` 表示通过运动与观测空间预检。若当前所有可执行候选都依赖粗接触假设，且最好的净空余量仍不超过物体几何估计误差的两倍，调度层会在抓取前按需补测。能运行程序的配置会请求接触区或闭合轴证据，既有预检通过的候选保存在 `fallback_candidates`。AGP 提出的不同位姿可以占用候选列表中的一个位置，状态仍由原生预检结果决定。两倍误差是本地触发阈值，未做风险校准。
+
+拿到 `READY` 后，依次调用 `grasp_motion(candidate_id, stage)` 的 `pregrasp`、`approach`、`close`、`lift`。每步返回 OK 后再执行下一步，最后用 `verify_grasp(arm)` 查看视觉试抬验证。状态过期时需要重新查询候选。正式任务成功仍由 RoboDojo 判定。
+
+粗候选闭爪未夹住时，或闭爪有持物信号但在已完成的短抬后丢失时，结果可附带 `recovery`，包含失败的候选 ID 和待补的接触证据。短抬失持用 `lost_holding_after_short_lift` 记录，目标身份的视觉结果仍由验证器判定。主 Agent 显式打开对应夹爪后，可以用 `propose_grasps(instance_id)` 恢复同一实例的最近失败，也可以显式传入原候选 ID。如果 Python cell 只完成了松爪，运行时会补做只读恢复查询并把结果放进工具反馈。恢复会检查新接触区或闭合方向的独立证据，候选仍需通过原生预检。IK 或路径失败沿用运动恢复流程。
+
+`NEED_VIEW` 会给出经原生规划检查的视点请求。程序通过 `move_grasp_view(view_request_id)` 明确执行，再用 `refresh_object(instance_id, view_request_id=...)` 刷新同一实例。恢复补拍完成后，`query_result` 返回原恢复请求续跑的结果。日志区分相机移动、捕获新帧和实际证据增益。`NEED_GEOMETRY_PROGRAM` 包含当前缺口、观测引用、可用点集和提交入口。在线模式可以在同一 session 调用 `robo.run_geometry_program(request_id, program)` 提交 JSON 图。`STATE_STALE` 要求重新确认状态，`CHECK_UNAVAILABLE` 表示缺少必要的原生检查或观测。
+
+补拍后，用实际关联的视角数、最佳标定视线夹角和估计误差判断信息增益。关联视角数不变时，出现可用视角对或最佳夹角增加至少 5° 也能让待续的几何请求继续。这个阈值是调度条件，所得字段仍须通过独立几何校验。
+
+指定 `expected_state_version` 的查询只使用该版本的有效状态。版本过期时先显式刷新，再读取新版本。重新测量必须保留目标实例及对应的场景版本。闭爪和试抬把附件状态与具体夹爪绑定，释放只清除对应夹爪的附件状态。
+
+图可用 `request_view_unless` 引用一个证据充足性判断。当该节点返回 false、独立校验仍有几何缺口且控制器能提供合规视点时，结果返回 `NEED_VIEW` 和请求 ID。相机动作仍由主 Agent 显式执行。
+
+经校验的水平长轴可为闭合方向增加采样，经校验且空间分布充分的局部表面点可为接触位置增加采样。剪裁后的轮廓轴必须与完整轮廓支持的轴一致。粗视觉外壳继续标记为粗几何。每个采样仍经过完整目标包围体、夹爪间隙、原生 IK 和路径检查，候选日志保留采用的程序证据 ID。
+
+图程序可使用 `slice_axis` 从经关联的点集中选取轴向区段，以 `contact_center` 输出其中有支撑的采样点。主 Agent 可以根据第一次闭爪位置和反馈改写取点方式。恢复请求在临时状态中预检新采样。通过几何验证且至少得到可进一步原生预检的替代候选时才提交该接触种子。来自轮廓的种子保留粗几何等级，实际夹持仍由闭爪与试抬验证。
+
+短抬优先使用现有掩码验证。随腕投影不可见时，原位掩码只能保留未决。如果各视角未决、无身份冲突且传感器仍有持物信号，继续比较实例绑定的可见点轨迹。两种比较都要求点从闭爪前匹配的目标掩码出发，并避开机器人轮廓。对可能绕夹持处转动的物体，允许拟合有限角度的刚体转动。在两个抬升高度，至少两个标定视角的留出点必须更符合这一运动而非静止假设，才确认身份。证据不足时保持 `unknown`。
 
 ```bash
 # 仅重放并独立验证冻结库，不调用模型

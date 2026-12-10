@@ -32,6 +32,61 @@ def test_closure_settling_preserves_tracks_but_starts_rigid_reference_after_cont
         assert tracking.point_motion(views,images,poses,seeds,.8)['status']=='unknown'
 
 
+@pytest.mark.parametrize("robot_occludes,expected", [(False, "confirmed"), (True, "unknown")])
+def test_short_lift_compares_two_heights_and_discards_robot_tracks(monkeypatch, robot_occludes, expected):
+    seeds = np.array([[[x, y]] for x in (25, 35, 45) for y in (30, 40, 50)], np.float32)
+    poses, views, images = [], [], []
+    for i, lift in enumerate((0., .013, .027)):
+        pose = np.eye(4)
+        pose[2, 3] = lift
+        poses.append(pose)
+        camera = pose.copy()
+        camera[2, 3] += .92
+        views.append(sight.View([[300, 0, 100], [0, 300, 100], [0, 0, 1]], camera, (200, 200)))
+        images.append(np.full((200, 200), i, np.uint8))
+    robot = [np.zeros((200, 200), bool) for _ in images]
+    robot[-1][:55, :50] = robot_occludes
+    monkeypatch.setattr(tracking.cv2, "calcOpticalFlowPyrLK",
+                        lambda *args, **kw: (seeds.copy(), np.ones((len(seeds), 1), np.uint8),
+                                            np.zeros((len(seeds), 1), np.float32)))
+    result = tracking.point_motion(views, images, poses, seeds, .8, short_lift=True, occlusions=robot)
+    assert result["status"] == expected
+    if not robot_occludes:
+        assert len(result["checkpoints"]) == 2
+
+
+@pytest.mark.parametrize("motion,expected", [
+    ("both_pivot", "confirmed"), ("both_stationary", "unknown"), ("conflict", "unknown"),
+    ("only_one_view", "unknown"),
+])
+def test_short_lift_pivot_requires_two_views_to_predict_withheld_motion(motion, expected):
+    from scipy.spatial.transform import Rotation
+
+    anchor = np.array([0., 0., .79])
+    world = np.array([[x, y, .79] for x in (-.05, -.02, .02, .05) for y in (-.04, 0., .04)])
+    tracks = {}
+    for index, name in enumerate(("head", "wrist")):
+        transform = np.eye(4)
+        transform[:3, 3] = [(-1)**index * .20, -.16, 1.20]
+        view = sight.View([[320., 0., 320.], [0., 320., 240.], [0., 0., 1.]], transform)
+
+        def pixels(points):
+            row, col, _ = view.project(points)
+            return np.c_[col, row]
+
+        frames = []
+        for height in (.013, .027):
+            tcp = anchor + [0., 0., height]
+            rotate = Rotation.from_rotvec([0., .12 * height / .027, 0.])
+            moves = motion in ("both_pivot", "only_one_view") or (motion == "conflict" and index == 0)
+            pose = rotate.apply(world - anchor) + tcp if moves else world
+            frames.append((view, tcp, height, pixels(pose)))
+        tracks[name] = dict(anchor=anchor, view=view, pixels=pixels(world), frames=frames)
+        if motion == "only_one_view":
+            break
+    assert tracking.pivot_lift_evidence(tracks)["status"] == expected
+
+
 def test_transfer_requires_original_camera_identity_and_preserves_whole_instance(monkeypatch):
     shape=(100,100);robot=np.zeros(shape,bool);whole=robot.copy();whole[20:80,20:80]=1
     part=robot.copy();part[35:65,35:65]=1
@@ -56,6 +111,26 @@ def test_transfer_abstains_on_distinct_overlapping_instance_proposals(monkeypatc
     monkeypatch.setattr(grasp,'expected_region',lambda *args:a)
     mask,log=tracking.bound_seed_mask(None,target,{},'cam_left_wrist',view,robot,[a,b])
     assert mask is None and log['reason']=='ambiguous_anchor_candidates'
+
+
+def test_short_lift_can_reuse_a_unique_wrist_projection_when_the_anchor_misses(monkeypatch):
+    robot = np.zeros((100, 100), bool)
+    mask = robot.copy()
+    mask[30:65, 30:45] = True
+    view = SimpleNamespace(shape=robot.shape, project=lambda _: (40., 47., .2))
+    target = SimpleNamespace(camera="cam_head", query="selected", surface=None, center=[0., 0., 0.])
+    monkeypatch.setattr(grasp, "observe", lambda *args: (view, [mask], robot))
+    monkeypatch.setattr(grasp, "expected_region", lambda *args: mask)
+    found, _ = tracking.bound_seed_mask(None, target, {}, "cam_left_wrist", view, robot, [mask],
+                                        allow_point_prompt=False, projected_match=0)
+    assert np.array_equal(found, mask)
+    found, _ = tracking.bound_seed_mask(None, target, {}, "cam_left_wrist", view, robot, [mask],
+                                        allow_point_prompt=False)
+    assert found is None
+    monkeypatch.setattr(grasp, "observe", lambda *args: (view, [], robot))
+    found, _ = tracking.bound_seed_mask(None, target, {}, "cam_left_wrist", view, robot, [mask],
+                                        allow_point_prompt=False, projected_match=0)
+    assert found is None
 
 
 @pytest.mark.parametrize("rest_rgb,carry_rgb,expected", [
